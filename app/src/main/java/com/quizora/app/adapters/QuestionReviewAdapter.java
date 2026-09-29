@@ -90,6 +90,10 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
                     tvOpt.setTypeface(null, Typeface.NORMAL);
                 }
 
+                int padH = context.getResources().getDimensionPixelSize(R.dimen.spacing_m);
+                int padV = context.getResources().getDimensionPixelSize(R.dimen.spacing_s);
+                tvOpt.setPaddingRelative(padH, padV, padH, padV);
+
                 holder.optionsContainer.addView(tvOpt);
             }
         }

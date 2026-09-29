@@ -26,7 +26,7 @@ public class StudentHomeFragment extends Fragment {
     private FragmentStudentHomeBinding binding;
     private StudentRepository studentRepository;
     private RecentAttemptsAdapter recentAdapter;
-    private boolean isInitialLoadDone = false;
+    private boolean isFirstResume = true;
 
     @Nullable
     @Override
@@ -53,8 +53,8 @@ public class StudentHomeFragment extends Fragment {
 
         binding.btnRetryHome.setOnClickListener(v -> loadDashboard());
 
+        isFirstResume = true;
         loadDashboard();
-        isInitialLoadDone = true;
     }
 
     private void loadDashboard() {
@@ -138,8 +138,10 @@ public class StudentHomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        // Only refresh on return if initial load was already executed, preventing double network hit on fragment creation
-        if (isInitialLoadDone) {
+        // Prevent duplicate network request on initial screen entry where onViewCreated() just executed loadDashboard()
+        if (isFirstResume) {
+            isFirstResume = false;
+        } else {
             loadDashboard();
         }
     }

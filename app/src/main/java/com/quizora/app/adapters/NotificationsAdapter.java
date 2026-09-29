@@ -1,21 +1,27 @@
 package com.quizora.app.adapters;
 
+import android.content.Context;
+import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.card.MaterialCardView;
 import com.quizora.app.R;
 import com.quizora.app.models.NotificationModel;
+
 import java.util.ArrayList;
 import java.util.List;
 
-/* loaded from: classes7.dex */
 public class NotificationsAdapter extends RecyclerView.Adapter<NotificationsAdapter.ViewHolder> {
-    private final List<NotificationModel> items = new ArrayList();
+    private final List<NotificationModel> items = new ArrayList<>();
     private final OnNotificationClickListener listener;
 
-    /* loaded from: classes7.dex */
     public interface OnNotificationClickListener {
         void onNotificationClick(NotificationModel notification);
     }
@@ -32,46 +38,49 @@ public class NotificationsAdapter extends RecyclerView.Adapter<NotificationsAdap
         notifyDataSetChanged();
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
-    public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_notification, parent, false);
         return new ViewHolder(v);
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
-    public void onBindViewHolder(ViewHolder holder, int position) {
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         final NotificationModel item = this.items.get(position);
+        Context context = holder.itemView.getContext();
+
         holder.tvTitle.setText(item.getTitle());
         holder.tvMessage.setText(item.getMessage());
         holder.tvDate.setText(item.getCreatedAt());
+
+        MaterialCardView card = (MaterialCardView) holder.itemView;
         if (item.isRead()) {
-            holder.unreadIndicator.setVisibility(8);
-            androidx.core.widget.TextViewCompat.setTextAppearance(holder.tvTitle, android.R.style.TextAppearance_Material_Body1);
+            holder.unreadIndicator.setVisibility(View.GONE);
+            holder.tvTitle.setTypeface(null, Typeface.NORMAL);
+            holder.tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
+            card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.bg_card));
+            card.setStrokeColor(ContextCompat.getColor(context, R.color.border_light));
         } else {
-            holder.unreadIndicator.setVisibility(0);
+            holder.unreadIndicator.setVisibility(View.VISIBLE);
+            holder.tvTitle.setTypeface(null, Typeface.BOLD);
+            holder.tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
+            card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.bg_surface));
+            card.setStrokeColor(ContextCompat.getColor(context, R.color.brand_primary));
         }
-        holder.itemView.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.NotificationsAdapter$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                NotificationsAdapter.this.m7515x6ab7d8f5(item, view);
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onNotificationClick(item);
             }
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7515x6ab7d8f5(NotificationModel item, View v) {
-        if (this.listener != null) {
-            this.listener.onNotificationClick(item);
-        }
-    }
-
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public int getItemCount() {
         return this.items.size();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    /* loaded from: classes7.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvDate;
         TextView tvMessage;
@@ -80,9 +89,9 @@ public class NotificationsAdapter extends RecyclerView.Adapter<NotificationsAdap
 
         ViewHolder(View itemView) {
             super(itemView);
-            this.tvTitle = (TextView) itemView.findViewById(R.id.tvNotifTitle);
-            this.tvMessage = (TextView) itemView.findViewById(R.id.tvNotifMessage);
-            this.tvDate = (TextView) itemView.findViewById(R.id.tvNotifDate);
+            this.tvTitle = itemView.findViewById(R.id.tvNotifTitle);
+            this.tvMessage = itemView.findViewById(R.id.tvNotifMessage);
+            this.tvDate = itemView.findViewById(R.id.tvNotifDate);
             this.unreadIndicator = itemView.findViewById(R.id.unreadIndicator);
         }
     }

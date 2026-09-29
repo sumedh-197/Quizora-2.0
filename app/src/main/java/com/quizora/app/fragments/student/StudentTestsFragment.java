@@ -35,7 +35,7 @@ public class StudentTestsFragment extends Fragment {
     private final List<TestModel> allMasterTests = new ArrayList<>();
     private String currentSearchQuery = "";
     private int currentFilterId = R.id.chipFilterAll;
-    private boolean isInitialLoadDone = false;
+    private boolean isFirstResume = true;
 
     @Nullable
     @Override
@@ -106,8 +106,8 @@ public class StudentTestsFragment extends Fragment {
 
         binding.btnRetryTests.setOnClickListener(v -> loadTests());
 
+        isFirstResume = true;
         loadTests();
-        isInitialLoadDone = true;
     }
 
     private void loadTests() {
@@ -206,7 +206,9 @@ public class StudentTestsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (isInitialLoadDone) {
+        if (isFirstResume) {
+            isFirstResume = false;
+        } else {
             loadTests();
         }
     }

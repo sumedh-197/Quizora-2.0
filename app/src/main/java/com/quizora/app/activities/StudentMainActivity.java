@@ -80,6 +80,10 @@ public class StudentMainActivity extends AppCompatActivity {
             }
         });
 
+        this.binding.bottomNavStudent.setOnItemReselectedListener(item -> {
+            // Prevent recreation or reloading of the currently selected fragment
+        });
+
         // Handle Android Back Navigation:
         // Tests, History, Profile -> Return to Home
         // Home -> Exit application
@@ -94,14 +98,16 @@ public class StudentMainActivity extends AppCompatActivity {
                 }
             }
         });
-
-        refreshNotificationBadge();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        refreshNotificationBadge();
+        // If not on Home tab (Home tab refreshes dashboard and updates badge via its own lifecycle),
+        // refresh badge state quietly.
+        if (currentTabId != R.id.nav_student_home) {
+            refreshNotificationBadge();
+        }
     }
 
     public void refreshNotificationBadge() {

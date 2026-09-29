@@ -29,7 +29,7 @@ public class StudentProfileFragment extends Fragment {
     private StudentRepository studentRepository;
     private AuthRepository authRepository;
     private SessionManager sessionManager;
-    private boolean isInitialLoadDone = false;
+    private boolean isFirstResume = true;
 
     @Nullable
     @Override
@@ -54,8 +54,8 @@ public class StudentProfileFragment extends Fragment {
         binding.btnSubmitFeedback.setOnClickListener(v -> submitFeedback());
         binding.btnLogoutStudent.setOnClickListener(v -> logout());
 
+        isFirstResume = true;
         loadProfile();
-        isInitialLoadDone = true;
     }
 
     private void loadProfile() {
@@ -181,7 +181,9 @@ public class StudentProfileFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (isInitialLoadDone) {
+        if (isFirstResume) {
+            isFirstResume = false;
+        } else {
             loadProfile();
         }
     }

@@ -24,7 +24,7 @@ public class StudentHistoryFragment extends Fragment {
     private FragmentStudentHistoryBinding binding;
     private StudentRepository studentRepository;
     private StudentHistoryAdapter historyAdapter;
-    private boolean isInitialLoadDone = false;
+    private boolean isFirstResume = true;
 
     @Nullable
     @Override
@@ -51,8 +51,8 @@ public class StudentHistoryFragment extends Fragment {
 
         binding.btnRetryHistory.setOnClickListener(v -> loadHistory());
 
+        isFirstResume = true;
         loadHistory();
-        isInitialLoadDone = true;
     }
 
     private void loadHistory() {
@@ -96,7 +96,9 @@ public class StudentHistoryFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (isInitialLoadDone) {
+        if (isFirstResume) {
+            isFirstResume = false;
+        } else {
             loadHistory();
         }
     }
