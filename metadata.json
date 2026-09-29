@@ -1,0 +1,8 @@
+{
+  "name": "Quizora",
+  "description": "Online Quiz & Test Management System with Admin & Student Portals",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

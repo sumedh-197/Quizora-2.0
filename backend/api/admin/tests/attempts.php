@@ -1,0 +1,111 @@
+<?php
+/**
+ * Admin Test Attempts & Results Overview API
+ * GET /api/admin/tests/attempts.php?test_id={id}
+ *
+ * Provides authoritative administrative view of all student attempts and scores.
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../../middleware/role_middleware.php';
+require_once __DIR__ . '/../../../helpers/response.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    Response::error("Method not allowed. Use GET.", "METHOD_NOT_ALLOWED", 405);
+}
+
+RoleMiddleware::requireAdmin();
+$testId = isset($_GET['test_id']) ? (int)$_GET['test_id'] : 0;
+
+if ($testId <= 0) {
+    Response::error("Valid test_id parameter is required.", "INVALID_TEST_ID", 400);
+}
+
+$pdo = Database::getConnection();
+
+// Fetch test metadata
+$testStmt = $pdo->prepare("SELECT id, title, subject, total_marks, result_mode, is_result_published, status FROM tests WHERE id = :id");
+$testStmt->execute([':id' => $testId]);
+$test = $testStmt->fetch();
+
+if (!$test) {
+    Response::error("Test not found.", "TEST_NOT_FOUND", 404);
+}
+
+// Fetch all assigned students and attempts for this test
+$attStmt = $pdo->prepare("
+    SELECT COALESCE(a.id, 0) as attempt_id,
+           COALESCE(a.status, 'NOT_ATTEMPTED') as status,
+           COALESCE(a.server_start_time, '') as server_start_time,
+           COALESCE(a.submission_time, '') as submission_time,
+           COALESCE(a.time_taken_seconds, 0) as time_taken_seconds,
+           COALESCE(a.total_questions, (SELECT COUNT(id) FROM test_questions WHERE test_id = :tid1)) as total_questions,
+           COALESCE(a.answered_count, 0) as answered_count,
+           COALESCE(a.correct_count, 0) as correct_count,
+           COALESCE(a.wrong_count, 0) as wrong_count,
+           COALESCE(a.unanswered_count, (SELECT COUNT(id) FROM test_questions WHERE test_id = :tid2)) as unanswered_count,
+           COALESCE(a.total_marks, :tmarks) as total_marks,
+           a.score, a.percentage,
+           u.id as student_id, u.first_name, u.middle_name, u.last_name, u.email,
+           c.class_name
+    FROM (
+        SELECT student_id, test_id FROM test_assignments WHERE test_id = :tid3
+        UNION
+        SELECT student_id, test_id FROM test_attempts WHERE test_id = :tid4
+    ) assigned_all
+    JOIN users u ON u.id = assigned_all.student_id
+    LEFT JOIN test_attempts a ON a.test_id = assigned_all.test_id AND a.student_id = assigned_all.student_id
+    LEFT JOIN classes c ON c.id = u.class_id
+    ORDER BY 
+        CASE 
+            WHEN a.status = 'SUBMITTED' THEN 1
+            WHEN a.status = 'TIMED_OUT' THEN 2
+            WHEN a.status = 'IN_PROGRESS' THEN 3
+            ELSE 4
+        END ASC,
+        a.score DESC, u.first_name ASC
+");
+$attStmt->execute([
+    ':tid1'   => $testId,
+    ':tid2'   => $testId,
+    ':tmarks' => (float)$test['total_marks'],
+    ':tid3'   => $testId,
+    ':tid4'   => $testId
+]);
+$attempts = $attStmt->fetchAll();
+
+$totalAssigned = count($attempts);
+$attemptedCount = 0;
+$completedCount = 0;
+$notAttemptedCount = 0;
+
+foreach ($attempts as $att) {
+    if (($att['status'] ?? '') === 'NOT_ATTEMPTED') {
+        $notAttemptedCount++;
+    } else {
+        $attemptedCount++;
+        if (in_array($att['status'], ['SUBMITTED', 'TIMED_OUT'], true)) {
+            $completedCount++;
+        }
+    }
+}
+
+Response::success("Test attempts retrieved", [
+    'test' => [
+        'id'                  => (int)$test['id'],
+        'title'               => $test['title'],
+        'subject'             => $test['subject'],
+        'total_marks'         => (float)$test['total_marks'],
+        'result_mode'         => $test['result_mode'] ?? 'MANUAL',
+        'status'              => $test['status'] ?? 'DRAFT',
+        'is_result_published' => (bool)$test['is_result_published']
+    ],
+    'stats' => [
+        'assigned_students'      => $totalAssigned,
+        'attempted_students'     => $attemptedCount,
+        'completed_students'     => $completedCount,
+        'not_attempted_students' => $notAttemptedCount
+    ],
+    'attempts' => $attempts
+]);

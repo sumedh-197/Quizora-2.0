@@ -1,0 +1,489 @@
+package com.quizora.app.repository;
+
+import android.content.Context;
+import android.util.Log;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.quizora.app.api.ApiClient;
+import com.quizora.app.api.ApiEndpoints;
+import com.quizora.app.api.ApiResponse;
+import com.quizora.app.models.AdminAssignmentModel;
+import com.quizora.app.models.AdminDashboardModel;
+import com.quizora.app.models.AdminQuestionModel;
+import com.quizora.app.models.AdminTestAttemptsResponse;
+import com.quizora.app.models.AdminTestModel;
+import com.quizora.app.models.ClassModel;
+import com.quizora.app.models.TestResultModel;
+import com.quizora.app.models.UserModel;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+public class AdminRepository {
+
+    public interface ApiCallback<T> {
+        void onSuccess(T data, String message);
+        void onError(String errorCode, String message);
+    }
+
+    private final ApiEndpoints mApi;
+
+    public AdminRepository(Context context) {
+        this.mApi = ApiClient.getEndpoints(context);
+    }
+
+    // --- Dashboard ---
+    public void getDashboard(ApiCallback<AdminDashboardModel> callback) {
+        mApi.getAdminDashboard().enqueue(new Callback<ApiResponse<AdminDashboardModel>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<AdminDashboardModel>> call, Response<ApiResponse<AdminDashboardModel>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<AdminDashboardModel> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<AdminDashboardModel>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    // --- Classes ---
+    public void getClasses(ApiCallback<List<ClassModel>> callback) {
+        mApi.getAdminClasses().enqueue(new Callback<ApiResponse<Map<String, List<ClassModel>>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, List<ClassModel>>>> call, Response<ApiResponse<Map<String, List<ClassModel>>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, List<ClassModel>>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        List<ClassModel> list = body.getData().get("classes");
+                        callback.onSuccess(list != null ? list : new ArrayList<>(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, List<ClassModel>>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    public void createClass(String name, String academicYear, String department, boolean isActive, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("name", name);
+        req.put("academic_year", academicYear);
+        req.put("department", department);
+        req.put("is_active", isActive ? 1 : 0);
+        mApi.createClass(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Students ---
+    public void getStudents(String status, Integer classId, ApiCallback<List<UserModel>> callback) {
+        mApi.getAdminStudents(status, classId).enqueue(new Callback<ApiResponse<Map<String, List<UserModel>>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, List<UserModel>>>> call, Response<ApiResponse<Map<String, List<UserModel>>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, List<UserModel>>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        List<UserModel> list = body.getData().get("students");
+                        callback.onSuccess(list != null ? list : new ArrayList<>(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, List<UserModel>>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    public void approveStudent(int studentId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("student_id", studentId);
+        mApi.approveStudent(req).enqueue(new MapCallback(callback));
+    }
+
+    public void rejectStudent(int studentId, String reason, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("student_id", studentId);
+        req.put("reason", reason);
+        mApi.rejectStudent(req).enqueue(new MapCallback(callback));
+    }
+
+    public void setStudentStatus(int studentId, String status, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("student_id", studentId);
+        req.put("status", status);
+        mApi.setStudentStatus(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Tests ---
+    public void getTests(ApiCallback<List<AdminTestModel>> callback) {
+        mApi.getAdminTests().enqueue(new Callback<ApiResponse<Map<String, List<AdminTestModel>>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, List<AdminTestModel>>>> call, Response<ApiResponse<Map<String, List<AdminTestModel>>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, List<AdminTestModel>>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        List<AdminTestModel> list = body.getData().get("tests");
+                        callback.onSuccess(list != null ? list : new ArrayList<>(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, List<AdminTestModel>>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    public void createTest(String title, String description, String subject, String scheduleMode,
+                           String startTime, String endTime, int durationMinutes, double negativeMark,
+                           String resultMode, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("title", title);
+        req.put("description", description);
+        req.put("subject", subject);
+        req.put("schedule_mode", scheduleMode);
+        req.put("start_time", startTime);
+        req.put("end_time", endTime);
+        req.put("duration_minutes", durationMinutes);
+        req.put("negative_mark_per_question", negativeMark);
+        req.put("result_publish_mode", resultMode);
+        mApi.createTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void updateTest(int testId, String title, String description, String subject,
+                           String startTime, String endTime, int durationMinutes, double negativeMark,
+                           ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("title", title);
+        req.put("description", description);
+        req.put("subject", subject);
+        req.put("start_time", startTime);
+        req.put("end_time", endTime);
+        req.put("duration_minutes", durationMinutes);
+        req.put("negative_mark_per_question", negativeMark);
+        mApi.updateTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void deleteTest(int testId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        mApi.deleteTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void publishTest(int testId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        mApi.publishTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void publishResults(int testId, boolean publish, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("publish", publish);
+        mApi.publishResults(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Questions ---
+    public void getTestQuestions(int testId, ApiCallback<List<AdminQuestionModel>> callback) {
+        mApi.getTestQuestions(testId).enqueue(new Callback<ApiResponse<Map<String, List<AdminQuestionModel>>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, List<AdminQuestionModel>>>> call, Response<ApiResponse<Map<String, List<AdminQuestionModel>>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, List<AdminQuestionModel>>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        List<AdminQuestionModel> list = body.getData().get("questions");
+                        callback.onSuccess(list != null ? list : new ArrayList<>(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, List<AdminQuestionModel>>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    public void addQuestion(int testId, String questionType, String questionText, double marks,
+                            String topic, String difficulty, String explanation,
+                            List<HashMap<String, Object>> options, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("question_type", questionType);
+        req.put("question_text", questionText);
+        req.put("marks", marks);
+        req.put("topic", topic);
+        req.put("difficulty", difficulty);
+        req.put("explanation", explanation);
+        req.put("options", options);
+        mApi.addQuestion(req).enqueue(new MapCallback(callback));
+    }
+
+    public void updateQuestion(int testId, int questionId, String questionText, double marks,
+                               String topic, String difficulty, String explanation,
+                               List<HashMap<String, Object>> options, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("question_id", questionId);
+        req.put("question_text", questionText);
+        req.put("marks", marks);
+        req.put("topic", topic);
+        req.put("difficulty", difficulty);
+        req.put("explanation", explanation);
+        req.put("options", options);
+        mApi.updateQuestion(req).enqueue(new MapCallback(callback));
+    }
+
+    public void deleteQuestion(int testId, int questionId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("question_id", questionId);
+        mApi.deleteQuestion(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Assignments ---
+    public void getTestAssignments(int testId, ApiCallback<List<AdminAssignmentModel>> callback) {
+        mApi.getTestAssignments(testId).enqueue(new Callback<ApiResponse<Map<String, List<AdminAssignmentModel>>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, List<AdminAssignmentModel>>>> call, Response<ApiResponse<Map<String, List<AdminAssignmentModel>>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, List<AdminAssignmentModel>>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        List<AdminAssignmentModel> list = body.getData().get("assignments");
+                        callback.onSuccess(list != null ? list : new ArrayList<>(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, List<AdminAssignmentModel>>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    public void assignTest(int testId, Integer studentId, Integer classId, Integer groupId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        if (studentId != null) req.put("student_id", studentId);
+        if (classId != null) req.put("class_id", classId);
+        if (groupId != null) req.put("group_id", groupId);
+        mApi.assignTest(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Attempts & Results ---
+    public void getTestAttempts(int testId, ApiCallback<AdminTestAttemptsResponse> callback) {
+        mApi.getTestAttempts(testId).enqueue(new Callback<ApiResponse<AdminTestAttemptsResponse>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<AdminTestAttemptsResponse>> call, Response<ApiResponse<AdminTestAttemptsResponse>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<AdminTestAttemptsResponse> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<AdminTestAttemptsResponse>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    public void viewAttemptResult(int attemptId, ApiCallback<TestResultModel> callback) {
+        mApi.viewResult(attemptId).enqueue(new Callback<ApiResponse<TestResultModel>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<TestResultModel>> call, Response<ApiResponse<TestResultModel>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<TestResultModel> body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<TestResultModel>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+            }
+        });
+    }
+
+    // --- Groups ---
+    public void getGroups(ApiCallback<Map<String, Object>> callback) {
+        mApi.getAdminGroups().enqueue(new MapCallback(callback));
+    }
+
+    public void createGroup(String name, String description, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("name", name);
+        req.put("description", description);
+        mApi.createAdminGroup(req).enqueue(new MapCallback(callback));
+    }
+
+    public void getGroupMembers(int groupId, ApiCallback<Map<String, Object>> callback) {
+        mApi.getGroupMembers(groupId).enqueue(new MapCallback(callback));
+    }
+
+    public void addGroupMembers(int groupId, List<Integer> studentIds, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("group_id", groupId);
+        req.put("student_ids", studentIds);
+        mApi.addGroupMembers(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Profile Requests ---
+    public void getProfileRequests(String status, ApiCallback<Map<String, Object>> callback) {
+        mApi.getAdminProfileRequests(status).enqueue(new MapCallback(callback));
+    }
+
+    public void reviewProfileRequest(int requestId, String action, String reason, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("request_id", requestId);
+        req.put("action", action);
+        if (reason != null) req.put("reason", reason);
+        mApi.reviewProfileRequest(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Notifications & Broadcast ---
+    public void broadcastNotification(String title, String content, String targetType, Integer targetId, String priority, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("title", title);
+        req.put("content", content);
+        req.put("target_type", targetType);
+        if (targetId != null) req.put("target_id", targetId);
+        req.put("priority", priority != null ? priority : "NORMAL");
+        mApi.broadcastNotification(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Class Promotion ---
+    public void promoteStudents(int sourceClassId, int targetClassId, List<Integer> studentIds, String note, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("source_class_id", sourceClassId);
+        req.put("target_class_id", targetClassId);
+        if (studentIds != null) req.put("student_ids", studentIds);
+        if (note != null) req.put("note", note);
+        mApi.promoteStudents(req).enqueue(new MapCallback(callback));
+    }
+
+    public void getPromotionHistory(ApiCallback<Map<String, Object>> callback) {
+        mApi.getPromotionHistory().enqueue(new MapCallback(callback));
+    }
+
+    // --- Feedback ---
+    public void getFeedback(String status, ApiCallback<Map<String, Object>> callback) {
+        mApi.getAdminFeedback(status).enqueue(new MapCallback(callback));
+    }
+
+    public void resolveFeedback(int feedbackId, String resolutionNotes, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("feedback_id", feedbackId);
+        req.put("resolution_notes", resolutionNotes);
+        mApi.resolveFeedback(req).enqueue(new MapCallback(callback));
+    }
+
+    // --- Reusable Callback helper for Map<String, Object> ---
+    private class MapCallback implements Callback<ApiResponse<Map<String, Object>>> {
+        private final ApiCallback<Map<String, Object>> callback;
+
+        MapCallback(ApiCallback<Map<String, Object>> callback) {
+            this.callback = callback;
+        }
+
+        @Override
+        public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+            if (response.isSuccessful() && response.body() != null) {
+                ApiResponse<Map<String, Object>> body = response.body();
+                if (body.isSuccess()) {
+                    callback.onSuccess(body.getData(), body.getMessage());
+                } else {
+                    callback.onError(body.getErrorCode(), body.getMessage());
+                }
+            } else {
+                parseError(response, callback);
+            }
+        }
+
+        @Override
+        public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+            callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network error"));
+        }
+    }
+
+    // --- Helpers ---
+    private String sanitizeNetworkError(Throwable t, String defaultFallback) {
+        if (t != null && t.getMessage() != null) {
+            Log.e("AdminRepository", "Network failure: " + t.getMessage(), t);
+        }
+        return "Unable to connect to the server. Please check your connection and try again.";
+    }
+
+    private <T> void parseError(Response<?> response, ApiCallback<T> callback) {
+        String errorMsg = "Server error occurred (HTTP " + response.code() + ")";
+        String errorCode = "SERVER_ERROR";
+        try {
+            if (response.errorBody() != null) {
+                String errorJson = response.errorBody().string();
+                JsonObject obj = JsonParser.parseString(errorJson).getAsJsonObject();
+                if (obj.has("message") && !obj.get("message").isJsonNull()) {
+                    errorMsg = obj.get("message").getAsString();
+                }
+                if (obj.has("error_code") && !obj.get("error_code").isJsonNull()) {
+                    errorCode = obj.get("error_code").getAsString();
+                }
+            }
+        } catch (Exception ignored) {}
+        callback.onError(errorCode, errorMsg);
+    }
+}

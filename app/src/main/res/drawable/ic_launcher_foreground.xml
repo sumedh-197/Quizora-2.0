@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Exam Clipboard Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,24 C34.7,24 32,26.7 32,30 L32,82 C32,85.3 34.7,88 38,88 L70,88 C73.3,88 76,85.3 76,82 L76,30 C76,26.7 73.3,24 70,24 L64,24 C64,21.8 62.2,20 60,20 L48,20 C45.8,20 44,21.8 44,24 L38,24 Z" />
+    <!-- Clipboard Top Clip -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M46,21 C46,20.4 46.4,20 47,20 L61,20 C61.6,20 62,20.4 62,21 L62,27 C62,27.6 61.6,28 61,28 L47,28 C46.4,28 46,27.6 46,27 Z" />
+    <!-- Exam Checkmark 1 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M42,38 L40,40 L45,45 L54,36 L52,34 L45,41 Z" />
+    <!-- Exam Question Line 1 -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M56,38 L68,38 A2,2 0 0,1 68,42 L56,42 A2,2 0 0,1 56,38 Z" />
+    <!-- Exam Checkmark 2 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M42,50 L40,52 L45,57 L54,48 L52,46 L45,53 Z" />
+    <!-- Exam Question Line 2 -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M56,50 L68,50 A2,2 0 0,1 68,54 L56,54 A2,2 0 0,1 56,50 Z" />
+    <!-- Exam Question Line 3 -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M42,64 L68,64 A2,2 0 0,1 68,68 L42,68 A2,2 0 0,1 42,64 Z" />
+    <!-- Exam Question Line 4 -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M42,74 L60,74 A2,2 0 0,1 60,78 L42,78 A2,2 0 0,1 42,74 Z" />
+    <!-- Academic Star Badge -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M70,68 L72,74 L78,74 L73,78 L75,84 L70,80 L65,84 L67,78 L62,74 L68,74 Z" />
+</vector>

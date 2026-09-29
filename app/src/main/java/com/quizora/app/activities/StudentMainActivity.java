@@ -1,0 +1,155 @@
+package com.quizora.app.activities;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.MenuItem;
+import android.view.View;
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+import com.google.android.material.navigation.NavigationBarView;
+import com.quizora.app.R;
+import com.quizora.app.databinding.ActivityStudentMainBinding;
+import com.quizora.app.fragments.student.StudentHistoryFragment;
+import com.quizora.app.fragments.student.StudentHomeFragment;
+import com.quizora.app.fragments.student.StudentProfileFragment;
+import com.quizora.app.fragments.student.StudentTestsFragment;
+import com.quizora.app.models.NotificationModel;
+import com.quizora.app.repository.StudentRepository;
+import com.quizora.app.session.SessionManager;
+
+import java.util.List;
+
+public class StudentMainActivity extends AppCompatActivity {
+    private ActivityStudentMainBinding binding;
+    private SessionManager sessionManager;
+    private StudentRepository studentRepository;
+    private int currentTabId = R.id.nav_student_home;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        this.binding = ActivityStudentMainBinding.inflate(getLayoutInflater());
+        setContentView(this.binding.getRoot());
+        this.sessionManager = SessionManager.getInstance(this);
+        this.studentRepository = new StudentRepository(this);
+
+        updateHeader("Quizora", "Student Portal");
+
+        this.binding.btnNotifications.setOnClickListener(v -> {
+            Intent intent = new Intent(StudentMainActivity.this, NotificationsActivity.class);
+            startActivity(intent);
+        });
+
+        if (savedInstanceState == null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.studentFragmentContainer, new StudentHomeFragment())
+                    .commit();
+        }
+
+        this.binding.bottomNavStudent.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
+            @Override
+            public boolean onNavigationItemSelected(@NonNull MenuItem item) {
+                int itemId = item.getItemId();
+                if (itemId == currentTabId) {
+                    return true;
+                }
+                currentTabId = itemId;
+                Fragment fragment = null;
+                if (itemId == R.id.nav_student_home) {
+                    updateHeader("Quizora", "Student Portal");
+                    fragment = new StudentHomeFragment();
+                } else if (itemId == R.id.nav_student_tests) {
+                    updateHeader("Assessments", "Available & Upcoming Tests");
+                    fragment = new StudentTestsFragment();
+                } else if (itemId == R.id.nav_student_history) {
+                    updateHeader("Assessment History", "Your Completed Tests");
+                    fragment = new StudentHistoryFragment();
+                } else if (itemId == R.id.nav_student_profile) {
+                    updateHeader("Student Profile", "Account & Institutional Details");
+                    fragment = new StudentProfileFragment();
+                }
+                if (fragment != null) {
+                    getSupportFragmentManager().beginTransaction()
+                            .replace(R.id.studentFragmentContainer, fragment)
+                            .commit();
+                    return true;
+                }
+                return false;
+            }
+        });
+
+        // Handle Android Back Navigation:
+        // Tests, History, Profile -> Return to Home
+        // Home -> Exit application
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (currentTabId != R.id.nav_student_home) {
+                    binding.bottomNavStudent.setSelectedItemId(R.id.nav_student_home);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+
+        refreshNotificationBadge();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshNotificationBadge();
+    }
+
+    public void refreshNotificationBadge() {
+        if (studentRepository == null) return;
+        studentRepository.getNotifications(new StudentRepository.ApiCallback<List<NotificationModel>>() {
+            @Override
+            public void onSuccess(List<NotificationModel> data, String message) {
+                int unread = 0;
+                if (data != null) {
+                    for (NotificationModel n : data) {
+                        if (!n.isRead()) {
+                            unread++;
+                        }
+                    }
+                }
+                updateNotificationBadge(unread);
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                // Ignore silent badge failure
+            }
+        });
+    }
+
+    public void updateNotificationBadge(int count) {
+        if (binding == null) return;
+        if (count > 0) {
+            String label = count > 99 ? "99+" : String.valueOf(count);
+            binding.tvNotificationBadge.setText(label);
+            binding.tvNotificationBadge.setVisibility(View.VISIBLE);
+        } else {
+            binding.tvNotificationBadge.setVisibility(View.GONE);
+        }
+    }
+
+    public void updateHeader(String title, String subtitle) {
+        if (binding != null) {
+            binding.tvAppTitle.setText(title);
+            binding.tvAppSubtitle.setText(subtitle);
+        }
+    }
+
+    public void logout() {
+        this.sessionManager.clearSession();
+        Intent intent = new Intent(this, AuthActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+    }
+}

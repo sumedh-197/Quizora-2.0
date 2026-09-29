@@ -1,0 +1,168 @@
+<?php
+/**
+ * Admin Student Promotion / Upgrade API
+ * POST /api/admin/students/promote.php
+ *
+ * Promotes a selection of students from their current class to a target destination class.
+ * Ensures:
+ * - Atomic transaction
+ * - Updates users.class_id
+ * - Preserves ALL historical attempts, answers, and test scores
+ * - Records audit trail in class_upgrade_history
+ * - Creates system notifications for each promoted student
+ * - Never creates duplicate user accounts
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../../middleware/role_middleware.php';
+require_once __DIR__ . '/../../../helpers/response.php';
+require_once __DIR__ . '/../../../helpers/validator.php';
+require_once __DIR__ . '/../../../helpers/activity_logger.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
+}
+
+$admin = RoleMiddleware::requireAdmin();
+$input = Response::getJsonInput();
+
+Validator::requireFields($input, ['student_ids', 'target_class_id']);
+
+$targetClassId = (int)$input['target_class_id'];
+$studentIds = $input['student_ids'];
+$remarks = isset($input['remarks']) ? trim((string)$input['remarks']) : (isset($input['academic_year_note']) ? trim((string)$input['academic_year_note']) : null);
+
+if (!is_array($studentIds) || empty($studentIds)) {
+    Response::error("student_ids must be a non-empty array of user IDs.", "INVALID_STUDENTS", 422);
+}
+
+// Sanitize student IDs
+$sanitizedStudentIds = array_unique(array_filter(array_map('intval', $studentIds), fn($id) => $id > 0));
+if (empty($sanitizedStudentIds)) {
+    Response::error("No valid student IDs provided.", "NO_STUDENTS", 422);
+}
+
+$pdo = Database::getConnection();
+
+// Validate target class exists and is active
+$classStmt = $pdo->prepare("SELECT id, class_name, academic_year, is_active FROM classes WHERE id = :id");
+$classStmt->execute([':id' => $targetClassId]);
+$targetClass = $classStmt->fetch();
+
+if (!$targetClass) {
+    Response::error("Target class not found.", "CLASS_NOT_FOUND", 404);
+}
+
+if ((int)$targetClass['is_active'] !== 1) {
+    Response::error("Target class is currently inactive.", "CLASS_INACTIVE", 400);
+}
+
+$pdo->beginTransaction();
+
+try {
+    // Fetch students to promote
+    $inPlaceholders = implode(',', array_fill(0, count($sanitizedStudentIds), '?'));
+    $fetchSql = "
+        SELECT u.id, u.first_name, u.last_name, u.email, u.class_id,
+               c.class_name as current_class_name, c.academic_year as current_academic_year
+        FROM users u
+        LEFT JOIN classes c ON c.id = u.class_id
+        WHERE u.id IN ({$inPlaceholders}) AND u.role = 'STUDENT'
+        FOR UPDATE
+    ";
+    $fetchStmt = $pdo->prepare($fetchSql);
+    $fetchStmt->execute(array_values($sanitizedStudentIds));
+    $studentsToPromote = $fetchStmt->fetchAll();
+
+    if (empty($studentsToPromote)) {
+        throw new RuntimeException("None of the specified students were found or eligible for promotion.");
+    }
+
+    $updateUserStmt = $pdo->prepare("UPDATE users SET class_id = :target_class_id WHERE id = :student_id");
+    
+    $historyStmt = $pdo->prepare("
+        INSERT INTO class_upgrade_history 
+        (student_id, old_class_id, old_academic_year, new_class_id, new_academic_year, promoted_by_admin_id, remarks)
+        VALUES (:student_id, :old_class_id, :old_year, :new_class_id, :new_year, :admin_id, :remarks)
+    ");
+
+    $createNotifStmt = $pdo->prepare("
+        INSERT INTO notifications (title, message, category, target_role, created_by_admin_id)
+        VALUES (:title, :msg, 'ACCOUNT', 'STUDENT', :admin_id)
+    ");
+
+    $deliverNotifStmt = $pdo->prepare("
+        INSERT INTO user_notifications (user_id, notification_id, is_read)
+        VALUES (:uid, :nid, 0)
+    ");
+
+    $promotedCount = 0;
+
+    foreach ($studentsToPromote as $st) {
+        $studentId = (int)$st['id'];
+        $oldClassId = $st['class_id'] ? (int)$st['class_id'] : null;
+        $oldAcademicYear = $st['current_academic_year'] ?? 'N/A';
+
+        // Update student class pointer
+        $updateUserStmt->execute([
+            ':target_class_id' => $targetClassId,
+            ':student_id'      => $studentId
+        ]);
+
+        // Insert into promotion audit history
+        $historyStmt->execute([
+            ':student_id'   => $studentId,
+            ':old_class_id' => $oldClassId,
+            ':old_year'     => $oldAcademicYear,
+            ':new_class_id' => $targetClassId,
+            ':new_year'     => $targetClass['academic_year'],
+            ':admin_id'     => $admin['id'],
+            ':remarks'      => $remarks
+        ]);
+
+        // Notify student about promotion
+        $notifTitle = "Academic Promotion Notification";
+        $notifMsg = sprintf(
+            "Congratulations! You have been promoted to %s (%s). All your past test attempts and academic history remain intact.",
+            $targetClass['class_name'],
+            $targetClass['academic_year']
+        );
+
+        $createNotifStmt->execute([
+            ':title'    => $notifTitle,
+            ':msg'      => $notifMsg,
+            ':admin_id' => $admin['id']
+        ]);
+        $notifId = (int)$pdo->lastInsertId();
+
+        $deliverNotifStmt->execute([
+            ':uid' => $studentId,
+            ':nid' => $notifId
+        ]);
+
+        $promotedCount++;
+    }
+
+    $pdo->commit();
+
+    ActivityLogger::log($admin['id'], 'STUDENTS_PROMOTED', 'CLASS', $targetClassId, [
+        'promoted_count'    => $promotedCount,
+        'target_class_name' => $targetClass['class_name'],
+        'academic_year'     => $targetClass['academic_year'],
+        'student_ids'       => array_column($studentsToPromote, 'id')
+    ]);
+
+    Response::success("Successfully promoted {$promotedCount} student(s) to {$targetClass['class_name']} ({$targetClass['academic_year']}).", [
+        'promoted_count'      => $promotedCount,
+        'target_class_id'    => $targetClassId,
+        'target_class_name'  => $targetClass['class_name'],
+        'target_academic_year' => $targetClass['academic_year']
+    ]);
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log("Student promotion error: " . $e->getMessage());
+    Response::error("Failed to promote students: " . $e->getMessage(), "PROMOTION_FAILED", 500);
+}

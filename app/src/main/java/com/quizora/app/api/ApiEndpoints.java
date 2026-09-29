@@ -1,0 +1,222 @@
+package com.quizora.app.api;
+
+import com.quizora.app.models.AdminAssignmentModel;
+import com.quizora.app.models.AdminDashboardModel;
+import com.quizora.app.models.AdminQuestionModel;
+import com.quizora.app.models.AdminTestAttemptsResponse;
+import com.quizora.app.models.AdminTestModel;
+import com.quizora.app.models.AppVersionModel;
+import com.quizora.app.models.ClassModel;
+import com.quizora.app.models.HistoryAttemptModel;
+import com.quizora.app.models.LoginResponseData;
+import com.quizora.app.models.NotificationModel;
+import com.quizora.app.models.RegistrationRequest;
+import com.quizora.app.models.RegistrationResponseData;
+import com.quizora.app.models.StudentDashboardModel;
+import com.quizora.app.models.TestAttemptPayload;
+import com.quizora.app.models.TestDetailsResponse;
+import com.quizora.app.models.TestModel;
+import com.quizora.app.models.TestResultModel;
+import com.quizora.app.models.UserModel;
+import java.util.List;
+import java.util.Map;
+import retrofit2.Call;
+import retrofit2.http.Body;
+import retrofit2.http.GET;
+import retrofit2.http.POST;
+import retrofit2.http.Query;
+
+/* loaded from: classes3.dex */
+public interface ApiEndpoints {
+    @POST("api/admin/groups/members.php")
+    Call<ApiResponse<Map<String, Object>>> addGroupMembers(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/questions/add.php")
+    Call<ApiResponse<Map<String, Object>>> addQuestion(@Body Map<String, Object> request);
+
+    @POST("api/admin/approve_student.php")
+    Call<ApiResponse<Map<String, Object>>> approveStudent(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/assign.php")
+    Call<ApiResponse<Map<String, Object>>> assignTest(@Body Map<String, Object> request);
+
+    @POST("api/admin/notifications/broadcast.php")
+    Call<ApiResponse<Map<String, Object>>> broadcastNotification(@Body Map<String, Object> request);
+
+    @POST("api/auth/change_password.php")
+    Call<ApiResponse<Map<String, Object>>> changePassword(@Body Map<String, String> request);
+
+    @POST("api/auth/pin_change.php")
+    Call<ApiResponse<Map<String, Object>>> changePin(@Body Map<String, String> request);
+
+    @POST("api/admin/groups.php")
+    Call<ApiResponse<Map<String, Object>>> createAdminGroup(@Body Map<String, Object> request);
+
+    @POST("api/admin/classes.php")
+    Call<ApiResponse<Map<String, Object>>> createClass(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/create.php")
+    Call<ApiResponse<Map<String, Object>>> createTest(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/questions/delete.php")
+    Call<ApiResponse<Map<String, Object>>> deleteQuestion(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/delete.php")
+    Call<ApiResponse<Map<String, Object>>> deleteTest(@Body Map<String, Object> request);
+
+    @POST("api/auth/forgot_password.php")
+    Call<ApiResponse<Map<String, Object>>> forgotPassword(@Body Map<String, String> request);
+
+    @POST("api/auth/pin_forgot.php")
+    Call<ApiResponse<Map<String, Object>>> forgotPin(@Body Map<String, String> request);
+
+    @GET("api/admin/classes.php")
+    Call<ApiResponse<Map<String, List<ClassModel>>>> getAdminClasses();
+
+    @GET("api/admin/dashboard.php")
+    Call<ApiResponse<AdminDashboardModel>> getAdminDashboard();
+
+    @GET("api/admin/feedback.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminFeedback(@Query("status") String status);
+
+    @GET("api/admin/groups.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminGroups();
+
+    @GET("api/admin/profile.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminProfile();
+
+    @GET("api/admin/profile_requests.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminProfileRequests(@Query("status") String status);
+
+    @GET("api/admin/students.php")
+    Call<ApiResponse<Map<String, List<UserModel>>>> getAdminStudents(@Query("approval_status") String status, @Query("class_id") Integer classId);
+
+    @GET("api/admin/tests.php")
+    Call<ApiResponse<Map<String, List<AdminTestModel>>>> getAdminTests();
+
+    @GET("api/admin/groups/members.php")
+    Call<ApiResponse<Map<String, Object>>> getGroupMembers(@Query("group_id") int groupId);
+
+    @GET("api/student/notifications.php")
+    Call<ApiResponse<Map<String, List<NotificationModel>>>> getNotifications();
+
+    @GET("api/student/profile_request.php")
+    Call<ApiResponse<Map<String, Object>>> getProfileRequests();
+
+    @GET("api/admin/students/promotion_history.php")
+    Call<ApiResponse<Map<String, Object>>> getPromotionHistory();
+
+    @GET("api/classes.php")
+    Call<ApiResponse<Map<String, List<ClassModel>>>> getPublicClasses();
+
+    @GET("api/student/dashboard.php")
+    Call<ApiResponse<StudentDashboardModel>> getStudentDashboard();
+
+    @GET("api/student/history.php")
+    Call<ApiResponse<Map<String, List<HistoryAttemptModel>>>> getStudentHistory();
+
+    @GET("api/student/profile.php")
+    Call<ApiResponse<Map<String, UserModel>>> getStudentProfile();
+
+    @GET("api/student/test_details.php")
+    Call<ApiResponse<TestDetailsResponse>> getStudentTestDetails(@Query("id") int testId);
+
+    @GET("api/student/tests.php")
+    Call<ApiResponse<Map<String, List<TestModel>>>> getStudentTests();
+
+    @GET("api/admin/tests/assignments.php")
+    Call<ApiResponse<Map<String, List<AdminAssignmentModel>>>> getTestAssignments(@Query("test_id") int testId);
+
+    @GET("api/admin/tests/attempts.php")
+    Call<ApiResponse<AdminTestAttemptsResponse>> getTestAttempts(@Query("test_id") int testId);
+
+    @GET("api/admin/tests/questions.php")
+    Call<ApiResponse<Map<String, List<AdminQuestionModel>>>> getTestQuestions(@Query("test_id") int testId);
+
+    @GET("api/app/version.php")
+    Call<ApiResponse<Map<String, AppVersionModel>>> getVersion(@Query("platform") String platform);
+
+    @POST("api/auth/login.php")
+    Call<ApiResponse<LoginResponseData>> login(@Body Map<String, String> request);
+
+    @POST("api/auth/logout.php")
+    Call<ApiResponse<Map<String, Object>>> logout();
+
+    @POST("api/student/notifications/read.php")
+    Call<ApiResponse<Void>> markNotificationRead(@Body Map<String, Object> request);
+
+    @POST("api/admin/students/promote.php")
+    Call<ApiResponse<Map<String, Object>>> promoteStudents(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/publish_results.php")
+    Call<ApiResponse<Map<String, Object>>> publishResults(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/publish.php")
+    Call<ApiResponse<Map<String, Object>>> publishTest(@Body Map<String, Object> request);
+
+    @POST("api/auth/register.php")
+    Call<ApiResponse<RegistrationResponseData>> register(@Body RegistrationRequest request);
+
+    @POST("api/admin/reject_student.php")
+    Call<ApiResponse<Map<String, Object>>> rejectStudent(@Body Map<String, Object> request);
+
+    @POST("api/auth/resend_otp.php")
+    Call<ApiResponse<Map<String, Object>>> resendOtp(@Body Map<String, String> request);
+
+    @POST("api/auth/reset_password.php")
+    Call<ApiResponse<Map<String, Object>>> resetPassword(@Body Map<String, String> request);
+
+    @POST("api/auth/pin_reset.php")
+    Call<ApiResponse<Map<String, Object>>> resetPin(@Body Map<String, String> request);
+
+    @POST("api/admin/feedback/resolve.php")
+    Call<ApiResponse<Map<String, Object>>> resolveFeedback(@Body Map<String, Object> request);
+
+    @POST("api/admin/profile_requests/review.php")
+    Call<ApiResponse<Map<String, Object>>> reviewProfileRequest(@Body Map<String, Object> request);
+
+    @POST("api/attempts/save_answer.php")
+    Call<ApiResponse<Void>> saveAnswer(@Body Map<String, Object> request);
+
+    @POST("api/auth/pin_set.php")
+    Call<ApiResponse<Map<String, Object>>> setPin(@Body Map<String, String> request);
+
+    @POST("api/admin/student_status.php")
+    Call<ApiResponse<Map<String, Object>>> setStudentStatus(@Body Map<String, Object> request);
+
+    @POST("api/attempts/start.php")
+    Call<ApiResponse<TestAttemptPayload>> startAttempt(@Body Map<String, Object> request);
+
+    @POST("api/attempts/submit.php")
+    Call<ApiResponse<Map<String, Object>>> submitAttempt(@Body Map<String, Object> request);
+
+    @POST("api/student/feedback.php")
+    Call<ApiResponse<Map<String, Object>>> submitFeedback(@Body Map<String, Object> request);
+
+    @POST("api/student/profile_request.php")
+    Call<ApiResponse<Map<String, Object>>> submitProfileRequest(@Body Map<String, Object> request);
+
+    @POST("api/admin/profile.php")
+    Call<ApiResponse<Map<String, Object>>> updateAdminProfile(@Body Map<String, Object> request);
+
+    @POST("api/admin/tests/questions/update.php")
+    Call<ApiResponse<Map<String, Object>>> updateQuestion(@Body Map<String, Object> request);
+
+    @POST("api/student/profile.php")
+    Call<ApiResponse<Void>> updateStudentProfile(@Body Map<String, String> request);
+
+    @POST("api/admin/tests/update.php")
+    Call<ApiResponse<Map<String, Object>>> updateTest(@Body Map<String, Object> request);
+
+    @POST("api/auth/verify_otp.php")
+    Call<ApiResponse<Map<String, Object>>> verifyOtp(@Body Map<String, String> request);
+
+    @POST("api/auth/pin_verify.php")
+    Call<ApiResponse<Map<String, Object>>> verifyPin(@Body Map<String, String> request);
+
+    @GET("api/auth/verify_session.php")
+    Call<ApiResponse<Map<String, Object>>> verifySession();
+
+    @GET("api/results/view.php")
+    Call<ApiResponse<TestResultModel>> viewResult(@Query("attempt_id") int attemptId);
+}
