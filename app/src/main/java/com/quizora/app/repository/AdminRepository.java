@@ -400,11 +400,28 @@ public class AdminRepository {
     public void broadcastNotification(String title, String content, String targetType, Integer targetId, String priority, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("title", title);
+        req.put("message", content);
         req.put("content", content);
+        req.put("target_role", "STUDENT");
         req.put("target_type", targetType);
-        if (targetId != null) req.put("target_id", targetId);
+        if (targetId != null) {
+            req.put("target_id", targetId);
+            if ("CLASS".equalsIgnoreCase(targetType)) {
+                req.put("class_id", targetId);
+            } else if ("GROUP".equalsIgnoreCase(targetType)) {
+                req.put("group_id", targetId);
+            }
+        }
         req.put("priority", priority != null ? priority : "NORMAL");
         mApi.broadcastNotification(req).enqueue(new MapCallback(callback));
+    }
+
+    public void getAnnouncementHistory(ApiCallback<Map<String, Object>> callback) {
+        mApi.getBroadcastHistory().enqueue(new MapCallback(callback));
+    }
+
+    public void getAdminNotifications(ApiCallback<Map<String, Object>> callback) {
+        mApi.getAdminNotifications().enqueue(new MapCallback(callback));
     }
 
     // --- Class Promotion ---
@@ -412,8 +429,14 @@ public class AdminRepository {
         Map<String, Object> req = new HashMap<>();
         req.put("source_class_id", sourceClassId);
         req.put("target_class_id", targetClassId);
-        if (studentIds != null) req.put("student_ids", studentIds);
-        if (note != null) req.put("note", note);
+        if (studentIds != null && !studentIds.isEmpty()) {
+            req.put("student_ids", studentIds);
+        }
+        if (note != null) {
+            req.put("note", note);
+            req.put("remarks", note);
+            req.put("academic_year_note", note);
+        }
         mApi.promoteStudents(req).enqueue(new MapCallback(callback));
     }
 

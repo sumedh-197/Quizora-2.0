@@ -1,146 +1,166 @@
 package com.quizora.app.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.RadioGroup;
-import android.widget.SpinnerAdapter;
-import android.widget.Toast;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.quizora.app.R;
 import com.quizora.app.databinding.ActivityAdminNotificationsBinding;
-import com.quizora.app.models.ClassModel;
+import com.quizora.app.databinding.ItemAnnouncementHistoryBinding;
 import com.quizora.app.repository.AdminRepository;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/* loaded from: classes14.dex */
 public class AdminNotificationsActivity extends AppCompatActivity {
-    private AdminRepository adminRepository;
+
     private ActivityAdminNotificationsBinding binding;
-    private final List<ClassModel> classesList = new ArrayList();
+    private AdminRepository adminRepository;
+    private final List<Map<String, Object>> notificationList = new ArrayList<>();
+    private AdminNotifAdapter adapter;
 
-    /* JADX INFO: Access modifiers changed from: protected */
-    @Override // androidx.fragment.app.FragmentActivity, androidx.activity.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
-    public void onCreate(Bundle savedInstanceState) {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        this.binding = ActivityAdminNotificationsBinding.inflate(getLayoutInflater());
-        setContentView(this.binding.getRoot());
-        this.adminRepository = new AdminRepository(this);
-        this.binding.toolbarAdminNotifications.setNavigationOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminNotificationsActivity$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminNotificationsActivity.this.m7328xce3cec7f(view);
-            }
+        binding = ActivityAdminNotificationsBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        adminRepository = new AdminRepository(this);
+
+        binding.toolbarAdminNotifications.setNavigationOnClickListener(v -> finish());
+
+        // Announcements hub shortcut
+        binding.cardGoToAnnouncements.setOnClickListener(v -> {
+            startActivity(new Intent(AdminNotificationsActivity.this, AdminAnnouncementsActivity.class));
         });
-        this.binding.rgNotificationAudience.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() { // from class: com.quizora.app.activities.AdminNotificationsActivity$$ExternalSyntheticLambda1
-            @Override // android.widget.RadioGroup.OnCheckedChangeListener
-            public final void onCheckedChanged(RadioGroup radioGroup, int i) {
-                AdminNotificationsActivity.this.m7329x5b2a039e(radioGroup, i);
-            }
+
+        // Quick action: Pending approvals
+        binding.cardPendingApprovalsAction.setOnClickListener(v -> {
+            // Open students tab if parent is main, or open Student list
+            Intent intent = new Intent(AdminNotificationsActivity.this, AdminMainActivity.class);
+            intent.putExtra("NAVIGATE_TO", "PENDING_STUDENTS");
+            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
         });
-        this.binding.btnSendNotification.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminNotificationsActivity$$ExternalSyntheticLambda2
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminNotificationsActivity.this.m7330xe8171abd(view);
-            }
+
+        // Quick action: Profile requests
+        binding.cardProfileRequestsAction.setOnClickListener(v -> {
+            startActivity(new Intent(AdminNotificationsActivity.this, AdminProfileRequestsActivity.class));
         });
-        loadClasses();
+
+        adapter = new AdminNotifAdapter();
+        binding.rvAdminNotifications.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvAdminNotifications.setAdapter(adapter);
+
+        loadAdminNotifications();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7328xce3cec7f(View v) {
-        finish();
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadAdminNotifications();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7329x5b2a039e(RadioGroup group, int checkedId) {
-        int i = R.id.rbAudienceClass;
-        ActivityAdminNotificationsBinding activityAdminNotificationsBinding = this.binding;
-        if (checkedId == i) {
-            activityAdminNotificationsBinding.spNotifyClass.setVisibility(0);
-        } else {
-            activityAdminNotificationsBinding.spNotifyClass.setVisibility(8);
-        }
-    }
+    private void loadAdminNotifications() {
+        binding.pbAdminNotifLoading.setVisibility(View.VISIBLE);
+        binding.layoutEmptyAdminNotif.setVisibility(View.GONE);
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7330xe8171abd(View v) {
-        handleSendNotification();
-    }
-
-    private void loadClasses() {
-        this.adminRepository.getClasses(new AdminRepository.ApiCallback<List<ClassModel>>() { // from class: com.quizora.app.activities.AdminNotificationsActivity.1
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
-            public void onSuccess(List<ClassModel> data, String message) {
-                AdminNotificationsActivity.this.classesList.clear();
-                if (data != null) {
-                    AdminNotificationsActivity.this.classesList.addAll(data);
-                }
-                List<String> names = new ArrayList<>();
-                for (ClassModel c : AdminNotificationsActivity.this.classesList) {
-                    names.add(c.getName());
-                }
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(AdminNotificationsActivity.this, android.R.layout.simple_spinner_dropdown_item, names);
-                AdminNotificationsActivity.this.binding.spNotifyClass.setAdapter((SpinnerAdapter) adapter);
-            }
-
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
-            public void onError(String errorCode, String message) {
-            }
-        });
-    }
-
-    private void handleSendNotification() {
-        Integer targetId;
-        String title = this.binding.etNotificationTitle.getText() != null ? this.binding.etNotificationTitle.getText().toString().trim() : "";
-        String content = this.binding.etNotificationMessage.getText() != null ? this.binding.etNotificationMessage.getText().toString().trim() : "";
-        boolean isEmpty = title.isEmpty();
-        ActivityAdminNotificationsBinding activityAdminNotificationsBinding = this.binding;
-        if (isEmpty) {
-            activityAdminNotificationsBinding.tilNotificationTitle.setError("Title is required");
-            return;
-        }
-        activityAdminNotificationsBinding.tilNotificationTitle.setError(null);
-        boolean isEmpty2 = content.isEmpty();
-        ActivityAdminNotificationsBinding activityAdminNotificationsBinding2 = this.binding;
-        if (isEmpty2) {
-            activityAdminNotificationsBinding2.tilNotificationMessage.setError("Message content is required");
-            return;
-        }
-        activityAdminNotificationsBinding2.tilNotificationMessage.setError(null);
-        String targetType = "ALL";
-        if (!this.binding.rbAudienceClass.isChecked()) {
-            targetId = null;
-        } else {
-            int selectedClassPos = this.binding.spNotifyClass.getSelectedItemPosition();
-            if (selectedClassPos >= 0 && selectedClassPos < this.classesList.size()) {
-                targetType = "CLASS";
-                Integer targetId2 = Integer.valueOf(this.classesList.get(selectedClassPos).getId());
-                targetId = targetId2;
-            } else {
-                Toast.makeText(this, "Please select target class", 0).show();
-                return;
-            }
-        }
-        this.binding.pbNotificationLoading.setVisibility(0);
-        this.binding.btnSendNotification.setEnabled(false);
-        this.adminRepository.broadcastNotification(title, content, targetType, targetId, "NORMAL", new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.AdminNotificationsActivity.2
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+        adminRepository.getAdminNotifications(new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
-                AdminNotificationsActivity.this.binding.pbNotificationLoading.setVisibility(8);
-                AdminNotificationsActivity.this.binding.btnSendNotification.setEnabled(true);
-                Toast.makeText(AdminNotificationsActivity.this, message != null ? message : "Notification broadcast sent.", 1).show();
-                AdminNotificationsActivity.this.finish();
+                binding.pbAdminNotifLoading.setVisibility(View.GONE);
+
+                if (data != null) {
+                    if (data.get("pending_approvals_count") instanceof Number) {
+                        int approvals = ((Number) data.get("pending_approvals_count")).intValue();
+                        binding.tvPendingApprovalsCount.setText(String.valueOf(approvals));
+                    }
+                    if (data.get("pending_profile_requests_count") instanceof Number) {
+                        int requests = ((Number) data.get("pending_profile_requests_count")).intValue();
+                        binding.tvProfileRequestsCount.setText(String.valueOf(requests));
+                    }
+
+                    notificationList.clear();
+                    Object notifs = data.get("notifications");
+                    if (notifs instanceof List) {
+                        for (Object o : (List<?>) notifs) {
+                            if (o instanceof Map) {
+                                notificationList.add((Map<String, Object>) o);
+                            }
+                        }
+                    }
+                }
+
+                adapter.notifyDataSetChanged();
+
+                if (notificationList.isEmpty()) {
+                    binding.layoutEmptyAdminNotif.setVisibility(View.VISIBLE);
+                    binding.rvAdminNotifications.setVisibility(View.GONE);
+                } else {
+                    binding.layoutEmptyAdminNotif.setVisibility(View.GONE);
+                    binding.rvAdminNotifications.setVisibility(View.VISIBLE);
+                }
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
-                AdminNotificationsActivity.this.binding.pbNotificationLoading.setVisibility(8);
-                AdminNotificationsActivity.this.binding.btnSendNotification.setEnabled(true);
-                Toast.makeText(AdminNotificationsActivity.this, "Error: " + message, 1).show();
+                binding.pbAdminNotifLoading.setVisibility(View.GONE);
+                if (notificationList.isEmpty()) {
+                    binding.layoutEmptyAdminNotif.setVisibility(View.VISIBLE);
+                }
             }
         });
+    }
+
+    private class AdminNotifAdapter extends RecyclerView.Adapter<AdminNotifAdapter.ViewHolder> {
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            ItemAnnouncementHistoryBinding itemBinding = ItemAnnouncementHistoryBinding.inflate(
+                    LayoutInflater.from(parent.getContext()), parent, false);
+            return new ViewHolder(itemBinding);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            Map<String, Object> item = notificationList.get(position);
+
+            String title = item.get("title") != null ? String.valueOf(item.get("title")) : "System Alert";
+            String msg = item.get("message") != null ? String.valueOf(item.get("message")) : "";
+            String category = item.get("category") != null ? String.valueOf(item.get("category")) : "SYSTEM";
+            String date = item.get("created_at") != null ? String.valueOf(item.get("created_at")) : "";
+
+            holder.binding.tvAnnouncementTitle.setText(title);
+            holder.binding.tvAnnouncementMessage.setText(msg);
+            holder.binding.tvAnnouncementDate.setText(date);
+            holder.binding.tvAnnouncementBadge.setText(category);
+            holder.binding.tvAnnouncementAudience.setText("Admin Alert");
+            holder.binding.tvAnnouncementRecipients.setVisibility(View.GONE);
+        }
+
+        @Override
+        public int getItemCount() {
+            return notificationList.size();
+        }
+
+        class ViewHolder extends RecyclerView.ViewHolder {
+            final ItemAnnouncementHistoryBinding binding;
+
+            ViewHolder(ItemAnnouncementHistoryBinding binding) {
+                super(binding.getRoot());
+                this.binding = binding;
+            }
+        }
     }
 }

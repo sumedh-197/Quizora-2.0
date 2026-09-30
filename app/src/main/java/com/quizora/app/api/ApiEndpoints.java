@@ -43,6 +43,12 @@ public interface ApiEndpoints {
     @POST("api/admin/notifications/broadcast.php")
     Call<ApiResponse<Map<String, Object>>> broadcastNotification(@Body Map<String, Object> request);
 
+    @GET("api/admin/notifications/broadcast.php")
+    Call<ApiResponse<Map<String, Object>>> getBroadcastHistory();
+
+    @GET("api/admin/notifications.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminNotifications();
+
     @POST("api/auth/change_password.php")
     Call<ApiResponse<Map<String, Object>>> changePassword(@Body Map<String, String> request);
 

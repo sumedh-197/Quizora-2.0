@@ -99,8 +99,11 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
             @Override // com.quizora.app.repository.AdminRepository.ApiCallback
             public void onSuccess(Map<String, Object> data, String message) {
                 AdminClassPromotionActivity.this.historyList.clear();
-                if (data != null && data.containsKey("history")) {
-                    Object obj = data.get("history");
+                if (data != null) {
+                    Object obj = data.get("promotions");
+                    if (obj == null) {
+                        obj = data.get("history");
+                    }
                     if (obj instanceof List) {
                         for (Object item : (List) obj) {
                             if (item instanceof Map) {
@@ -159,8 +162,10 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
             public void onSuccess(Map<String, Object> data, String message) {
                 AdminClassPromotionActivity.this.binding.pbPromotionLoading.setVisibility(8);
                 AdminClassPromotionActivity.this.binding.btnExecutePromotion.setEnabled(true);
+                AdminClassPromotionActivity.this.binding.etPromotionNote.setText("");
                 Toast.makeText(AdminClassPromotionActivity.this, message != null ? message : "Promotion completed successfully.", 1).show();
                 AdminClassPromotionActivity.this.loadHistory();
+                AdminClassPromotionActivity.this.loadClasses();
             }
 
             @Override // com.quizora.app.repository.AdminRepository.ApiCallback
@@ -187,24 +192,30 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
         @Override // androidx.recyclerview.widget.RecyclerView.Adapter
         public void onBindViewHolder(ViewHolder holder, int position) {
             Map<String, Object> item = (Map) AdminClassPromotionActivity.this.historyList.get(position);
-            String toClass = "Class";
-            String fromClass = (!item.containsKey("from_class_name") || item.get("from_class_name") == null) ? "Class" : String.valueOf(item.get("from_class_name"));
-            if (item.containsKey("to_class_name") && item.get("to_class_name") != null) {
-                toClass = String.valueOf(item.get("to_class_name"));
-            }
-            int count = 0;
+            String fromClass = item.get("from_class_name") != null ? String.valueOf(item.get("from_class_name"))
+                    : (item.get("old_class") != null ? String.valueOf(item.get("old_class")) : "Class");
+            String toClass = item.get("to_class_name") != null ? String.valueOf(item.get("to_class_name"))
+                    : (item.get("new_class") != null ? String.valueOf(item.get("new_class")) : "Class");
+
+            String studentName = item.get("student_name") != null ? String.valueOf(item.get("student_name")) : "";
+            int count = 1;
             if (item.get("student_count") instanceof Number) {
                 count = ((Number) item.get("student_count")).intValue();
             }
-            String note = "";
-            String date = (!item.containsKey("created_at") || item.get("created_at") == null) ? "" : String.valueOf(item.get("created_at"));
-            if (item.containsKey("academic_year_note") && item.get("academic_year_note") != null) {
-                note = String.valueOf(item.get("academic_year_note"));
-            }
+
+            String date = item.get("promoted_at") != null ? String.valueOf(item.get("promoted_at"))
+                    : (item.get("created_at") != null ? String.valueOf(item.get("created_at")) : "");
+            String note = item.get("remarks") != null ? String.valueOf(item.get("remarks"))
+                    : (item.get("academic_year_note") != null ? String.valueOf(item.get("academic_year_note")) : "");
+
             holder.tvTransition.setText(fromClass + " -> " + toClass);
-            holder.tvCount.setText(count + " Promoted");
+            if (!studentName.isEmpty()) {
+                holder.tvCount.setText(studentName);
+            } else {
+                holder.tvCount.setText(count + " Promoted");
+            }
             String subtitle = date;
-            if (!note.isEmpty()) {
+            if (!note.isEmpty() && !"null".equalsIgnoreCase(note)) {
                 subtitle = subtitle + " | " + note;
             }
             holder.tvDateAndNote.setText(subtitle);

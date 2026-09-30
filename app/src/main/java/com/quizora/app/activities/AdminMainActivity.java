@@ -36,9 +36,20 @@ public class AdminMainActivity extends AppCompatActivity {
             startActivity(new Intent(AdminMainActivity.this, AdminNotificationsActivity.class));
         });
         this.binding.bottomNavAdmin.setOnItemSelectedListener(this::handleNavigationItemSelected);
-        if (savedInstanceState == null) {
+        if (getIntent() != null && "PENDING_STUDENTS".equals(getIntent().getStringExtra("NAVIGATE_TO"))) {
+            navigateToStudentsTab("PENDING");
+        } else if (savedInstanceState == null) {
             updateHeader("Quizora Admin", "Overview & Live Metrics");
             switchFragment(new AdminHomeFragment());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && "PENDING_STUDENTS".equals(intent.getStringExtra("NAVIGATE_TO"))) {
+            navigateToStudentsTab("PENDING");
         }
     }
 

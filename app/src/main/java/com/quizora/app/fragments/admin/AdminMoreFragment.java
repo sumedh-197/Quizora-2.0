@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.quizora.app.activities.AdminAnnouncementsActivity;
 import com.quizora.app.activities.AdminClassPromotionActivity;
 import com.quizora.app.activities.AdminMainActivity;
 import com.quizora.app.activities.AdminNotificationsActivity;
@@ -78,7 +79,7 @@ public class AdminMoreFragment extends Fragment {
 
         // Section 2: COMMUNICATION
         binding.rowAnnouncements.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), AdminNotificationsActivity.class));
+            startActivity(new Intent(requireContext(), AdminAnnouncementsActivity.class));
         });
 
         binding.rowNotifications.setOnClickListener(v -> {
