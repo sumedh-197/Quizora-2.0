@@ -1,0 +1,25 @@
+# Quizora 2.0 Backend - Apache & FastCGI Configuration
+# Preserves standard Authorization Bearer header for PHP REST API
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<IfModule mod_cgi.c>
+    CGIPassAuth On
+</IfModule>
+
+<IfModule mod_cgid.c>
+    CGIPassAuth On
+</IfModule>
+
+# Security: Deny direct access to hidden files (.env, .git, etc.)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

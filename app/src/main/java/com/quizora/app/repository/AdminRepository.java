@@ -307,7 +307,7 @@ public class AdminRepository {
     public void assignTest(int testId, Integer studentId, Integer classId, Integer groupId, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("test_id", testId);
-        if (studentId != null) req.put("student_id", studentId);
+        if (studentId != null) req.put("student_ids", java.util.Collections.singletonList(studentId));
         if (classId != null) req.put("class_id", classId);
         if (groupId != null) req.put("group_id", groupId);
         mApi.assignTest(req).enqueue(new MapCallback(callback));

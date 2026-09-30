@@ -57,7 +57,7 @@ public class AuthInterceptor implements Interceptor {
         Request original = chain.request();
         Request.Builder requestBuilder = original.newBuilder();
         String path = original.url().encodedPath();
-        boolean isPublicEndpoint = path.endsWith("/classes.php")
+        boolean isPublicEndpoint = path.endsWith("/api/classes.php")
                 || path.endsWith("/version.php")
                 || path.contains("/auth/login.php")
                 || path.contains("/auth/register.php")

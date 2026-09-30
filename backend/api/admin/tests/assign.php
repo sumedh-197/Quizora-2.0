@@ -27,10 +27,14 @@ $testId = (int)$input['test_id'];
 $studentIds = isset($input['student_ids']) && is_array($input['student_ids'])
     ? array_map('intval', $input['student_ids'])
     : [];
+if (empty($studentIds) && isset($input['student_id']) && (int)$input['student_id'] > 0) {
+    $studentIds = [(int)$input['student_id']];
+}
 $classId = isset($input['class_id']) ? (int)$input['class_id'] : 0;
+$groupId = isset($input['group_id']) ? (int)$input['group_id'] : 0;
 
-if (empty($studentIds) && $classId <= 0) {
-    Response::error("Please provide either student_ids array or a class_id.", "MISSING_TARGETS", 422);
+if (empty($studentIds) && $classId <= 0 && $groupId <= 0) {
+    Response::error("Please provide student_ids, class_id, or group_id.", "MISSING_TARGETS", 422);
 }
 
 $pdo = Database::getConnection();
@@ -56,12 +60,6 @@ $attCheck = $pdo->prepare("SELECT COUNT(id) FROM test_attempts WHERE test_id = :
 $attCheck->execute([':id' => $testId]);
 if ((int)$attCheck->fetchColumn() > 0) {
     Response::error("Cannot alter assignments: Test already has student attempts.", "TEST_ATTEMPTS_EXIST", 403);
-}
-
-$groupId = isset($input['group_id']) ? (int)$input['group_id'] : 0;
-
-if (empty($studentIds) && $classId <= 0 && $groupId <= 0) {
-    Response::error("Please provide student_ids, class_id, or group_id.", "MISSING_TARGETS", 422);
 }
 
 if ($groupId > 0) {
