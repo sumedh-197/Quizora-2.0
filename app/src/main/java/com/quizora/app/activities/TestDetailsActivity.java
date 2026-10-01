@@ -45,11 +45,16 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import android.widget.RadioGroup;
+import com.google.android.material.radiobutton.MaterialRadioButton;
+import com.google.android.material.textfield.TextInputLayout;
+import com.quizora.app.models.UserModel;
 
 /* loaded from: classes14.dex */
 public class TestDetailsActivity extends AppCompatActivity {
@@ -92,6 +97,12 @@ public class TestDetailsActivity extends AppCompatActivity {
             }
         });
         this.testId = getIntent().getIntExtra(AdminTestPreviewActivity.EXTRA_TEST_ID, 0);
+        if (this.testId <= 0) {
+            this.testId = getIntent().getIntExtra("extra_test_id", 0);
+        }
+        if (this.testId <= 0) {
+            this.testId = getIntent().getIntExtra("test_id", 0);
+        }
         if (this.testId <= 0) {
             Toast.makeText(this, "Invalid Test ID", 0).show();
             finish();
@@ -175,33 +186,15 @@ public class TestDetailsActivity extends AppCompatActivity {
                 ? this.currentTest.getStatus().toUpperCase(Locale.ROOT) : "DRAFT";
         boolean isCompleted = "COMPLETED".equals(status);
 
-        if (isCompleted) {
-            this.binding.tabBtnOverview.setVisibility(View.VISIBLE);
-            this.binding.tabBtnQuestions.setVisibility(View.GONE);
-            this.binding.tabBtnStudents.setVisibility(View.VISIBLE);
-            this.binding.tabBtnSchedule.setVisibility(View.GONE);
-            this.binding.tabBtnSubmissions.setVisibility(View.GONE);
-            this.binding.tabBtnResults.setVisibility(View.VISIBLE);
-            if (this.currentTab == TAB_QUESTIONS || this.currentTab == TAB_SCHEDULE) {
-                this.currentTab = TAB_OVERVIEW;
-            }
-        } else if ("DRAFT".equals(status)) {
-            this.binding.tabBtnOverview.setVisibility(View.VISIBLE);
-            this.binding.tabBtnQuestions.setVisibility(View.VISIBLE);
-            this.binding.tabBtnStudents.setVisibility(View.VISIBLE);
-            this.binding.tabBtnSchedule.setVisibility(View.VISIBLE);
-            this.binding.tabBtnSubmissions.setVisibility(View.GONE);
-            this.binding.tabBtnResults.setVisibility(View.GONE);
-            if (this.currentTab == TAB_RESULTS) {
-                this.currentTab = TAB_OVERVIEW;
-            }
-        } else {
-            this.binding.tabBtnOverview.setVisibility(View.VISIBLE);
-            this.binding.tabBtnQuestions.setVisibility(View.VISIBLE);
-            this.binding.tabBtnStudents.setVisibility(View.VISIBLE);
-            this.binding.tabBtnSchedule.setVisibility(View.VISIBLE);
-            this.binding.tabBtnSubmissions.setVisibility(View.GONE);
-            this.binding.tabBtnResults.setVisibility(View.VISIBLE);
+        this.binding.tabBtnOverview.setVisibility(View.VISIBLE);
+        this.binding.tabBtnQuestions.setVisibility(isCompleted ? View.GONE : View.VISIBLE);
+        this.binding.tabBtnStudents.setVisibility(View.VISIBLE);
+        this.binding.tabBtnSchedule.setVisibility(isCompleted ? View.GONE : View.VISIBLE);
+        this.binding.tabBtnSubmissions.setVisibility(View.GONE);
+        this.binding.tabBtnResults.setVisibility(View.VISIBLE);
+
+        if (isCompleted && (this.currentTab == TAB_QUESTIONS || this.currentTab == TAB_SCHEDULE)) {
+            this.currentTab = TAB_OVERVIEW;
         }
     }
 
@@ -442,6 +435,11 @@ public class TestDetailsActivity extends AppCompatActivity {
         TextView tvResultNotice = (TextView) this.overviewView.findViewById(R.id.tvOverviewResultNotice);
         MaterialButton btnToggleResults = (MaterialButton) this.overviewView.findViewById(R.id.btnOverviewToggleResultPublication);
         updateResultPublicationUI(tvResultBadge, tvResultNotice, btnToggleResults);
+
+        View btnConfigureSched = this.overviewView.findViewById(R.id.btnOverviewConfigureSchedule);
+        if (btnConfigureSched != null) {
+            btnConfigureSched.setOnClickListener(v -> switchTab(TAB_SCHEDULE));
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
@@ -463,18 +461,71 @@ public class TestDetailsActivity extends AppCompatActivity {
     }
 
     private void confirmPublishTest() {
-        if (this.currentTest.getQuestionCount() == 0) {
-            Toast.makeText(this, "Cannot publish: Add at least 1 question before publishing.", 1).show();
-        } else if (this.currentTest.getAssignedStudentCount() == 0) {
-            Toast.makeText(this, "Cannot publish: Assign at least 1 student or class before publishing.", 1).show();
-        } else {
-            new AlertDialog.Builder(this).setTitle("Publish Test").setMessage("Are you sure you want to publish this test? Students will be able to view and take it once start time arrives.").setPositiveButton("Publish", new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda12
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    TestDetailsActivity.this.m7463x1fbabbcb(dialogInterface, i);
-                }
-            }).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).show();
+        if (this.currentTest == null) return;
+
+        if (this.currentTest.getTitle() == null || this.currentTest.getTitle().trim().isEmpty()) {
+            Toast.makeText(this, "Cannot publish: Test title is required.", Toast.LENGTH_LONG).show();
+            return;
         }
+
+        if (this.currentTest.getSubject() == null || this.currentTest.getSubject().trim().isEmpty()) {
+            Toast.makeText(this, "Cannot publish: Subject / course is required.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (this.currentTest.getQuestionCount() <= 0) {
+            Toast.makeText(this, "Cannot publish: Assessment must have at least 1 question before publishing.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (this.currentTest.getAssignedStudentCount() <= 0) {
+            Toast.makeText(this, "Cannot publish: Assessment must have at least 1 assigned student, class, or group.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (this.currentTest.getDurationMinutes() <= 0) {
+            Toast.makeText(this, "Cannot publish: Assessment duration must be greater than 0 minutes.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (this.currentTest.getStartTime() == null || this.currentTest.getStartTime().trim().isEmpty()) {
+            Toast.makeText(this, "Cannot publish: Assessment start time is required. Please set schedule first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (this.currentTest.getEndTime() != null && !this.currentTest.getEndTime().trim().isEmpty()) {
+            try {
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+                sdf.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+                Date endD = sdf.parse(this.currentTest.getEndTime().trim());
+                if (endD != null && endD.getTime() < System.currentTimeMillis()) {
+                    Toast.makeText(this, "Cannot publish: Schedule end time has expired. Please update schedule first.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Publish Assessment")
+                .setMessage("Are you sure you want to publish \"" + this.currentTest.getTitle() + "\"?\n\nStudents will be able to view and attempt the assessment according to the schedule.")
+                .setPositiveButton("Publish", (dialogInterface, i) -> {
+                    adminRepository.publishTest(testId, new AdminRepository.ApiCallback<Map<String, Object>>() {
+                        @Override
+                        public void onSuccess(Map<String, Object> data, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(TestDetailsActivity.this, "Assessment published successfully!", Toast.LENGTH_SHORT).show();
+                            loadTestInfo();
+                        }
+
+                        @Override
+                        public void onError(String errorCode, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(TestDetailsActivity.this, "Failed to publish: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
@@ -602,8 +653,8 @@ public class TestDetailsActivity extends AppCompatActivity {
         boolean canDeleteQuestions = isDraft && !hasAttempts;
         boolean canAddQuestions = isDraft && !hasAttempts;
         rv.setLayoutManager(new LinearLayoutManager(this));
-        this.questionAdapter = new AdminQuestionAdapter(new AdminQuestionAdapter.OnQuestionActionListener() { // from class: com.quizora.app.activities.TestDetailsActivity.5
-            @Override // com.quizora.app.adapters.AdminQuestionAdapter.OnQuestionActionListener
+        this.questionAdapter = new AdminQuestionAdapter(new AdminQuestionAdapter.OnQuestionActionListener() {
+            @Override
             public void onEdit(AdminQuestionModel question) {
                 Intent intent = new Intent(TestDetailsActivity.this, (Class<?>) AddQuestionActivity.class);
                 intent.putExtra(AdminTestPreviewActivity.EXTRA_TEST_ID, TestDetailsActivity.this.testId);
@@ -611,9 +662,19 @@ public class TestDetailsActivity extends AppCompatActivity {
                 TestDetailsActivity.this.startActivity(intent);
             }
 
-            @Override // com.quizora.app.adapters.AdminQuestionAdapter.OnQuestionActionListener
+            @Override
+            public void onDuplicate(AdminQuestionModel question) {
+                TestDetailsActivity.this.duplicateQuestion(question);
+            }
+
+            @Override
             public void onDelete(AdminQuestionModel question) {
                 TestDetailsActivity.this.confirmDeleteQuestion(question);
+            }
+
+            @Override
+            public void onView(AdminQuestionModel question) {
+                TestDetailsActivity.this.viewQuestionDetails(question);
             }
         });
         this.questionAdapter.setPermissions(canEditQuestions, canDeleteQuestions);
@@ -719,6 +780,80 @@ public class TestDetailsActivity extends AppCompatActivity {
         });
     }
 
+    private void duplicateQuestion(final AdminQuestionModel question) {
+        if (question == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Duplicate Question")
+                .setMessage("Are you sure you want to duplicate this question (Q" + question.getQuestionOrder() + ")?")
+                .setPositiveButton("Duplicate", (dialog, which) -> {
+                    List<HashMap<String, Object>> opts = new ArrayList<>();
+                    if (question.getOptions() != null) {
+                        for (AdminQuestionModel.OptionItem opt : question.getOptions()) {
+                            HashMap<String, Object> map = new HashMap<>();
+                            map.put("option_text", opt.getOptionText());
+                            map.put("is_correct", opt.isCorrect() ? 1 : 0);
+                            map.put("option_order", opt.getOptionOrder());
+                            opts.add(map);
+                        }
+                    }
+                    adminRepository.addQuestion(
+                            this.testId,
+                            question.getQuestionType(),
+                            question.getQuestionText() + " (Copy)",
+                            question.getMarks(),
+                            question.getTopic(),
+                            question.getDifficulty() != null ? question.getDifficulty() : "MEDIUM",
+                            question.getExplanation(),
+                            opts,
+                            new AdminRepository.ApiCallback<Map<String, Object>>() {
+                                @Override
+                                public void onSuccess(Map<String, Object> data, String message) {
+                                    if (isFinishing()) return;
+                                    Toast.makeText(TestDetailsActivity.this, "Question duplicated successfully!", Toast.LENGTH_SHORT).show();
+                                    loadTestInfo();
+                                }
+
+                                @Override
+                                public void onError(String errorCode, String message) {
+                                    if (isFinishing()) return;
+                                    Toast.makeText(TestDetailsActivity.this, "Failed to duplicate question: " + message, Toast.LENGTH_LONG).show();
+                                }
+                            }
+                    );
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void viewQuestionDetails(final AdminQuestionModel question) {
+        if (question == null) return;
+        StringBuilder sb = new StringBuilder();
+        sb.append(question.getQuestionText()).append("\n\n");
+        sb.append("Type: ").append(question.getQuestionType() != null ? question.getQuestionType().replace("_", " ") : "MCQ").append("\n");
+        sb.append("Marks: ").append(question.getMarks()).append("\n\n");
+        sb.append("Options:\n");
+        if (question.getOptions() != null) {
+            char ch = 'A';
+            for (AdminQuestionModel.OptionItem opt : question.getOptions()) {
+                sb.append("(").append(ch).append(") ").append(opt.getOptionText());
+                if (opt.isCorrect()) {
+                    sb.append("  [✓ Correct]");
+                }
+                sb.append("\n");
+                ch++;
+            }
+        }
+        if (question.getExplanation() != null && !question.getExplanation().trim().isEmpty()) {
+            sb.append("\nExplanation:\n").append(question.getExplanation());
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Question Q" + question.getQuestionOrder())
+                .setMessage(sb.toString())
+                .setPositiveButton("Close", null)
+                .show();
+    }
+
     private void renderStudentsTab() {
         this.studentsView = LayoutInflater.from(this).inflate(R.layout.layout_test_details_students, (ViewGroup) this.binding.tabContentContainer, false);
         this.binding.tabContentContainer.addView(this.studentsView);
@@ -816,22 +951,87 @@ public class TestDetailsActivity extends AppCompatActivity {
     }
 
     private void showAssignOptionsDialog() {
-        String[] options = {"Assign Entire Class", "Assign Student Group (Cross-Class)"};
-        new AlertDialog.Builder(this).setTitle("Assign Students to Test").setItems(options, new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda24
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                TestDetailsActivity.this.m7484x9690be52(dialogInterface, i);
-            }
-        }).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).show();
+        String[] options = {"Assign Individual Students", "Assign Entire Class", "Assign Student Group (Cross-Class)"};
+        new AlertDialog.Builder(this)
+                .setTitle("Assign Students to Test")
+                .setItems(options, (dialogInterface, which) -> {
+                    if (which == 0) {
+                        showAssignIndividualStudentsDialog();
+                    } else if (which == 1) {
+                        showAssignClassDialog();
+                    } else {
+                        showAssignGroupDialog();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7484x9690be52(DialogInterface dialog, int which) {
-        if (which == 0) {
-            showAssignClassDialog();
-        } else {
-            showAssignGroupDialog();
-        }
+    private void showAssignIndividualStudentsDialog() {
+        this.adminRepository.getStudents("APPROVED", null, new AdminRepository.ApiCallback<List<UserModel>>() {
+            @Override
+            public void onSuccess(final List<UserModel> students, String message) {
+                if (TestDetailsActivity.this.isFinishing()) return;
+                if (students == null || students.isEmpty()) {
+                    Toast.makeText(TestDetailsActivity.this, "No approved students available.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                final String[] studentLabels = new String[students.size()];
+                final boolean[] checkedItems = new boolean[students.size()];
+                final List<Integer> selectedStudentIds = new ArrayList<>();
+
+                for (int i = 0; i < students.size(); i++) {
+                    UserModel s = students.get(i);
+                    String cName = s.getClassName() != null && !s.getClassName().isEmpty() ? s.getClassName() : "General";
+                    studentLabels[i] = s.getFullName() + "\n(" + s.getEmail() + " • " + cName + ")";
+                }
+
+                new AlertDialog.Builder(TestDetailsActivity.this)
+                        .setTitle("Select Students to Assign")
+                        .setMultiChoiceItems(studentLabels, checkedItems, (dialog, which, isChecked) -> {
+                            checkedItems[which] = isChecked;
+                        })
+                        .setPositiveButton("Assign", (dialog, which) -> {
+                            selectedStudentIds.clear();
+                            for (int i = 0; i < checkedItems.length; i++) {
+                                if (checkedItems[i]) {
+                                    selectedStudentIds.add(students.get(i).getId());
+                                }
+                            }
+                            if (selectedStudentIds.isEmpty()) {
+                                Toast.makeText(TestDetailsActivity.this, "No students selected.", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            performIndividualStudentAssignment(selectedStudentIds);
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (TestDetailsActivity.this.isFinishing()) return;
+                Toast.makeText(TestDetailsActivity.this, "Failed to load students: " + message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void performIndividualStudentAssignment(final List<Integer> studentIds) {
+        this.adminRepository.assignTestStudents(this.testId, studentIds, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                if (TestDetailsActivity.this.isFinishing()) return;
+                Toast.makeText(TestDetailsActivity.this, "Assigned " + studentIds.size() + " student(s) successfully!", Toast.LENGTH_SHORT).show();
+                TestDetailsActivity.this.loadTestInfo();
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (TestDetailsActivity.this.isFinishing()) return;
+                Toast.makeText(TestDetailsActivity.this, "Assignment failed: " + message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
@@ -981,159 +1181,206 @@ public class TestDetailsActivity extends AppCompatActivity {
         this.scheduleView = LayoutInflater.from(this).inflate(R.layout.layout_test_details_schedule, (ViewGroup) this.binding.tabContentContainer, false);
         this.binding.tabContentContainer.addView(this.scheduleView);
         TextView tvNotice = (TextView) this.scheduleView.findViewById(R.id.tvSchedStatusNotice);
-        TextView tvModeDisplay = (TextView) this.scheduleView.findViewById(R.id.tvSchedModeDisplay);
+        final TextView tvModeDisplay = (TextView) this.scheduleView.findViewById(R.id.tvSchedModeDisplay);
+        RadioGroup rgMode = (RadioGroup) this.scheduleView.findViewById(R.id.rgScheduleModeDetails);
+        MaterialRadioButton rbFixed = (MaterialRadioButton) this.scheduleView.findViewById(R.id.rbSchedFixed);
+        MaterialRadioButton rbFlexible = (MaterialRadioButton) this.scheduleView.findViewById(R.id.rbSchedFlexible);
+        final TextInputLayout tilStartTime = (TextInputLayout) this.scheduleView.findViewById(R.id.tilEditStartTime);
+        final TextInputLayout tilEndTime = (TextInputLayout) this.scheduleView.findViewById(R.id.tilEditEndTime);
         final EditText etStartTime = (EditText) this.scheduleView.findViewById(R.id.etEditStartTime);
         final EditText etEndTime = (EditText) this.scheduleView.findViewById(R.id.etEditEndTime);
         final EditText etDuration = (EditText) this.scheduleView.findViewById(R.id.etEditDuration);
         final EditText etNeg = (EditText) this.scheduleView.findViewById(R.id.etEditNegativeMark);
         final MaterialButton btnSave = (MaterialButton) this.scheduleView.findViewById(R.id.btnSaveSchedule);
         final ProgressBar pb = (ProgressBar) this.scheduleView.findViewById(R.id.pbScheduleSaving);
-        tvModeDisplay.setText("Mode: " + this.currentTest.getScheduleMode());
+
+        String initialMode = this.currentTest.getScheduleMode() != null ? this.currentTest.getScheduleMode() : "FIXED";
+        final String[] activeScheduleMode = { "FLEXIBLE".equalsIgnoreCase(initialMode) ? "FLEXIBLE" : "FIXED" };
+
+        if ("FLEXIBLE".equalsIgnoreCase(activeScheduleMode[0])) {
+            if (rbFlexible != null) rbFlexible.setChecked(true);
+        } else {
+            if (rbFixed != null) rbFixed.setChecked(true);
+        }
+
         etStartTime.setText(this.currentTest.getStartTime());
         etEndTime.setText(this.currentTest.getEndTime());
         etDuration.setText(String.valueOf(this.currentTest.getDurationMinutes()));
         etNeg.setText(String.valueOf(this.currentTest.getNegativeMarkPerQuestion()));
+
         boolean isDraft = "DRAFT".equalsIgnoreCase(this.currentTest.getStatus());
         boolean isLocked = this.currentTest.getAttemptCount() > 0 || !isDraft;
+
+        Runnable updateModeDisplay = () -> {
+            boolean isFlex = "FLEXIBLE".equalsIgnoreCase(activeScheduleMode[0]);
+            tvModeDisplay.setText("Mode: " + activeScheduleMode[0] + (isFlex ? " (Window mode)" : " (Auto-calculated end)"));
+            if (tilStartTime != null) {
+                tilStartTime.setHint(isFlex ? "Available From (YYYY-MM-DD HH:MM:SS)" : "Start Date / Time (YYYY-MM-DD HH:MM:SS)");
+            }
+            if (tilEndTime != null) {
+                tilEndTime.setHint(isFlex ? "Available Until (YYYY-MM-DD HH:MM:SS)" : "Calculated End Date / Time");
+            }
+            if (isFlex) {
+                if (!isLocked) {
+                    etEndTime.setEnabled(true);
+                    etEndTime.setFocusable(false);
+                    etEndTime.setClickable(true);
+                }
+            } else {
+                etEndTime.setEnabled(false);
+                calculateFixedEndTime(etStartTime, etEndTime, etDuration);
+            }
+        };
+
         if (isLocked) {
             tvNotice.setText("Schedule is locked. Assessment is in " + this.currentTest.getStatus() + " mode (Schedule can only be configured in DRAFT).");
             tvNotice.setTextColor(getResources().getColor(R.color.status_danger));
+            if (rgMode != null) {
+                if (rbFixed != null) rbFixed.setEnabled(false);
+                if (rbFlexible != null) rbFlexible.setEnabled(false);
+            }
             etStartTime.setEnabled(false);
             etEndTime.setEnabled(false);
             etDuration.setEnabled(false);
             etNeg.setEnabled(false);
             btnSave.setEnabled(false);
-            btnSave.setVisibility(8);
+            btnSave.setVisibility(View.GONE);
+            updateModeDisplay.run();
             return;
         }
+
         tvNotice.setText("You can adjust schedule parameters while in DRAFT mode.");
         tvNotice.setTextColor(getResources().getColor(R.color.status_success));
         etStartTime.setEnabled(true);
         etDuration.setEnabled(true);
         etNeg.setEnabled(true);
         btnSave.setEnabled(true);
-        btnSave.setVisibility(0);
+        btnSave.setVisibility(View.VISIBLE);
+
+        if (rgMode != null) {
+            rgMode.setOnCheckedChangeListener((group, checkedId) -> {
+                if (checkedId == R.id.rbSchedFlexible) {
+                    activeScheduleMode[0] = "FLEXIBLE";
+                } else {
+                    activeScheduleMode[0] = "FIXED";
+                }
+                updateModeDisplay.run();
+            });
+        }
+        updateModeDisplay.run();
+
         etStartTime.setFocusable(false);
         etStartTime.setClickable(true);
-        etStartTime.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda15
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                TestDetailsActivity.this.m7470x5f002725(etStartTime, etEndTime, etDuration, view);
+        etStartTime.setOnClickListener(view -> {
+            showScheduleDatePicker(etStartTime, etEndTime, etDuration, "FIXED".equalsIgnoreCase(activeScheduleMode[0]));
+        });
+
+        etEndTime.setOnClickListener(view -> {
+            if ("FLEXIBLE".equalsIgnoreCase(activeScheduleMode[0])) {
+                showScheduleDatePicker(etEndTime, null, null, false);
             }
         });
-        if ("FLEXIBLE".equalsIgnoreCase(this.currentTest.getScheduleMode())) {
-            etEndTime.setEnabled(true);
-            etEndTime.setFocusable(false);
-            etEndTime.setClickable(true);
-            etEndTime.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda16
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    TestDetailsActivity.this.m7471x2cf4b5bb(etEndTime, view);
-                }
-            });
-        } else {
-            etEndTime.setEnabled(false);
-        }
-        etDuration.addTextChangedListener(new TextWatcher() { // from class: com.quizora.app.activities.TestDetailsActivity.15
-            @Override // android.text.TextWatcher
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
 
-            @Override // android.text.TextWatcher
+        etDuration.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if ("FIXED".equalsIgnoreCase(TestDetailsActivity.this.currentTest.getScheduleMode())) {
-                    try {
-                        int dur = Integer.parseInt(s.toString().trim());
-                        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-                        sdf.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
-                        Date startD = sdf.parse(etStartTime.getText().toString().trim());
-                        if (startD != null && dur > 0) {
-                            Date endD = new Date(startD.getTime() + (dur * 60 * 1000));
-                            etEndTime.setText(sdf.format(endD));
-                        }
-                    } catch (Exception e) {
-                    }
+                if ("FIXED".equalsIgnoreCase(activeScheduleMode[0])) {
+                    calculateFixedEndTime(etStartTime, etEndTime, etDuration);
                 }
             }
 
-            @Override // android.text.TextWatcher
-            public void afterTextChanged(Editable s) {
-            }
+            @Override
+            public void afterTextChanged(Editable s) {}
         });
-        btnSave.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda17
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                TestDetailsActivity.this.m7472x707fd37c(etStartTime, etEndTime, etDuration, etNeg, pb, btnSave, view);
+
+        btnSave.setOnClickListener(view -> {
+            String newStart = etStartTime.getText().toString().trim();
+            String newEnd = etEndTime.getText().toString().trim();
+            String durStr = etDuration.getText().toString().trim();
+            String negStr = etNeg.getText().toString().trim();
+
+            if (newStart.isEmpty()) {
+                Toast.makeText(TestDetailsActivity.this, "Start time / Available from is required", Toast.LENGTH_SHORT).show();
+                return;
             }
-        });
-    }
+            if ("FLEXIBLE".equalsIgnoreCase(activeScheduleMode[0]) && newEnd.isEmpty()) {
+                Toast.makeText(TestDetailsActivity.this, "Available Until end time is required for flexible mode", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7470x5f002725(EditText etStartTime, EditText etEndTime, EditText etDuration, View v) {
-        showScheduleDatePicker(etStartTime, etEndTime, etDuration);
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7471x2cf4b5bb(EditText etEndTime, View v) {
-        showScheduleDatePicker(etEndTime, null, null);
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7472x707fd37c(EditText etStartTime, EditText etEndTime, EditText etDuration, EditText etNeg, final ProgressBar pb, final MaterialButton btnSave, View v) {
-        String newStart = etStartTime.getText().toString().trim();
-        String newEnd = etEndTime.getText().toString().trim();
-        String durStr = etDuration.getText().toString().trim();
-        String negStr = etNeg.getText().toString().trim();
-        if (newStart.isEmpty()) {
-            Toast.makeText(this, "Start time is required", 0).show();
-            return;
-        }
-        this.currentTest.getDurationMinutes();
-        try {
-            int dur = Integer.parseInt(durStr);
+            int dur = 0;
+            try {
+                dur = Integer.parseInt(durStr);
+            } catch (NumberFormatException e) {
+                Toast.makeText(TestDetailsActivity.this, "Enter valid duration", Toast.LENGTH_SHORT).show();
+                return;
+            }
             if (dur <= 0) {
-                try {
-                    Toast.makeText(this, "Duration must be greater than 0", 0).show();
-                } catch (NumberFormatException e) {
-                    Toast.makeText(this, "Enter valid duration", 0).show();
-                }
-            } else {
-                double neg = 0.0d;
-                try {
-                    neg = Double.parseDouble(negStr);
-                } catch (NumberFormatException e2) {
-                }
-                double neg2 = neg;
-                pb.setVisibility(0);
-                btnSave.setEnabled(false);
-                this.adminRepository.updateTest(this.testId, this.currentTest.getTitle(), this.currentTest.getDescription(), this.currentTest.getSubject(), newStart, newEnd.isEmpty() ? null : newEnd, dur, neg2, new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.TestDetailsActivity.16
-                    @Override // com.quizora.app.repository.AdminRepository.ApiCallback
-                    public void onSuccess(Map<String, Object> data, String message) {
-                        if (TestDetailsActivity.this.isFinishing()) {
-                            return;
-                        }
-                        pb.setVisibility(8);
-                        btnSave.setEnabled(true);
-                        Toast.makeText(TestDetailsActivity.this, "Schedule updated successfully!", 0).show();
-                        TestDetailsActivity.this.loadTestInfo();
-                    }
-
-                    @Override // com.quizora.app.repository.AdminRepository.ApiCallback
-                    public void onError(String errorCode, String message) {
-                        if (TestDetailsActivity.this.isFinishing()) {
-                            return;
-                        }
-                        pb.setVisibility(8);
-                        btnSave.setEnabled(true);
-                        Toast.makeText(TestDetailsActivity.this, "Update failed: " + message, 1).show();
-                    }
-                });
+                Toast.makeText(TestDetailsActivity.this, "Duration must be greater than 0", Toast.LENGTH_SHORT).show();
+                return;
             }
-        } catch (NumberFormatException e3) {
-        }
+
+            double neg = 0.0d;
+            try {
+                neg = Double.parseDouble(negStr);
+            } catch (NumberFormatException ignored) {}
+
+            final String scheduleModeToSave = activeScheduleMode[0];
+            pb.setVisibility(View.VISIBLE);
+            btnSave.setEnabled(false);
+
+            adminRepository.updateTest(
+                    testId,
+                    currentTest.getTitle(),
+                    currentTest.getDescription(),
+                    currentTest.getSubject(),
+                    scheduleModeToSave,
+                    newStart,
+                    newEnd.isEmpty() ? null : newEnd,
+                    dur,
+                    neg,
+                    new AdminRepository.ApiCallback<Map<String, Object>>() {
+                        @Override
+                        public void onSuccess(Map<String, Object> data, String message) {
+                            if (isFinishing()) return;
+                            pb.setVisibility(View.GONE);
+                            btnSave.setEnabled(true);
+                            Toast.makeText(TestDetailsActivity.this, "Schedule updated successfully!", Toast.LENGTH_SHORT).show();
+                            loadTestInfo();
+                        }
+
+                        @Override
+                        public void onError(String errorCode, String message) {
+                            if (isFinishing()) return;
+                            pb.setVisibility(View.GONE);
+                            btnSave.setEnabled(true);
+                            Toast.makeText(TestDetailsActivity.this, "Update failed: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    }
+            );
+        });
     }
 
-    private void showScheduleDatePicker(final EditText targetEt, final EditText endEt, final EditText durEt) {
+    private void calculateFixedEndTime(EditText etStart, EditText etEnd, EditText etDur) {
+        try {
+            String durStr = etDur.getText() != null ? etDur.getText().toString().trim() : "";
+            String startStr = etStart.getText() != null ? etStart.getText().toString().trim() : "";
+            if (durStr.isEmpty() || startStr.isEmpty()) return;
+            int dur = Integer.parseInt(durStr);
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+            sdf.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+            Date startD = sdf.parse(startStr);
+            if (startD != null && dur > 0) {
+                Date endD = new Date(startD.getTime() + (dur * 60L * 1000L));
+                etEnd.setText(sdf.format(endD));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void showScheduleDatePicker(final EditText targetEt, final EditText endEt, final EditText durEt, final boolean recalculateEnd) {
         final TimeZone kolkataZone = TimeZone.getTimeZone("Asia/Kolkata");
         final Calendar cal = Calendar.getInstance(kolkataZone);
         final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
@@ -1145,57 +1392,32 @@ public class TestDetailsActivity extends AppCompatActivity {
                 if (d != null) {
                     cal.setTime(d);
                 }
-            } catch (Exception e) {
-            }
+            } catch (Exception ignored) {}
         }
-        int year = cal.get(1);
-        int month = cal.get(2);
-        int day = cal.get(5);
-        DatePickerDialog datePickerDialog = new DatePickerDialog(this, new DatePickerDialog.OnDateSetListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda21
-            @Override // android.app.DatePickerDialog.OnDateSetListener
-            public final void onDateSet(DatePicker datePicker, int i, int i2, int i3) {
-                TestDetailsActivity.this.m7486x5c45437c(cal, sdf, targetEt, endEt, durEt, kolkataZone, datePicker, i, i2, i3);
-            }
+        int year = cal.get(Calendar.YEAR);
+        int month = cal.get(Calendar.MONTH);
+        int day = cal.get(Calendar.DAY_OF_MONTH);
+        DatePickerDialog datePickerDialog = new DatePickerDialog(this, (datePicker, pickedYear, pickedMonth, pickedDay) -> {
+            cal.set(Calendar.YEAR, pickedYear);
+            cal.set(Calendar.MONTH, pickedMonth);
+            cal.set(Calendar.DAY_OF_MONTH, pickedDay);
+            int hour = cal.get(Calendar.HOUR_OF_DAY);
+            int minute = cal.get(Calendar.MINUTE);
+            TimePickerDialog timePickerDialog = new TimePickerDialog(this, (timePicker, pickedHour, pickedMinute) -> {
+                cal.set(Calendar.HOUR_OF_DAY, pickedHour);
+                cal.set(Calendar.MINUTE, pickedMinute);
+                cal.set(Calendar.SECOND, 0);
+                String formatted = sdf.format(cal.getTime());
+                targetEt.setText(formatted);
+                if (recalculateEnd && endEt != null && durEt != null) {
+                    calculateFixedEndTime(targetEt, endEt, durEt);
+                }
+            }, hour, minute, false);
+            timePickerDialog.setTitle("Select Time (Asia/Kolkata)");
+            timePickerDialog.show();
         }, year, month, day);
         datePickerDialog.setTitle("Select Date");
         datePickerDialog.show();
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7486x5c45437c(final Calendar cal, final SimpleDateFormat sdf, final EditText targetEt, final EditText endEt, final EditText durEt, final TimeZone kolkataZone, DatePicker view, int pickedYear, int pickedMonth, int pickedDay) {
-        cal.set(1, pickedYear);
-        cal.set(2, pickedMonth);
-        cal.set(5, pickedDay);
-        int hour = cal.get(11);
-        int minute = cal.get(12);
-        TimePickerDialog timePickerDialog = new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda0
-            @Override // android.app.TimePickerDialog.OnTimeSetListener
-            public final void onTimeSet(TimePicker timePicker, int i, int i2) {
-                TestDetailsActivity.this.m7485x18ba25bb(cal, sdf, targetEt, endEt, durEt, kolkataZone, timePicker, i, i2);
-            }
-        }, hour, minute, false);
-        timePickerDialog.setTitle("Select Time (Asia/Kolkata)");
-        timePickerDialog.show();
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7485x18ba25bb(Calendar cal, SimpleDateFormat sdf, EditText targetEt, EditText endEt, EditText durEt, TimeZone kolkataZone, TimePicker timeView, int pickedHour, int pickedMinute) {
-        cal.set(11, pickedHour);
-        cal.set(12, pickedMinute);
-        cal.set(13, 0);
-        String formatted = sdf.format(cal.getTime());
-        targetEt.setText(formatted);
-        if (endEt != null && durEt != null && this.currentTest != null && "FIXED".equalsIgnoreCase(this.currentTest.getScheduleMode())) {
-            try {
-                int dur = Integer.parseInt(durEt.getText().toString().trim());
-                if (dur > 0) {
-                    Calendar endCal = Calendar.getInstance(kolkataZone);
-                    endCal.setTimeInMillis(cal.getTimeInMillis() + (dur * 60 * 1000));
-                    endEt.setText(sdf.format(endCal.getTime()));
-                }
-            } catch (Exception e) {
-            }
-        }
     }
 
     private void renderSubmissionsTab() {
@@ -1268,6 +1490,7 @@ public class TestDetailsActivity extends AppCompatActivity {
             intent.putExtra("attempt_id", attempt.getAttemptId());
             intent.putExtra("test_title", this.currentTest != null ? this.currentTest.getTitle() : "");
             intent.putExtra("student_name", attempt.getFullName());
+            intent.putExtra("class_name", attempt.getClassName());
             startActivity(intent);
             return;
         }

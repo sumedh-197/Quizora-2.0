@@ -33,6 +33,7 @@ $attStmt = $pdo->prepare("
            a.correct_count, a.wrong_count, a.unanswered_count, a.total_marks, a.score,
            a.percentage, t.title, t.subject, t.duration_minutes, t.is_result_published,
            t.result_mode, t.schedule_mode, t.start_time, t.end_time, t.status as test_status,
+           t.negative_mark_per_question,
            u.first_name, u.last_name, u.email, u.mobile_number, c.class_name,
            admin.first_name as creator_first, admin.last_name as creator_last
     FROM test_attempts a
@@ -116,6 +117,7 @@ foreach ($questionRows as $qr) {
         'question_text'       => $qr['question_text'],
         'explanation'         => $qr['explanation'],
         'marks'               => (float)$qr['marks'],
+        'negative_marks'      => (float)($attempt['negative_mark_per_question'] ?? 0.00),
         'selected_option_ids' => is_array($selected) ? array_map('intval', $selected) : [],
         'is_answered'         => (bool)$qr['is_answered'],
         'is_correct'          => $qr['is_correct'] !== null ? (bool)$qr['is_correct'] : false,

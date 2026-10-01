@@ -41,6 +41,14 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvReviewMarksInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
             android:id="@+id/tvReviewQuestionText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

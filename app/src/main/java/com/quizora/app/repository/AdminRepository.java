@@ -90,9 +90,10 @@ public class AdminRepository {
 
     public void createClass(String name, String academicYear, String department, boolean isActive, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
+        req.put("class_name", name);
         req.put("name", name);
         req.put("academic_year", academicYear);
-        req.put("department", department);
+        req.put("department", department != null && !department.trim().isEmpty() ? department.trim() : null);
         req.put("is_active", isActive ? 1 : 0);
         mApi.createClass(req).enqueue(new MapCallback(callback));
     }
@@ -167,6 +168,27 @@ public class AdminRepository {
         });
     }
 
+    public void createDraftTest(String title, String description, String subject, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("title", title);
+        req.put("description", description);
+        req.put("subject", subject);
+        req.put("schedule_mode", "FIXED");
+        req.put("duration_minutes", 60);
+        req.put("negative_mark_per_question", 0.0);
+        req.put("result_mode", "MANUAL");
+        req.put("result_publish_mode", "MANUAL");
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+        sdf.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
+        java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
+        cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 10);
+        cal.set(java.util.Calendar.MINUTE, 0);
+        cal.set(java.util.Calendar.SECOND, 0);
+        req.put("start_time", sdf.format(cal.getTime()));
+        mApi.createTest(req).enqueue(new MapCallback(callback));
+    }
+
     public void createTest(String title, String description, String subject, String scheduleMode,
                            String startTime, String endTime, int durationMinutes, double negativeMark,
                            String resultMode, ApiCallback<Map<String, Object>> callback) {
@@ -179,11 +201,12 @@ public class AdminRepository {
         req.put("end_time", endTime);
         req.put("duration_minutes", durationMinutes);
         req.put("negative_mark_per_question", negativeMark);
+        req.put("result_mode", resultMode);
         req.put("result_publish_mode", resultMode);
         mApi.createTest(req).enqueue(new MapCallback(callback));
     }
 
-    public void updateTest(int testId, String title, String description, String subject,
+    public void updateTest(int testId, String title, String description, String subject, String scheduleMode,
                            String startTime, String endTime, int durationMinutes, double negativeMark,
                            ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
@@ -191,11 +214,18 @@ public class AdminRepository {
         req.put("title", title);
         req.put("description", description);
         req.put("subject", subject);
+        req.put("schedule_mode", scheduleMode);
         req.put("start_time", startTime);
         req.put("end_time", endTime);
         req.put("duration_minutes", durationMinutes);
         req.put("negative_mark_per_question", negativeMark);
         mApi.updateTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void updateTest(int testId, String title, String description, String subject,
+                           String startTime, String endTime, int durationMinutes, double negativeMark,
+                           ApiCallback<Map<String, Object>> callback) {
+        updateTest(testId, title, description, subject, "FIXED", startTime, endTime, durationMinutes, negativeMark, callback);
     }
 
     public void deleteTest(int testId, ApiCallback<Map<String, Object>> callback) {
@@ -307,9 +337,19 @@ public class AdminRepository {
     public void assignTest(int testId, Integer studentId, Integer classId, Integer groupId, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("test_id", testId);
-        if (studentId != null) req.put("student_ids", java.util.Collections.singletonList(studentId));
+        if (studentId != null) {
+            req.put("student_id", studentId);
+            req.put("student_ids", java.util.Collections.singletonList(studentId));
+        }
         if (classId != null) req.put("class_id", classId);
         if (groupId != null) req.put("group_id", groupId);
+        mApi.assignTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void assignTestStudents(int testId, List<Integer> studentIds, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("student_ids", studentIds);
         mApi.assignTest(req).enqueue(new MapCallback(callback));
     }
 
@@ -368,7 +408,24 @@ public class AdminRepository {
     public void createGroup(String name, String description, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("name", name);
+        req.put("group_name", name);
         req.put("description", description);
+        mApi.createAdminGroup(req).enqueue(new MapCallback(callback));
+    }
+
+    public void updateGroup(int groupId, String name, String description, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("group_id", groupId);
+        req.put("name", name);
+        req.put("group_name", name);
+        req.put("description", description);
+        mApi.createAdminGroup(req).enqueue(new MapCallback(callback));
+    }
+
+    public void deleteGroup(int groupId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("group_id", groupId);
+        req.put("action", "DELETE");
         mApi.createAdminGroup(req).enqueue(new MapCallback(callback));
     }
 
@@ -380,6 +437,14 @@ public class AdminRepository {
         Map<String, Object> req = new HashMap<>();
         req.put("group_id", groupId);
         req.put("student_ids", studentIds);
+        mApi.addGroupMembers(req).enqueue(new MapCallback(callback));
+    }
+
+    public void setGroupMembers(int groupId, List<Integer> studentIds, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("group_id", groupId);
+        req.put("action", "SET");
+        req.put("student_ids", studentIds != null ? studentIds : new ArrayList<>());
         mApi.addGroupMembers(req).enqueue(new MapCallback(callback));
     }
 

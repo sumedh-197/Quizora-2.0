@@ -61,7 +61,11 @@ if ($startSec === false) {
     Response::error("Invalid start time format.", "INVALID_DATETIME", 422);
 }
 
-if ($test['schedule_mode'] === SCHEDULE_FIXED) {
+$scheduleMode = isset($input['schedule_mode']) && in_array(strtoupper(trim((string)$input['schedule_mode'])), [SCHEDULE_FIXED, SCHEDULE_FLEXIBLE], true)
+    ? strtoupper(trim((string)$input['schedule_mode']))
+    : $test['schedule_mode'];
+
+if ($scheduleMode === SCHEDULE_FIXED) {
     // Automatically calculate end time for FIXED mode. End cannot be manually overridden.
     $endTimeStr = date('Y-m-d H:i:s', $startSec + ($durationMinutes * 60));
 } else {
@@ -81,6 +85,7 @@ $updateStmt = $pdo->prepare("
     SET title = :title,
         description = :description,
         subject = :subject,
+        schedule_mode = :schedule_mode,
         start_time = :start_time,
         end_time = :end_time,
         duration_minutes = :duration_minutes,
@@ -93,6 +98,7 @@ $updateStmt->execute([
     ':title'            => $title,
     ':description'      => $description,
     ':subject'          => $subject,
+    ':schedule_mode'    => $scheduleMode,
     ':start_time'       => date('Y-m-d H:i:s', $startSec),
     ':end_time'         => $endTimeStr,
     ':duration_minutes' => $durationMinutes,

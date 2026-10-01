@@ -3,14 +3,19 @@
  * Admin Student Promotion / Upgrade API
  * POST /api/admin/students/promote.php
  *
- * Promotes a selection of students from their current class to a target destination class.
+ * Promotes students from their current class or source class to a target destination class.
+ * Supports:
+ * 1. Promoting specific selected student IDs (with or without source class).
+ * 2. Promoting all active approved students in a source class if student_ids is omitted or empty.
+ *
  * Ensures:
  * - Atomic transaction
  * - Updates users.class_id
  * - Preserves ALL historical attempts, answers, and test scores
- * - Records audit trail in class_upgrade_history
+ * - Records audit trail in class_upgrade_history (per student)
  * - Creates system notifications for each promoted student
  * - Never creates duplicate user accounts
+ * - Idempotent protection against duplicate promotions
  */
 
 declare(strict_types=1);
@@ -27,20 +32,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $admin = RoleMiddleware::requireAdmin();
 $input = Response::getJsonInput();
 
-Validator::requireFields($input, ['student_ids', 'target_class_id']);
+Validator::requireFields($input, ['target_class_id']);
 
 $targetClassId = (int)$input['target_class_id'];
-$studentIds = $input['student_ids'];
-$remarks = isset($input['remarks']) ? trim((string)$input['remarks']) : (isset($input['academic_year_note']) ? trim((string)$input['academic_year_note']) : null);
+$sourceClassId = isset($input['source_class_id']) ? (int)$input['source_class_id'] : (isset($input['from_class_id']) ? (int)$input['from_class_id'] : 0);
+$studentIds = isset($input['student_ids']) && is_array($input['student_ids']) ? $input['student_ids'] : [];
+$remarks = isset($input['remarks']) ? trim((string)$input['remarks']) : (isset($input['academic_year_note']) ? trim((string)$input['academic_year_note']) : (isset($input['note']) ? trim((string)$input['note']) : null));
 
-if (!is_array($studentIds) || empty($studentIds)) {
-    Response::error("student_ids must be a non-empty array of user IDs.", "INVALID_STUDENTS", 422);
-}
-
-// Sanitize student IDs
-$sanitizedStudentIds = array_unique(array_filter(array_map('intval', $studentIds), fn($id) => $id > 0));
-if (empty($sanitizedStudentIds)) {
-    Response::error("No valid student IDs provided.", "NO_STUDENTS", 422);
+if ($sourceClassId > 0 && $sourceClassId === $targetClassId) {
+    Response::error("Source and target class cannot be the same.", "IDENTICAL_CLASSES", 422);
 }
 
 $pdo = Database::getConnection();
@@ -58,10 +58,34 @@ if ((int)$targetClass['is_active'] !== 1) {
     Response::error("Target class is currently inactive.", "CLASS_INACTIVE", 400);
 }
 
+// Determine student IDs to promote
+$sanitizedStudentIds = [];
+if (!empty($studentIds)) {
+    $sanitizedStudentIds = array_unique(array_filter(array_map('intval', $studentIds), fn($id) => $id > 0));
+} elseif ($sourceClassId > 0) {
+    // Promote all active approved students from source class
+    $fetchSourceStmt = $pdo->prepare("
+        SELECT id FROM users
+        WHERE class_id = :src_id
+          AND role = 'STUDENT'
+          AND approval_status = 'APPROVED'
+          AND status = 'ACTIVE'
+    ");
+    $fetchSourceStmt->execute([':src_id' => $sourceClassId]);
+    $sanitizedStudentIds = $fetchSourceStmt->fetchAll(PDO::FETCH_COLUMN);
+    $sanitizedStudentIds = array_map('intval', $sanitizedStudentIds);
+} else {
+    Response::error("Please provide either student_ids or source_class_id.", "MISSING_TARGETS", 422);
+}
+
+if (empty($sanitizedStudentIds)) {
+    Response::error("No active approved students found to promote.", "NO_ELIGIBLE_STUDENTS", 422);
+}
+
 $pdo->beginTransaction();
 
 try {
-    // Fetch students to promote
+    // Fetch students to promote with row locking to prevent race conditions
     $inPlaceholders = implode(',', array_fill(0, count($sanitizedStudentIds), '?'));
     $fetchSql = "
         SELECT u.id, u.first_name, u.last_name, u.email, u.class_id,
@@ -73,10 +97,15 @@ try {
     ";
     $fetchStmt = $pdo->prepare($fetchSql);
     $fetchStmt->execute(array_values($sanitizedStudentIds));
-    $studentsToPromote = $fetchStmt->fetchAll();
+    $allStudents = $fetchStmt->fetchAll();
+
+    // Filter out students who are already in target class to prevent redundant promotion
+    $studentsToPromote = array_filter($allStudents, function ($st) use ($targetClassId) {
+        return (int)($st['class_id'] ?? 0) !== $targetClassId;
+    });
 
     if (empty($studentsToPromote)) {
-        throw new RuntimeException("None of the specified students were found or eligible for promotion.");
+        throw new RuntimeException("All selected students are already enrolled in {$targetClass['class_name']}.");
     }
 
     $updateUserStmt = $pdo->prepare("UPDATE users SET class_id = :target_class_id WHERE id = :student_id");
@@ -154,9 +183,9 @@ try {
     ]);
 
     Response::success("Successfully promoted {$promotedCount} student(s) to {$targetClass['class_name']} ({$targetClass['academic_year']}).", [
-        'promoted_count'      => $promotedCount,
-        'target_class_id'    => $targetClassId,
-        'target_class_name'  => $targetClass['class_name'],
+        'promoted_count'       => $promotedCount,
+        'target_class_id'      => $targetClassId,
+        'target_class_name'    => $targetClass['class_name'],
         'target_academic_year' => $targetClass['academic_year']
     ]);
 } catch (Throwable $e) {

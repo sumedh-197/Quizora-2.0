@@ -55,10 +55,19 @@
                 android:textStyle="bold" />
 
             <ImageButton
-                android:id="@+id/btnEditQuestion"
+                android:id="@+id/btnDuplicateQuestion"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="@dimen/spacing_s"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Duplicate question"
+                android:src="@drawable/ic_content_copy" />
+
+            <ImageButton
+                android:id="@+id/btnEditQuestion"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Edit question"
                 android:src="@drawable/ic_edit" />

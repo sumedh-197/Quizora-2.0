@@ -39,6 +39,15 @@
                 android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
+            <ImageButton
+                android:id="@+id/btnGroupOverflow"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Group actions"
+                android:src="@drawable/ic_more" />
+
         </LinearLayout>
 
         <TextView

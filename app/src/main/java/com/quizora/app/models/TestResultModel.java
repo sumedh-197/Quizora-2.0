@@ -24,6 +24,15 @@ public class TestResultModel {
     @SerializedName("student_email")
     private String studentEmail;
 
+    @SerializedName("student_class")
+    private String studentClass;
+
+    @SerializedName("class_name")
+    private String className;
+
+    @SerializedName("server_start_time")
+    private String serverStartTime;
+
     @SerializedName("status")
     private String status;
 
@@ -114,6 +123,32 @@ public class TestResultModel {
 
     public void setStudentEmail(String studentEmail) {
         this.studentEmail = studentEmail;
+    }
+
+    public String getStudentClass() {
+        if (studentClass != null && !studentClass.isEmpty()) return studentClass;
+        if (className != null && !className.isEmpty()) return className;
+        return "General";
+    }
+
+    public void setStudentClass(String studentClass) {
+        this.studentClass = studentClass;
+    }
+
+    public String getClassName() {
+        return getStudentClass();
+    }
+
+    public void setClassName(String className) {
+        this.className = className;
+    }
+
+    public String getServerStartTime() {
+        return serverStartTime != null ? serverStartTime : "";
+    }
+
+    public void setServerStartTime(String serverStartTime) {
+        this.serverStartTime = serverStartTime;
     }
 
     public String getStatus() {
@@ -220,6 +255,12 @@ public class TestResultModel {
         @SerializedName("marks_awarded")
         private double marksAwarded;
 
+        @SerializedName("marks")
+        private double marks;
+
+        @SerializedName("negative_marks")
+        private double negativeMarks;
+
         @SerializedName("explanation")
         private String explanation;
 
@@ -275,6 +316,22 @@ public class TestResultModel {
 
         public void setExplanation(String explanation) {
             this.explanation = explanation;
+        }
+
+        public double getMarks() {
+            return marks > 0 ? marks : 1.0;
+        }
+
+        public void setMarks(double marks) {
+            this.marks = marks;
+        }
+
+        public double getNegativeMarks() {
+            return negativeMarks;
+        }
+
+        public void setNegativeMarks(double negativeMarks) {
+            this.negativeMarks = negativeMarks;
         }
 
         public List<Integer> getSelectedOptionIds() {

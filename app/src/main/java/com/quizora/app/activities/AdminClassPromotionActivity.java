@@ -6,68 +6,158 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.SpinnerAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.quizora.app.databinding.ActivityAdminClassPromotionBinding;
 import com.quizora.app.models.ClassModel;
+import com.quizora.app.models.UserModel;
 import com.quizora.app.repository.AdminRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/* loaded from: classes14.dex */
 public class AdminClassPromotionActivity extends AppCompatActivity {
     private AdminRepository adminRepository;
     private ActivityAdminClassPromotionBinding binding;
     private HistoryAdapter historyAdapter;
-    private final List<ClassModel> classesList = new ArrayList();
-    private final List<Map<String, Object>> historyList = new ArrayList();
+    private final List<ClassModel> classesList = new ArrayList<>();
+    private final List<Map<String, Object>> historyList = new ArrayList<>();
 
-    /* JADX INFO: Access modifiers changed from: protected */
-    @Override // androidx.fragment.app.FragmentActivity, androidx.activity.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
+    // Student selection for promotion
+    private List<Integer> selectedStudentIds = null; // null means all eligible in source class
+    private List<UserModel> sourceClassStudents = new ArrayList<>();
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         this.binding = ActivityAdminClassPromotionBinding.inflate(getLayoutInflater());
         setContentView(this.binding.getRoot());
+
         this.adminRepository = new AdminRepository(this);
-        this.binding.toolbarClassPromotion.setNavigationOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminClassPromotionActivity$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminClassPromotionActivity.this.m7310xc99f5ad2(view);
-            }
-        });
+        this.binding.toolbarClassPromotion.setNavigationOnClickListener(v -> finish());
+
         this.historyAdapter = new HistoryAdapter();
         this.binding.rvPromotionHistory.setLayoutManager(new LinearLayoutManager(this));
         this.binding.rvPromotionHistory.setAdapter(this.historyAdapter);
-        this.binding.btnExecutePromotion.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminClassPromotionActivity$$ExternalSyntheticLambda1
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminClassPromotionActivity.this.m7311xda552793(view);
+
+        this.binding.spSourceClass.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                // Reset student filter when source class changes
+                selectedStudentIds = null;
+                binding.btnSelectStudentsForPromotion.setText("All Active Students in Class (Tap to select)");
             }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
+
+        this.binding.btnSelectStudentsForPromotion.setOnClickListener(v -> showStudentSelectionDialog());
+
+        this.binding.btnExecutePromotion.setOnClickListener(v -> handleExecutePromotion());
+
         loadClasses();
         loadHistory();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7310xc99f5ad2(View v) {
-        finish();
-    }
+    private void showStudentSelectionDialog() {
+        int sourcePos = this.binding.spSourceClass.getSelectedItemPosition();
+        if (this.classesList.isEmpty() || sourcePos < 0) {
+            Toast.makeText(this, "Please select a source class first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7311xda552793(View v) {
-        handleExecutePromotion();
+        final ClassModel source = this.classesList.get(sourcePos);
+        binding.btnSelectStudentsForPromotion.setEnabled(false);
+
+        adminRepository.getStudents("APPROVED", source.getId(), new AdminRepository.ApiCallback<List<UserModel>>() {
+            @Override
+            public void onSuccess(List<UserModel> students, String message) {
+                if (isFinishing()) return;
+                binding.btnSelectStudentsForPromotion.setEnabled(true);
+                sourceClassStudents.clear();
+
+                if (students != null) {
+                    for (UserModel s : students) {
+                        if ("ACTIVE".equalsIgnoreCase(s.getStatus())) {
+                            sourceClassStudents.add(s);
+                        }
+                    }
+                }
+
+                if (sourceClassStudents.isEmpty()) {
+                    Toast.makeText(AdminClassPromotionActivity.this, "No active approved students found in " + source.getName(), Toast.LENGTH_SHORT).show();
+                    selectedStudentIds = null;
+                    binding.btnSelectStudentsForPromotion.setText("No active students in class");
+                    return;
+                }
+
+                final String[] studentLabels = new String[sourceClassStudents.size()];
+                final boolean[] checkedItems = new boolean[sourceClassStudents.size()];
+
+                for (int i = 0; i < sourceClassStudents.size(); i++) {
+                    UserModel s = sourceClassStudents.get(i);
+                    studentLabels[i] = s.getFullName() + " (" + s.getEmail() + ")";
+                    if (selectedStudentIds == null) {
+                        checkedItems[i] = true; // default all selected
+                    } else {
+                        checkedItems[i] = selectedStudentIds.contains(s.getId());
+                    }
+                }
+
+                new AlertDialog.Builder(AdminClassPromotionActivity.this)
+                        .setTitle("Select Students to Promote")
+                        .setMultiChoiceItems(studentLabels, checkedItems, (dialog, which, isChecked) -> {
+                            checkedItems[which] = isChecked;
+                        })
+                        .setPositiveButton("Confirm Selection", (dialog, which) -> {
+                            List<Integer> chosen = new ArrayList<>();
+                            for (int i = 0; i < checkedItems.length; i++) {
+                                if (checkedItems[i]) {
+                                    chosen.add(sourceClassStudents.get(i).getId());
+                                }
+                            }
+
+                            if (chosen.isEmpty()) {
+                                Toast.makeText(AdminClassPromotionActivity.this, "No students selected. Defaulting to all active students.", Toast.LENGTH_SHORT).show();
+                                selectedStudentIds = null;
+                                binding.btnSelectStudentsForPromotion.setText("All Active Students in Class (Tap to select)");
+                            } else if (chosen.size() == sourceClassStudents.size()) {
+                                selectedStudentIds = null; // all
+                                binding.btnSelectStudentsForPromotion.setText("All " + chosen.size() + " Active Students in Class");
+                            } else {
+                                selectedStudentIds = chosen;
+                                binding.btnSelectStudentsForPromotion.setText(chosen.size() + " of " + sourceClassStudents.size() + " students selected (Tap to change)");
+                            }
+                        })
+                        .setNeutralButton("Select All", (dialog, which) -> {
+                            selectedStudentIds = null;
+                            binding.btnSelectStudentsForPromotion.setText("All " + sourceClassStudents.size() + " Active Students in Class");
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (isFinishing()) return;
+                binding.btnSelectStudentsForPromotion.setEnabled(true);
+                Toast.makeText(AdminClassPromotionActivity.this, "Failed to load class students: " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void loadClasses() {
-        this.adminRepository.getClasses(new AdminRepository.ApiCallback<List<ClassModel>>() { // from class: com.quizora.app.activities.AdminClassPromotionActivity.1
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+        this.adminRepository.getClasses(new AdminRepository.ApiCallback<List<ClassModel>>() {
+            @Override
             public void onSuccess(List<ClassModel> data, String message) {
                 AdminClassPromotionActivity.this.classesList.clear();
                 if (data != null) {
@@ -86,17 +176,16 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
                 }
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
-                Toast.makeText(AdminClassPromotionActivity.this, "Failed to load classes: " + message, 0).show();
+                Toast.makeText(AdminClassPromotionActivity.this, "Failed to load classes: " + message, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void loadHistory() {
-        this.adminRepository.getPromotionHistory(new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.AdminClassPromotionActivity.2
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+        this.adminRepository.getPromotionHistory(new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 AdminClassPromotionActivity.this.historyList.clear();
                 if (data != null) {
@@ -105,28 +194,26 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
                         obj = data.get("history");
                     }
                     if (obj instanceof List) {
-                        for (Object item : (List) obj) {
+                        for (Object item : (List<?>) obj) {
                             if (item instanceof Map) {
-                                Map<String, Object> map = (Map) item;
-                                AdminClassPromotionActivity.this.historyList.add(map);
+                                AdminClassPromotionActivity.this.historyList.add((Map<String, Object>) item);
                             }
                         }
                     }
                 }
                 AdminClassPromotionActivity.this.historyAdapter.notifyDataSetChanged();
                 boolean isEmpty = AdminClassPromotionActivity.this.historyList.isEmpty();
-                AdminClassPromotionActivity adminClassPromotionActivity = AdminClassPromotionActivity.this;
                 if (isEmpty) {
-                    adminClassPromotionActivity.binding.tvEmptyHistory.setVisibility(0);
+                    AdminClassPromotionActivity.this.binding.tvEmptyHistory.setVisibility(View.VISIBLE);
                 } else {
-                    adminClassPromotionActivity.binding.tvEmptyHistory.setVisibility(8);
+                    AdminClassPromotionActivity.this.binding.tvEmptyHistory.setVisibility(View.GONE);
                 }
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
-                AdminClassPromotionActivity.this.binding.tvEmptyHistory.setText(message != null ? message : "Unable to load history.");
-                AdminClassPromotionActivity.this.binding.tvEmptyHistory.setVisibility(0);
+                AdminClassPromotionActivity.this.binding.tvEmptyHistory.setText(message != null ? message : "No promotion history found.");
+                AdminClassPromotionActivity.this.binding.tvEmptyHistory.setVisibility(View.VISIBLE);
             }
         });
     }
@@ -135,63 +222,72 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
         int sourcePos = this.binding.spSourceClass.getSelectedItemPosition();
         int targetPos = this.binding.spTargetClass.getSelectedItemPosition();
         if (this.classesList.isEmpty() || sourcePos < 0 || targetPos < 0) {
-            Toast.makeText(this, "Please select source and target classes.", 0).show();
+            Toast.makeText(this, "Please select source and target classes.", Toast.LENGTH_SHORT).show();
             return;
         }
         if (sourcePos == targetPos) {
-            Toast.makeText(this, "Source and Target class cannot be the same.", 1).show();
+            Toast.makeText(this, "Source and Target class cannot be the same.", Toast.LENGTH_SHORT).show();
             return;
         }
         final ClassModel source = this.classesList.get(sourcePos);
         final ClassModel target = this.classesList.get(targetPos);
         final String note = this.binding.etPromotionNote.getText() != null ? this.binding.etPromotionNote.getText().toString().trim() : "";
-        new MaterialAlertDialogBuilder(this).setTitle((CharSequence) "Confirm Class Promotion").setMessage((CharSequence) ("Are you sure you want to promote all active students from " + source.getName() + " to " + target.getName() + "?")).setPositiveButton((CharSequence) "Confirm Promotion", new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.AdminClassPromotionActivity$$ExternalSyntheticLambda2
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                AdminClassPromotionActivity.this.m7309xee6f064f(source, target, note, dialogInterface, i);
-            }
-        }).setNegativeButton((CharSequence) "Cancel", (DialogInterface.OnClickListener) null).show();
+
+        String targetDescription = (selectedStudentIds != null && !selectedStudentIds.isEmpty())
+                ? (selectedStudentIds.size() + " selected student(s)")
+                : "all active students";
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Confirm Class Promotion")
+                .setMessage("Are you sure you want to promote " + targetDescription + " from " + source.getName() + " to " + target.getName() + "?")
+                .setPositiveButton("Confirm Promotion", (dialogInterface, i) -> executePromotion(source, target, note))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7309xee6f064f(ClassModel source, ClassModel target, String note, DialogInterface dialog, int which) {
-        this.binding.pbPromotionLoading.setVisibility(0);
+    private void executePromotion(ClassModel source, ClassModel target, String note) {
+        // Prevent accidental duplicate submission
+        this.binding.pbPromotionLoading.setVisibility(View.VISIBLE);
         this.binding.btnExecutePromotion.setEnabled(false);
-        this.adminRepository.promoteStudents(source.getId(), target.getId(), null, note, new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.AdminClassPromotionActivity.3
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+        this.binding.btnSelectStudentsForPromotion.setEnabled(false);
+
+        this.adminRepository.promoteStudents(source.getId(), target.getId(), selectedStudentIds, note, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
-                AdminClassPromotionActivity.this.binding.pbPromotionLoading.setVisibility(8);
-                AdminClassPromotionActivity.this.binding.btnExecutePromotion.setEnabled(true);
-                AdminClassPromotionActivity.this.binding.etPromotionNote.setText("");
-                Toast.makeText(AdminClassPromotionActivity.this, message != null ? message : "Promotion completed successfully.", 1).show();
-                AdminClassPromotionActivity.this.loadHistory();
-                AdminClassPromotionActivity.this.loadClasses();
+                if (isFinishing()) return;
+                binding.pbPromotionLoading.setVisibility(View.GONE);
+                binding.btnExecutePromotion.setEnabled(true);
+                binding.btnSelectStudentsForPromotion.setEnabled(true);
+                binding.etPromotionNote.setText("");
+                selectedStudentIds = null;
+                binding.btnSelectStudentsForPromotion.setText("All Active Students in Class (Tap to select)");
+
+                Toast.makeText(AdminClassPromotionActivity.this, message != null ? message : "Promotion completed successfully.", Toast.LENGTH_LONG).show();
+                loadHistory();
+                loadClasses();
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
-                AdminClassPromotionActivity.this.binding.pbPromotionLoading.setVisibility(8);
-                AdminClassPromotionActivity.this.binding.btnExecutePromotion.setEnabled(true);
-                Toast.makeText(AdminClassPromotionActivity.this, "Error: " + message, 1).show();
+                if (isFinishing()) return;
+                binding.pbPromotionLoading.setVisibility(View.GONE);
+                binding.btnExecutePromotion.setEnabled(true);
+                binding.btnSelectStudentsForPromotion.setEnabled(true);
+                Toast.makeText(AdminClassPromotionActivity.this, "Promotion failed: " + message, Toast.LENGTH_LONG).show();
             }
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    /* loaded from: classes14.dex */
-    public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHolder> {
-        private HistoryAdapter() {
-        }
-
-        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    private class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHolder> {
+        @Override
         public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(parent.getContext()).inflate(com.quizora.app.R.layout.item_promotion_history, parent, false);
             return new ViewHolder(view);
         }
 
-        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        @Override
         public void onBindViewHolder(ViewHolder holder, int position) {
-            Map<String, Object> item = (Map) AdminClassPromotionActivity.this.historyList.get(position);
+            Map<String, Object> item = historyList.get(position);
             String fromClass = item.get("from_class_name") != null ? String.valueOf(item.get("from_class_name"))
                     : (item.get("old_class") != null ? String.valueOf(item.get("old_class")) : "Class");
             String toClass = item.get("to_class_name") != null ? String.valueOf(item.get("to_class_name"))
@@ -216,18 +312,16 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
             }
             String subtitle = date;
             if (!note.isEmpty() && !"null".equalsIgnoreCase(note)) {
-                subtitle = subtitle + " | " + note;
+                subtitle = subtitle + " • " + note;
             }
             holder.tvDateAndNote.setText(subtitle);
         }
 
-        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        @Override
         public int getItemCount() {
-            return AdminClassPromotionActivity.this.historyList.size();
+            return historyList.size();
         }
 
-        /* JADX INFO: Access modifiers changed from: package-private */
-        /* loaded from: classes14.dex */
         public class ViewHolder extends RecyclerView.ViewHolder {
             TextView tvCount;
             TextView tvDateAndNote;
@@ -235,9 +329,9 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
 
             ViewHolder(View itemView) {
                 super(itemView);
-                this.tvTransition = (TextView) itemView.findViewById(com.quizora.app.R.id.tvPromoTransition);
-                this.tvCount = (TextView) itemView.findViewById(com.quizora.app.R.id.tvPromoCount);
-                this.tvDateAndNote = (TextView) itemView.findViewById(com.quizora.app.R.id.tvPromoDateAndNote);
+                this.tvTransition = itemView.findViewById(com.quizora.app.R.id.tvPromoTransition);
+                this.tvCount = itemView.findViewById(com.quizora.app.R.id.tvPromoCount);
+                this.tvDateAndNote = itemView.findViewById(com.quizora.app.R.id.tvPromoDateAndNote);
             }
         }
     }

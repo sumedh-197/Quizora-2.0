@@ -75,19 +75,21 @@ $input = Response::getJsonInput();
 Validator::requireFields($input, ['group_id', 'student_ids']);
 
 $groupId = (int)$input['group_id'];
-$action = isset($input['action']) ? strtoupper(trim((string)$input['action'])) : 'ADD'; // 'ADD' or 'REMOVE'
-$studentIds = $input['student_ids'];
+$action = isset($input['action']) ? strtoupper(trim((string)$input['action'])) : 'ADD'; // 'ADD', 'REMOVE', or 'SET'
+$studentIds = isset($input['student_ids']) && is_array($input['student_ids']) ? $input['student_ids'] : [];
 
-if (!in_array($action, ['ADD', 'REMOVE'], true)) {
-    Response::error("Action must be ADD or REMOVE.", "INVALID_ACTION", 422);
+if (!in_array($action, ['ADD', 'REMOVE', 'SET', 'SYNC', 'REPLACE'], true)) {
+    Response::error("Action must be ADD, REMOVE, or SET.", "INVALID_ACTION", 422);
 }
 
-if (!is_array($studentIds) || empty($studentIds)) {
-    Response::error("student_ids must be a non-empty array of user IDs.", "INVALID_STUDENTS", 422);
+if ($action !== 'SET' && $action !== 'SYNC' && $action !== 'REPLACE') {
+    if (!is_array($studentIds) || empty($studentIds)) {
+        Response::error("student_ids must be a non-empty array of user IDs.", "INVALID_STUDENTS", 422);
+    }
 }
 
 $sanitizedStudentIds = array_unique(array_filter(array_map('intval', $studentIds), fn($id) => $id > 0));
-if (empty($sanitizedStudentIds)) {
+if (($action !== 'SET' && $action !== 'SYNC' && $action !== 'REPLACE') && empty($sanitizedStudentIds)) {
     Response::error("No valid student IDs provided.", "NO_STUDENTS", 422);
 }
 
@@ -107,7 +109,38 @@ $pdo->beginTransaction();
 try {
     $affectedCount = 0;
 
-    if ($action === 'ADD') {
+    if ($action === 'SET' || $action === 'SYNC' || $action === 'REPLACE') {
+        $curStmt = $pdo->prepare("SELECT student_id FROM student_group_members WHERE group_id = :gid");
+        $curStmt->execute([':gid' => $groupId]);
+        $currentMembers = $curStmt->fetchAll(PDO::FETCH_COLUMN);
+        $currentMembers = array_map('intval', $currentMembers ?: []);
+
+        $toRemove = array_diff($currentMembers, $sanitizedStudentIds);
+        $toAdd = array_diff($sanitizedStudentIds, $currentMembers);
+
+        if (!empty($toRemove)) {
+            $inClause = implode(',', array_map('intval', $toRemove));
+            $pdo->exec("DELETE FROM student_group_members WHERE group_id = $groupId AND student_id IN ($inClause)");
+            $affectedCount += count($toRemove);
+        }
+
+        if (!empty($toAdd)) {
+            $insert = $pdo->prepare("
+                INSERT IGNORE INTO student_group_members (group_id, student_id, added_by_admin_id)
+                SELECT :gid, u.id, :aid
+                FROM users u
+                WHERE u.id = :sid AND u.role = 'STUDENT' AND u.status = 'ACTIVE' AND u.approval_status = 'APPROVED'
+            ");
+            foreach ($toAdd as $sid) {
+                $insert->execute([
+                    ':gid' => $groupId,
+                    ':sid' => $sid,
+                    ':aid' => $admin['id']
+                ]);
+                $affectedCount += $insert->rowCount();
+            }
+        }
+    } elseif ($action === 'ADD') {
         $insert = $pdo->prepare("
             INSERT IGNORE INTO student_group_members (group_id, student_id, added_by_admin_id)
             SELECT :gid, u.id, :aid

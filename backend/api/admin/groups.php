@@ -154,6 +154,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $input['group_name'] = $input['name'];
     }
 
+    if (isset($input['action']) && strtoupper(trim((string)$input['action'])) === 'DELETE') {
+        $groupId = isset($input['group_id']) ? (int)$input['group_id'] : (isset($input['id']) ? (int)$input['id'] : 0);
+        if ($groupId <= 0) {
+            Response::error("Valid group_id is required.", "INVALID_GROUP_ID", 400);
+        }
+        $check = $pdo->prepare("SELECT id, group_name FROM student_groups WHERE id = :id");
+        $check->execute([':id' => $groupId]);
+        $grp = $check->fetch();
+        if (!$grp) {
+            Response::error("Group not found.", "GROUP_NOT_FOUND", 404);
+        }
+        $pdo->prepare("DELETE FROM student_groups WHERE id = :id")->execute([':id' => $groupId]);
+        ActivityLogger::log($admin['id'], 'GROUP_DELETED', 'GROUP', $groupId, ['group_name' => $grp['group_name']]);
+        Response::success("Group deleted successfully.", ['group_id' => $groupId]);
+    }
+
     // Check if updating existing group
     if (isset($input['group_id']) && (int)$input['group_id'] > 0) {
         $groupId = (int)$input['group_id'];
@@ -270,4 +286,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-Response::error("Method not allowed. Use GET or POST.", "METHOD_NOT_ALLOWED", 405);
+if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    $groupId = isset($_GET['group_id']) ? (int)$_GET['group_id'] : (isset($_GET['id']) ? (int)$_GET['id'] : 0);
+    if ($groupId <= 0) {
+        $raw = file_get_contents('php://input');
+        $data = !empty($raw) ? json_decode($raw, true) : null;
+        if (!empty($data['group_id'])) {
+            $groupId = (int)$data['group_id'];
+        }
+    }
+    if ($groupId <= 0) {
+        Response::error("Valid group_id is required.", "INVALID_GROUP_ID", 400);
+    }
+    $check = $pdo->prepare("SELECT id, group_name FROM student_groups WHERE id = :id");
+    $check->execute([':id' => $groupId]);
+    $grp = $check->fetch();
+    if (!$grp) {
+        Response::error("Group not found.", "GROUP_NOT_FOUND", 404);
+    }
+    $pdo->prepare("DELETE FROM student_groups WHERE id = :id")->execute([':id' => $groupId]);
+    ActivityLogger::log($admin['id'], 'GROUP_DELETED', 'GROUP', $groupId, ['group_name' => $grp['group_name']]);
+    Response::success("Group deleted successfully.", ['group_id' => $groupId]);
+}
+
+Response::error("Method not allowed.", "METHOD_NOT_ALLOWED", 405);

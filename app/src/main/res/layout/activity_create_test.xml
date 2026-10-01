@@ -104,199 +104,32 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Schedule Mode Radio Group: FIXED vs FLEXIBLE -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_l"
-                android:text="Schedule Mode"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_body"
+                android:text="Assessment Setup Workflow:"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
-            <RadioGroup
-                android:id="@+id/rgScheduleMode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_s"
-                android:orientation="vertical">
-
-                <RadioButton
-                    android:id="@+id/rbScheduleFixed"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="FIXED — Starts at exact time; end time is computed automatically by server" />
-
-                <RadioButton
-                    android:id="@+id/rbScheduleFlexible"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="FLEXIBLE — Open within an availability window; student can take test anytime before expiry" />
-
-            </RadioGroup>
-
-            <!-- Start Time -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilCreateTestStartTime"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_m"
-                android:hint="Start Date &amp; Time (Asia/Kolkata)"
-                app:startIconDrawable="@drawable/ic_calendar">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etCreateTestStartTime"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:clickable="true"
-                    android:cursorVisible="false"
-                    android:inputType="none"
-                    android:maxLines="1" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- End Time (Only visible / required for FLEXIBLE) -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilCreateTestEndTime"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_m"
-                android:hint="Available Until (Date &amp; Time - Asia/Kolkata)"
-                app:startIconDrawable="@drawable/ic_calendar"
-                android:visibility="gone">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etCreateTestEndTime"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:clickable="true"
-                    android:cursorVisible="false"
-                    android:inputType="none"
-                    android:maxLines="1" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- Duration (Minutes) -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilCreateTestDuration"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_m"
-                android:hint="Duration in Minutes (e.g. 60)">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etCreateTestDuration"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:maxLines="1" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- Calculated End Time card for FIXED mode -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardCalculatedEndTime"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_m"
-                app:cardCornerRadius="@dimen/radius_medium"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/bg_surface"
-                app:strokeColor="@color/border_light"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_m">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Calculated End Time (Asia/Kolkata)"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_caption"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCalculatedEndTime"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Select start time and duration"
-                        android:textColor="@color/brand_primary"
-                        android:textSize="@dimen/text_size_body"
-                        android:textStyle="bold" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Negative Marking per Question -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilCreateTestNegativeMark"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_m"
-                android:hint="Negative Mark per Question (e.g. 0.25 or 0.0)">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etCreateTestNegativeMark"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="numberDecimal"
-                    android:maxLines="1"
-                    android:text="0.0" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- Result Mode Radio Group: MANUAL vs INSTANT -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_l"
-                android:text="Result Mode"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_body"
-                android:textStyle="bold" />
+                android:layout_marginTop="4dp"
+                android:text="• Create draft with basic test information\n• Add questions and answer keys\n• Assign students by class or student group\n• Configure Fixed or Flexible schedule\n• Validate and publish when complete"
+                android:textColor="@color/text_hint"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
 
-            <RadioGroup
-                android:id="@+id/rgResultMode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_s"
-                android:orientation="vertical">
-
-                <RadioButton
-                    android:id="@+id/rbResultManual"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="MANUAL — Results remain hidden until Admin publishes them." />
-
-                <RadioButton
-                    android:id="@+id/rbResultInstant"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="INSTANT — Results become visible to the student immediately after submission." />
-            </RadioGroup>
-
-            <!-- Submit Button -->
+            <!-- Submit Button: Create Draft -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSubmitCreateTest"
                 style="@style/Widget.Quizora.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/button_height"
                 android:layout_marginTop="@dimen/spacing_xl"
-                android:text="Create Assessment" />
+                android:text="Create Draft" />
 
             <ProgressBar
                 android:id="@+id/pbCreateTestLoading"

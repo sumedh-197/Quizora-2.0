@@ -91,6 +91,12 @@ foreach ($attempts as $att) {
     }
 }
 
+$isResultPublished = (bool)$test['is_result_published'];
+$formattedAttempts = array_map(function ($a) use ($isResultPublished) {
+    $a['is_result_published'] = $isResultPublished;
+    return $a;
+}, $attempts ?: []);
+
 Response::success("Test attempts retrieved", [
     'test' => [
         'id'                  => (int)$test['id'],
@@ -99,7 +105,7 @@ Response::success("Test attempts retrieved", [
         'total_marks'         => (float)$test['total_marks'],
         'result_mode'         => $test['result_mode'] ?? 'MANUAL',
         'status'              => $test['status'] ?? 'DRAFT',
-        'is_result_published' => (bool)$test['is_result_published']
+        'is_result_published' => $isResultPublished
     ],
     'stats' => [
         'assigned_students'      => $totalAssigned,
@@ -107,5 +113,5 @@ Response::success("Test attempts retrieved", [
         'completed_students'     => $completedCount,
         'not_attempted_students' => $notAttemptedCount
     ],
-    'attempts' => $attempts
+    'attempts' => $formattedAttempts
 ]);

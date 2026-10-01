@@ -24,17 +24,18 @@ $input = Response::getJsonInput();
 
 Validator::requireFields($input, [
     'title',
-    'subject',
-    'schedule_mode',
-    'start_time',
-    'duration_minutes'
+    'subject'
 ]);
 
 $title = trim((string)$input['title']);
 $description = isset($input['description']) ? trim((string)$input['description']) : null;
 $subject = trim((string)$input['subject']);
-$scheduleMode = strtoupper(trim((string)$input['schedule_mode']));
-$durationMinutes = (int)$input['duration_minutes'];
+$scheduleMode = isset($input['schedule_mode']) && trim((string)$input['schedule_mode']) !== ''
+    ? strtoupper(trim((string)$input['schedule_mode']))
+    : SCHEDULE_FIXED;
+$durationMinutes = isset($input['duration_minutes']) && (int)$input['duration_minutes'] > 0
+    ? (int)$input['duration_minutes']
+    : 60;
 $negativeMark = isset($input['negative_mark_per_question']) ? max(0.0, (float)$input['negative_mark_per_question']) : 0.00;
 $resultMode = isset($input['result_mode']) ? strtoupper(trim((string)$input['result_mode'])) : 'MANUAL';
 
@@ -50,7 +51,10 @@ if ($durationMinutes <= 0 || $durationMinutes > 1440) {
     Response::error("Duration must be between 1 and 1440 minutes.", "INVALID_DURATION", 422);
 }
 
-$startTimeStr = trim((string)$input['start_time']);
+$startTimeStr = isset($input['start_time']) && trim((string)$input['start_time']) !== ''
+    ? trim((string)$input['start_time'])
+    : date('Y-m-d H:i:s', strtotime('+1 day 10:00:00'));
+
 $startSec = strtotime($startTimeStr);
 if ($startSec === false) {
     Response::error("Invalid start time format. Use YYYY-MM-DD HH:MM:SS.", "INVALID_DATETIME", 422);

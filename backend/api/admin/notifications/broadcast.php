@@ -18,6 +18,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $admin = RoleMiddleware::requireAdmin();
 $input = Response::getJsonInput();
 
+if (empty($input['message']) && !empty($input['content'])) {
+    $input['message'] = $input['content'];
+}
+
 Validator::requireFields($input, ['title', 'message']);
 
 $title = trim((string)$input['title']);

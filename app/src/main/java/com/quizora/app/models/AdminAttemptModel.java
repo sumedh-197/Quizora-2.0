@@ -61,12 +61,23 @@ public class AdminAttemptModel {
     @SerializedName("class_name")
     private String className;
 
+    @SerializedName("is_result_published")
+    private boolean isResultPublished;
+
+    public boolean isResultPublished() {
+        return isResultPublished;
+    }
+
+    public void setResultPublished(boolean resultPublished) {
+        this.isResultPublished = resultPublished;
+    }
+
     public int getAttemptId() {
         return attemptId;
     }
 
     public String getStatus() {
-        return status != null ? status : "IN_PROGRESS";
+        return status != null ? status : "NOT_ATTEMPTED";
     }
 
     public String getServerStartTime() {
@@ -150,6 +161,7 @@ public class AdminAttemptModel {
     }
 
     public boolean isReviewable() {
-        return "SUBMITTED".equalsIgnoreCase(status) || "TIMED_OUT".equalsIgnoreCase(status);
+        String s = getStatus();
+        return "SUBMITTED".equalsIgnoreCase(s) || "TIMED_OUT".equalsIgnoreCase(s);
     }
 }

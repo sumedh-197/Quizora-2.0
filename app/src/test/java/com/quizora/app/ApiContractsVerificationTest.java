@@ -1,0 +1,213 @@
+package com.quizora.app;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
+import com.quizora.app.api.ApiClient;
+import com.quizora.app.api.ApiResponse;
+import com.quizora.app.models.ClassModel;
+import com.quizora.app.models.TestResultModel;
+
+import org.junit.Assert;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Type;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Validates JSON parsing and API contract guarantees for Quizora core flows:
+ * - Completed Test Results (authoritative score, total marks, percentage, review)
+ * - Class Promotion history & student attributes
+ * - Session & Login history records
+ */
+public class ApiContractsVerificationTest {
+
+    private Gson gson;
+
+    @Before
+    public void setUp() throws Exception {
+        Field boolField = ApiClient.class.getDeclaredField("BOOLEAN_ADAPTER");
+        boolField.setAccessible(true);
+        com.google.gson.TypeAdapter<Boolean> boolAdapter = (com.google.gson.TypeAdapter<Boolean>) boolField.get(null);
+
+        Field intField = ApiClient.class.getDeclaredField("INTEGER_ADAPTER");
+        intField.setAccessible(true);
+        com.google.gson.TypeAdapter<Integer> intAdapter = (com.google.gson.TypeAdapter<Integer>) intField.get(null);
+
+        gson = new GsonBuilder()
+                .registerTypeAdapter(Boolean.TYPE, boolAdapter)
+                .registerTypeAdapter(Boolean.class, boolAdapter)
+                .registerTypeAdapter(Integer.TYPE, intAdapter)
+                .registerTypeAdapter(Integer.class, intAdapter)
+                .setDateFormat("yyyy-MM-dd HH:mm:ss")
+                .setLenient()
+                .create();
+    }
+
+    @Test
+    public void testResultModelParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Results retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"is_published\": true,\n" +
+                "    \"attempt_id\": 42,\n" +
+                "    \"test_id\": 7,\n" +
+                "    \"title\": \"Midterm Physics\",\n" +
+                "    \"subject\": \"Physics\",\n" +
+                "    \"student_id\": 15,\n" +
+                "    \"student_name\": \"Amit Patel\",\n" +
+                "    \"student_email\": \"amit@example.com\",\n" +
+                "    \"class_name\": \"Class 12-A\",\n" +
+                "    \"status\": \"SUBMITTED\",\n" +
+                "    \"submission_time\": \"2026-10-01 10:45:00\",\n" +
+                "    \"time_taken_seconds\": 2100,\n" +
+                "    \"total_questions\": 20,\n" +
+                "    \"answered_count\": 18,\n" +
+                "    \"correct_count\": 15,\n" +
+                "    \"wrong_count\": 3,\n" +
+                "    \"unanswered_count\": 2,\n" +
+                "    \"total_marks\": 100.0,\n" +
+                "    \"score\": 72.5,\n" +
+                "    \"percentage\": 72.5,\n" +
+                "    \"questions_review\": [\n" +
+                "      {\n" +
+                "        \"question_id\": 101,\n" +
+                "        \"question_order\": 1,\n" +
+                "        \"question_type\": \"MCQ\",\n" +
+                "        \"question_text\": \"What is the SI unit of force?\",\n" +
+                "        \"marks\": 5.0,\n" +
+                "        \"negative_marks\": 1.0,\n" +
+                "        \"is_answered\": true,\n" +
+                "        \"is_correct\": true,\n" +
+                "        \"marks_awarded\": 5.0,\n" +
+                "        \"explanation\": \"Newton is the SI unit.\",\n" +
+                "        \"options\": [\n" +
+                "          {\"option_id\": 1, \"option_text\": \"Newton\", \"option_order\": 1, \"is_correct\": true},\n" +
+                "          {\"option_id\": 2, \"option_text\": \"Joule\", \"option_order\": 2, \"is_correct\": false}\n" +
+                "        ]\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<TestResultModel>>() {}.getType();
+        ApiResponse<TestResultModel> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        TestResultModel model = response.getData();
+        Assert.assertNotNull(model);
+        Assert.assertEquals("Midterm Physics", model.getTitle());
+        Assert.assertEquals("Amit Patel", model.getStudentName());
+        Assert.assertEquals("Class 12-A", model.getClassName());
+        Assert.assertEquals(Double.valueOf(72.5), model.getScore());
+        Assert.assertEquals(Double.valueOf(100.0), model.getTotalMarks());
+        Assert.assertEquals(Double.valueOf(72.5), model.getPercentage());
+        Assert.assertEquals(Integer.valueOf(15), model.getCorrectCount());
+        Assert.assertEquals(Integer.valueOf(3), model.getWrongCount());
+        Assert.assertEquals(Integer.valueOf(2), model.getUnansweredCount());
+        Assert.assertEquals(1, model.getQuestionsReview().size());
+        Assert.assertEquals(Double.valueOf(5.0), Double.valueOf(model.getQuestionsReview().get(0).getMarksAwarded()));
+    }
+
+    @Test
+    public void testPromotionHistoryParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Promotion history retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"promotions\": [\n" +
+                "      {\n" +
+                "        \"id\": 1,\n" +
+                "        \"student_id\": 12,\n" +
+                "        \"student_name\": \"Rohan Mehta\",\n" +
+                "        \"student_email\": \"rohan@example.com\",\n" +
+                "        \"old_class\": \"Class 11-A\",\n" +
+                "        \"old_academic_year\": \"2025-2026\",\n" +
+                "        \"new_class\": \"Class 12-A\",\n" +
+                "        \"new_academic_year\": \"2026-2027\",\n" +
+                "        \"promoted_by\": \"Admin Staff\",\n" +
+                "        \"remarks\": \"Annual Promotion\",\n" +
+                "        \"promoted_at\": \"2026-10-01 11:30:00\"\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, Object>>>() {}.getType();
+        ApiResponse<Map<String, Object>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        List<Map<String, Object>> list = (List<Map<String, Object>>) response.getData().get("promotions");
+        Assert.assertNotNull(list);
+        Assert.assertEquals(1, list.size());
+        Map<String, Object> promo = list.get(0);
+        Assert.assertEquals("Rohan Mehta", promo.get("student_name"));
+        Assert.assertEquals("Class 11-A", promo.get("old_class"));
+        Assert.assertEquals("Class 12-A", promo.get("new_class"));
+        Assert.assertEquals("2026-10-01 11:30:00", promo.get("promoted_at"));
+    }
+
+    @Test
+    public void testSessionsHistoryParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Session details loaded successfully.\",\n" +
+                "  \"data\": {\n" +
+                "    \"current_session\": {\n" +
+                "      \"id\": 99,\n" +
+                "      \"device_info\": \"Pixel 7 Pro (Android 14)\",\n" +
+                "      \"ip_address\": \"192.168.1.5\",\n" +
+                "      \"is_active\": true,\n" +
+                "      \"is_current\": true,\n" +
+                "      \"created_at\": \"2026-10-01 12:00:00\",\n" +
+                "      \"last_activity_at\": \"2026-10-01 12:15:00\"\n" +
+                "    },\n" +
+                "    \"last_login_at\": \"2026-09-30 18:20:00\",\n" +
+                "    \"history\": [\n" +
+                "      {\n" +
+                "        \"id\": 99,\n" +
+                "        \"device_info\": \"Pixel 7 Pro (Android 14)\",\n" +
+                "        \"ip_address\": \"192.168.1.5\",\n" +
+                "        \"is_active\": true,\n" +
+                "        \"is_current\": true,\n" +
+                "        \"created_at\": \"2026-10-01 12:00:00\",\n" +
+                "        \"last_activity_at\": \"2026-10-01 12:15:00\"\n" +
+                "      },\n" +
+                "      {\n" +
+                "        \"id\": 98,\n" +
+                "        \"device_info\": \"Chrome Desktop (Linux)\",\n" +
+                "        \"ip_address\": \"192.168.1.2\",\n" +
+                "        \"is_active\": false,\n" +
+                "        \"is_current\": false,\n" +
+                "        \"revoked_at\": \"2026-10-01 12:00:00\",\n" +
+                "        \"created_at\": \"2026-09-30 18:20:00\",\n" +
+                "        \"last_activity_at\": \"2026-09-30 19:00:00\"\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, Object>>>() {}.getType();
+        ApiResponse<Map<String, Object>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Map<String, Object> data = response.getData();
+        Assert.assertNotNull(data);
+
+        Map<String, Object> cur = (Map<String, Object>) data.get("current_session");
+        Assert.assertEquals("Pixel 7 Pro (Android 14)", cur.get("device_info"));
+        Assert.assertEquals("2026-09-30 18:20:00", data.get("last_login_at"));
+
+        List<Map<String, Object>> history = (List<Map<String, Object>>) data.get("history");
+        Assert.assertEquals(2, history.size());
+        Assert.assertEquals(true, history.get(0).get("is_current"));
+        Assert.assertEquals(false, history.get(1).get("is_active"));
+    }
+}

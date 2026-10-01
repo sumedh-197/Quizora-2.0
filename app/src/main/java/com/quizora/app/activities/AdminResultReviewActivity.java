@@ -90,10 +90,19 @@ public class AdminResultReviewActivity extends AppCompatActivity {
                         AdminResultReviewActivity.this.binding.tvReviewStatusBadge.setTextColor(AdminResultReviewActivity.this.getResources().getColor(R.color.brand_primary));
                     }
                 }
-                AdminResultReviewActivity.this.binding.tvReviewStudentName.setText(data.getStudentName());
-                AdminResultReviewActivity.this.binding.tvReviewStudentEmail.setText(data.getStudentEmail());
-                if (data.getSubmissionTime() != null && !data.getSubmissionTime().isEmpty()) {
-                    AdminResultReviewActivity.this.binding.tvReviewSubmittedTime.setText("Submitted: " + data.getSubmissionTime());
+                String sName = (data.getStudentName() != null && !data.getStudentName().trim().isEmpty())
+                        ? data.getStudentName() : AdminResultReviewActivity.this.getIntent().getStringExtra("student_name");
+                AdminResultReviewActivity.this.binding.tvReviewStudentName.setText(sName != null ? sName : "Student");
+                AdminResultReviewActivity.this.binding.tvReviewStudentEmail.setText(data.getStudentEmail() != null ? data.getStudentEmail() : "");
+                String sClass = (data.getClassName() != null && !data.getClassName().trim().isEmpty())
+                        ? data.getClassName() : AdminResultReviewActivity.this.getIntent().getStringExtra("class_name");
+                if (AdminResultReviewActivity.this.binding.tvReviewStudentClass != null) {
+                    AdminResultReviewActivity.this.binding.tvReviewStudentClass.setText("Class: " + (sClass != null ? sClass : "-"));
+                }
+                String attemptTime = data.getSubmissionTime() != null && !data.getSubmissionTime().isEmpty()
+                        ? data.getSubmissionTime() : data.getServerStartTime();
+                if (attemptTime != null && !attemptTime.isEmpty()) {
+                    AdminResultReviewActivity.this.binding.tvReviewSubmittedTime.setText("Attempt Date: " + attemptTime);
                 } else {
                     AdminResultReviewActivity.this.binding.tvReviewSubmittedTime.setText("");
                 }
@@ -101,9 +110,9 @@ public class AdminResultReviewActivity extends AppCompatActivity {
                     int sec = data.getTimeTakenSeconds().intValue();
                     int mins = sec / 60;
                     int remSec = sec % 60;
-                    AdminResultReviewActivity.this.binding.tvReviewDuration.setText("Duration: " + mins + "m " + remSec + "s");
+                    AdminResultReviewActivity.this.binding.tvReviewDuration.setText("Time Taken: " + mins + "m " + remSec + "s");
                 } else {
-                    AdminResultReviewActivity.this.binding.tvReviewDuration.setText("");
+                    AdminResultReviewActivity.this.binding.tvReviewDuration.setText("Time Taken: -");
                 }
                 if (data.getScore() != null && data.getTotalMarks() != null) {
                     AdminResultReviewActivity.this.binding.tvReviewScoreDisplay.setText(data.getScore() + " / " + data.getTotalMarks());
@@ -111,15 +120,17 @@ public class AdminResultReviewActivity extends AppCompatActivity {
                     AdminResultReviewActivity.this.binding.tvReviewScoreDisplay.setText("-");
                 }
                 Double percentage = data.getPercentage();
-                AdminResultReviewActivity adminResultReviewActivity2 = AdminResultReviewActivity.this;
                 if (percentage != null) {
-                    adminResultReviewActivity2.binding.tvReviewPercentageDisplay.setText(String.format(Locale.getDefault(), "%.1f%%", data.getPercentage()));
+                    AdminResultReviewActivity.this.binding.tvReviewPercentageDisplay.setText(String.format(Locale.getDefault(), "%.1f%%", percentage));
                 } else {
-                    adminResultReviewActivity2.binding.tvReviewPercentageDisplay.setText("-");
+                    AdminResultReviewActivity.this.binding.tvReviewPercentageDisplay.setText("-");
                 }
-                AdminResultReviewActivity.this.binding.tvReviewCorrectPill.setText("✓ " + (data.getCorrectCount() != null ? data.getCorrectCount().intValue() : 0) + " Correct");
-                AdminResultReviewActivity.this.binding.tvReviewWrongPill.setText("✗ " + (data.getWrongCount() != null ? data.getWrongCount().intValue() : 0) + " Wrong");
-                AdminResultReviewActivity.this.binding.tvReviewUnansweredPill.setText("○ " + (data.getUnansweredCount() != null ? data.getUnansweredCount().intValue() : 0) + " Skipped");
+                int correct = data.getCorrectCount() != null ? data.getCorrectCount() : 0;
+                int wrong = data.getWrongCount() != null ? data.getWrongCount() : 0;
+                int unanswered = data.getUnansweredCount() != null ? data.getUnansweredCount() : 0;
+                AdminResultReviewActivity.this.binding.tvReviewCorrectPill.setText("✓ " + correct + " Correct");
+                AdminResultReviewActivity.this.binding.tvReviewWrongPill.setText("✗ " + wrong + " Wrong");
+                AdminResultReviewActivity.this.binding.tvReviewUnansweredPill.setText("○ " + unanswered + " Unanswered");
                 if (data.getQuestionsReview() != null && !data.getQuestionsReview().isEmpty()) {
                     AdminResultReviewActivity.this.reviewAdapter.setItems(data.getQuestionsReview());
                     AdminResultReviewActivity.this.binding.tvReviewSectionHeader.setVisibility(0);

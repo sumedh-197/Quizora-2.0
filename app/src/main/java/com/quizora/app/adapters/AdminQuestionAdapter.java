@@ -12,19 +12,18 @@ import com.quizora.app.models.AdminQuestionModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/* loaded from: classes7.dex */
 public class AdminQuestionAdapter extends RecyclerView.Adapter<AdminQuestionAdapter.ViewHolder> {
     private final OnQuestionActionListener listener;
-    private final List<AdminQuestionModel> allItems = new ArrayList();
-    private final List<AdminQuestionModel> filteredItems = new ArrayList();
+    private final List<AdminQuestionModel> allItems = new ArrayList<>();
+    private final List<AdminQuestionModel> filteredItems = new ArrayList<>();
     private boolean canEdit = true;
     private boolean canDelete = true;
 
-    /* loaded from: classes7.dex */
     public interface OnQuestionActionListener {
-        void onDelete(AdminQuestionModel question);
-
         void onEdit(AdminQuestionModel question);
+        void onDuplicate(AdminQuestionModel question);
+        void onDelete(AdminQuestionModel question);
+        void onView(AdminQuestionModel question);
     }
 
     public AdminQuestionAdapter(OnQuestionActionListener listener) {
@@ -51,7 +50,9 @@ public class AdminQuestionAdapter extends RecyclerView.Adapter<AdminQuestionAdap
         this.filteredItems.clear();
         String q = query != null ? query.trim().toLowerCase() : "";
         for (AdminQuestionModel item : this.allItems) {
-            boolean matches = q.isEmpty() || item.getQuestionText().toLowerCase().contains(q) || item.getTopic().toLowerCase().contains(q);
+            boolean matches = q.isEmpty()
+                    || (item.getQuestionText() != null && item.getQuestionText().toLowerCase().contains(q))
+                    || (item.getTopic() != null && item.getTopic().toLowerCase().contains(q));
             if (matches) {
                 this.filteredItems.add(item);
             }
@@ -63,25 +64,30 @@ public class AdminQuestionAdapter extends RecyclerView.Adapter<AdminQuestionAdap
         return this.filteredItems.size();
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_admin_question, parent, false);
         return new ViewHolder(v);
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public void onBindViewHolder(ViewHolder holder, int position) {
         final AdminQuestionModel item = this.filteredItems.get(position);
         holder.tvOrderBadge.setText("Q" + item.getQuestionOrder());
-        holder.tvType.setText(item.getQuestionType().replace("_", " "));
+        holder.tvType.setText(item.getQuestionType() != null ? item.getQuestionType().replace("_", " ") : "MCQ");
         holder.tvMarks.setText(item.getMarks() + (item.getMarks() == 1.0d ? " Mark" : " Marks"));
         holder.tvText.setText(item.getQuestionText());
-        String meta = item.getTopic().isEmpty() ? "" : "Topic: " + item.getTopic() + "  ";
-        if (!item.getDifficulty().isEmpty()) {
+
+        String meta = "";
+        if (item.getTopic() != null && !item.getTopic().isEmpty()) {
+            meta = "Topic: " + item.getTopic() + "  ";
+        }
+        if (item.getDifficulty() != null && !item.getDifficulty().isEmpty()) {
             meta = meta + "Level: " + item.getDifficulty();
         }
         holder.tvTopic.setText(meta);
-        holder.tvTopic.setVisibility(meta.isEmpty() ? 8 : 0);
+        holder.tvTopic.setVisibility(meta.isEmpty() ? View.GONE : View.VISIBLE);
+
         holder.layoutOptions.removeAllViews();
         if (item.getOptions() != null) {
             char labelChar = 'A';
@@ -102,44 +108,35 @@ public class AdminQuestionAdapter extends RecyclerView.Adapter<AdminQuestionAdap
                 labelChar = (char) (labelChar + 1);
             }
         }
-        holder.btnEdit.setVisibility(this.canEdit ? 0 : 8);
-        holder.btnDelete.setVisibility(this.canDelete ? 0 : 8);
-        holder.btnEdit.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.AdminQuestionAdapter$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminQuestionAdapter.this.m7505xde19c4e8(item, view);
-            }
+
+        holder.btnDuplicate.setVisibility(this.canEdit ? View.VISIBLE : View.GONE);
+        holder.btnEdit.setVisibility(this.canEdit ? View.VISIBLE : View.GONE);
+        holder.btnDelete.setVisibility(this.canDelete ? View.VISIBLE : View.GONE);
+
+        holder.btnDuplicate.setOnClickListener(v -> {
+            if (listener != null) listener.onDuplicate(item);
         });
-        holder.btnDelete.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.AdminQuestionAdapter$$ExternalSyntheticLambda1
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminQuestionAdapter.this.m7506xcfc36b07(item, view);
-            }
+
+        holder.btnEdit.setOnClickListener(v -> {
+            if (listener != null) listener.onEdit(item);
+        });
+
+        holder.btnDelete.setOnClickListener(v -> {
+            if (listener != null) listener.onDelete(item);
+        });
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onView(item);
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7505xde19c4e8(AdminQuestionModel item, View v) {
-        if (this.listener != null) {
-            this.listener.onEdit(item);
-        }
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7506xcfc36b07(AdminQuestionModel item, View v) {
-        if (this.listener != null) {
-            this.listener.onDelete(item);
-        }
-    }
-
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public int getItemCount() {
         return this.filteredItems.size();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    /* loaded from: classes7.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
+        ImageButton btnDuplicate;
         ImageButton btnDelete;
         ImageButton btnEdit;
         LinearLayout layoutOptions;
@@ -151,14 +148,15 @@ public class AdminQuestionAdapter extends RecyclerView.Adapter<AdminQuestionAdap
 
         ViewHolder(View itemView) {
             super(itemView);
-            this.tvOrderBadge = (TextView) itemView.findViewById(R.id.tvQuestionOrderBadge);
-            this.tvType = (TextView) itemView.findViewById(R.id.tvQuestionType);
-            this.tvMarks = (TextView) itemView.findViewById(R.id.tvQuestionMarks);
-            this.tvText = (TextView) itemView.findViewById(R.id.tvQuestionText);
-            this.tvTopic = (TextView) itemView.findViewById(R.id.tvQuestionTopic);
-            this.layoutOptions = (LinearLayout) itemView.findViewById(R.id.layoutOptionsContainer);
-            this.btnEdit = (ImageButton) itemView.findViewById(R.id.btnEditQuestion);
-            this.btnDelete = (ImageButton) itemView.findViewById(R.id.btnDeleteQuestion);
+            this.tvOrderBadge = itemView.findViewById(R.id.tvQuestionOrderBadge);
+            this.tvType = itemView.findViewById(R.id.tvQuestionType);
+            this.tvMarks = itemView.findViewById(R.id.tvQuestionMarks);
+            this.tvText = itemView.findViewById(R.id.tvQuestionText);
+            this.tvTopic = itemView.findViewById(R.id.tvQuestionTopic);
+            this.layoutOptions = itemView.findViewById(R.id.layoutOptionsContainer);
+            this.btnDuplicate = itemView.findViewById(R.id.btnDuplicateQuestion);
+            this.btnEdit = itemView.findViewById(R.id.btnEditQuestion);
+            this.btnDelete = itemView.findViewById(R.id.btnDeleteQuestion);
         }
     }
 }

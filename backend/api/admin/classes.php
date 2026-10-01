@@ -161,6 +161,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset($input['class_name'])) {
             $fields[] = "class_name = :cname";
             $params[':cname'] = trim((string)$input['class_name']);
+        } elseif (isset($input['name'])) {
+            $fields[] = "class_name = :cname";
+            $params[':cname'] = trim((string)$input['name']);
         }
         if (isset($input['academic_year'])) {
             $fields[] = "academic_year = :year";
@@ -185,6 +188,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ActivityLogger::log($admin['id'], 'CLASS_UPDATED', 'CLASS', $classId);
 
         Response::success("Class updated successfully.", ['class_id' => $classId]);
+    }
+
+    if (empty($input['class_name']) && !empty($input['name'])) {
+        $input['class_name'] = $input['name'];
     }
 
     Validator::requireFields($input, ['class_name', 'academic_year']);

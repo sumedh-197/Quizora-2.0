@@ -46,15 +46,22 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
 
         if (q.isAnswered()) {
             if (q.isCorrect()) {
-                holder.tvStatus.setText("✓ Correct (+" + q.getMarksAwarded() + " Marks)");
+                holder.tvStatus.setText("✓ Correct (+" + String.format(java.util.Locale.US, "%.1f", q.getMarksAwarded()) + " Marks)");
                 holder.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.status_success));
             } else {
-                holder.tvStatus.setText("✗ Incorrect (" + q.getMarksAwarded() + " Marks)");
+                holder.tvStatus.setText("✗ Incorrect (" + String.format(java.util.Locale.US, "%.1f", q.getMarksAwarded()) + " Marks)");
                 holder.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.status_danger));
             }
         } else {
             holder.tvStatus.setText("○ Unanswered (0 Marks)");
             holder.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
+        }
+
+        if (holder.tvMarksInfo != null) {
+            String marksText = String.format(java.util.Locale.US, "Marks obtained: %.2f / %.2f  •  Negative marks: %.2f",
+                    q.getMarksAwarded(), q.getMarks(), q.getNegativeMarks());
+            holder.tvMarksInfo.setText(marksText);
+            holder.tvMarksInfo.setVisibility(View.VISIBLE);
         }
 
         holder.optionsContainer.removeAllViews();
@@ -67,11 +74,11 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
 
                 String prefix = "   ";
                 if (isCorrect && isSelected) {
-                    prefix = "✓ (Your Answer) ";
+                    prefix = "✓ (Student Answer & Correct) ";
                 } else if (isCorrect) {
                     prefix = "✓ (Correct Answer) ";
                 } else if (isSelected) {
-                    prefix = "✗ (Your Answer) ";
+                    prefix = "✗ (Student Answer) ";
                 }
 
                 tvOpt.setText(prefix + opt.getOptionText());
@@ -117,11 +124,13 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         TextView tvNumber;
         TextView tvStatus;
         TextView tvText;
+        TextView tvMarksInfo;
 
         ViewHolder(View itemView) {
             super(itemView);
             this.tvNumber = itemView.findViewById(R.id.tvReviewQuestionNumber);
             this.tvStatus = itemView.findViewById(R.id.tvReviewQuestionStatus);
+            this.tvMarksInfo = itemView.findViewById(R.id.tvReviewMarksInfo);
             this.tvText = itemView.findViewById(R.id.tvReviewQuestionText);
             this.optionsContainer = itemView.findViewById(R.id.reviewOptionsContainer);
             this.tvExplanation = itemView.findViewById(R.id.tvReviewExplanation);

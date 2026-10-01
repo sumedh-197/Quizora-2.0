@@ -4,6 +4,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -11,213 +12,289 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.quizora.app.R;
-import com.quizora.app.activities.AdminStudentGroupsActivity;
 import com.quizora.app.databinding.ActivityAdminStudentGroupsBinding;
 import com.quizora.app.repository.AdminRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/* loaded from: classes14.dex */
 public class AdminStudentGroupsActivity extends AppCompatActivity {
     private GroupAdapter adapter;
     private AdminRepository adminRepository;
     private ActivityAdminStudentGroupsBinding binding;
-    private final List<Map<String, Object>> groupsList = new ArrayList();
+    private final List<Map<String, Object>> groupsList = new ArrayList<>();
 
-    /* JADX INFO: Access modifiers changed from: protected */
-    @Override // androidx.fragment.app.FragmentActivity, androidx.activity.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
-    public void onCreate(Bundle savedInstanceState) {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         this.binding = ActivityAdminStudentGroupsBinding.inflate(getLayoutInflater());
         setContentView(this.binding.getRoot());
         this.adminRepository = new AdminRepository(this);
-        this.binding.toolbarStudentGroups.setNavigationOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminStudentGroupsActivity$$ExternalSyntheticLambda1
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminStudentGroupsActivity.this.m7359x5f81d086(view);
-            }
-        });
+        this.binding.toolbarStudentGroups.setNavigationOnClickListener(v -> finish());
         this.adapter = new GroupAdapter();
         this.binding.rvStudentGroups.setLayoutManager(new LinearLayoutManager(this));
         this.binding.rvStudentGroups.setAdapter(this.adapter);
-        this.binding.btnCreateGroup.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminStudentGroupsActivity$$ExternalSyntheticLambda2
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminStudentGroupsActivity.this.m7360xec6ee7a5(view);
-            }
-        });
+        this.binding.btnCreateGroup.setOnClickListener(v -> showCreateGroupDialog());
         loadGroups();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7359x5f81d086(View v) {
-        finish();
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7360xec6ee7a5(View v) {
-        showCreateGroupDialog();
-    }
-
-    /* JADX INFO: Access modifiers changed from: protected */
-    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
-    public void onResume() {
+    @Override
+    protected void onResume() {
         super.onResume();
         loadGroups();
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
     public void loadGroups() {
-        this.binding.pbGroupsLoading.setVisibility(0);
-        this.binding.tvEmptyGroups.setVisibility(8);
-        this.adminRepository.getGroups(new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.AdminStudentGroupsActivity.1
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+        this.binding.pbGroupsLoading.setVisibility(View.VISIBLE);
+        this.binding.tvEmptyGroups.setVisibility(View.GONE);
+        this.adminRepository.getGroups(new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
-                AdminStudentGroupsActivity.this.binding.pbGroupsLoading.setVisibility(8);
-                AdminStudentGroupsActivity.this.groupsList.clear();
+                if (isFinishing()) return;
+                binding.pbGroupsLoading.setVisibility(View.GONE);
+                groupsList.clear();
                 if (data != null && data.containsKey("groups")) {
                     Object obj = data.get("groups");
                     if (obj instanceof List) {
-                        for (Object item : (List) obj) {
+                        for (Object item : (List<?>) obj) {
                             if (item instanceof Map) {
-                                Map<String, Object> map = (Map) item;
-                                AdminStudentGroupsActivity.this.groupsList.add(map);
+                                groupsList.add((Map<String, Object>) item);
                             }
                         }
                     }
                 }
-                AdminStudentGroupsActivity.this.adapter.notifyDataSetChanged();
-                boolean isEmpty = AdminStudentGroupsActivity.this.groupsList.isEmpty();
-                AdminStudentGroupsActivity adminStudentGroupsActivity = AdminStudentGroupsActivity.this;
-                if (isEmpty) {
-                    adminStudentGroupsActivity.binding.tvEmptyGroups.setVisibility(0);
+                adapter.notifyDataSetChanged();
+                if (groupsList.isEmpty()) {
+                    binding.tvEmptyGroups.setText("No student groups found. Tap '+ New Group' to create one.");
+                    binding.tvEmptyGroups.setVisibility(View.VISIBLE);
                 } else {
-                    adminStudentGroupsActivity.binding.tvEmptyGroups.setVisibility(8);
+                    binding.tvEmptyGroups.setVisibility(View.GONE);
                 }
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
-                AdminStudentGroupsActivity.this.binding.pbGroupsLoading.setVisibility(8);
-                AdminStudentGroupsActivity.this.binding.tvEmptyGroups.setText(message != null ? message : "Failed to load groups.");
-                AdminStudentGroupsActivity.this.binding.tvEmptyGroups.setVisibility(0);
+                if (isFinishing()) return;
+                binding.pbGroupsLoading.setVisibility(View.GONE);
+                binding.tvEmptyGroups.setText(message != null ? message : "Failed to load groups.");
+                binding.tvEmptyGroups.setVisibility(View.VISIBLE);
             }
         });
     }
 
     private void showCreateGroupDialog() {
         LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(1);
+        layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (getResources().getDisplayMetrics().density * 16.0f);
         layout.setPadding(pad, pad, pad, pad);
+
         final EditText etName = new EditText(this);
-        etName.setHint("Group Name (e.g. Advanced Batch A)");
+        etName.setHint("Group Name (Required)");
         layout.addView(etName);
+
         final EditText etDesc = new EditText(this);
-        etDesc.setHint("Description (optional)");
+        etDesc.setHint("Description (Optional)");
+        etDesc.setPadding(0, (int) (getResources().getDisplayMetrics().density * 12.0f), 0, 0);
         layout.addView(etDesc);
-        new MaterialAlertDialogBuilder(this).setTitle((CharSequence) "Create Student Group").setView((View) layout).setPositiveButton((CharSequence) "Create", new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.AdminStudentGroupsActivity$$ExternalSyntheticLambda0
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                AdminStudentGroupsActivity.this.m7361xe7c4a7ab(etName, etDesc, dialogInterface, i);
-            }
-        }).setNegativeButton((CharSequence) "Cancel", (DialogInterface.OnClickListener) null).show();
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Create New Group")
+                .setView(layout)
+                .setPositiveButton("Create", (dialog, which) -> {
+                    String name = etName.getText().toString().trim();
+                    String desc = etDesc.getText().toString().trim();
+                    if (name.isEmpty()) {
+                        Toast.makeText(this, "Group name is required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    binding.pbGroupsLoading.setVisibility(View.VISIBLE);
+                    adminRepository.createGroup(name, desc.isEmpty() ? null : desc, new AdminRepository.ApiCallback<Map<String, Object>>() {
+                        @Override
+                        public void onSuccess(Map<String, Object> data, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(AdminStudentGroupsActivity.this, "Group created successfully.", Toast.LENGTH_SHORT).show();
+                            loadGroups();
+                        }
+
+                        @Override
+                        public void onError(String errorCode, String message) {
+                            if (isFinishing()) return;
+                            binding.pbGroupsLoading.setVisibility(View.GONE);
+                            Toast.makeText(AdminStudentGroupsActivity.this, "Error: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7361xe7c4a7ab(EditText etName, EditText etDesc, DialogInterface dialog, int which) {
-        String name = etName.getText().toString().trim();
-        String desc = etDesc.getText().toString().trim();
-        if (name.isEmpty()) {
-            Toast.makeText(this, "Group name is required", 0).show();
-        } else {
-            this.binding.pbGroupsLoading.setVisibility(0);
-            this.adminRepository.createGroup(name, desc, new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.AdminStudentGroupsActivity.2
-                @Override // com.quizora.app.repository.AdminRepository.ApiCallback
-                public void onSuccess(Map<String, Object> data, String message) {
-                    Toast.makeText(AdminStudentGroupsActivity.this, "Group created successfully.", 0).show();
-                    AdminStudentGroupsActivity.this.loadGroups();
-                }
+    private void showEditGroupDialog(final int groupId, String currentName, String currentDesc) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (getResources().getDisplayMetrics().density * 16.0f);
+        layout.setPadding(pad, pad, pad, pad);
 
-                @Override // com.quizora.app.repository.AdminRepository.ApiCallback
-                public void onError(String errorCode, String message) {
-                    AdminStudentGroupsActivity.this.binding.pbGroupsLoading.setVisibility(8);
-                    Toast.makeText(AdminStudentGroupsActivity.this, "Error: " + message, 1).show();
-                }
-            });
-        }
+        final EditText etName = new EditText(this);
+        etName.setHint("Group Name (Required)");
+        etName.setText(currentName);
+        etName.setSelection(etName.getText().length());
+        layout.addView(etName);
+
+        final EditText etDesc = new EditText(this);
+        etDesc.setHint("Description (Optional)");
+        etDesc.setText(currentDesc != null && !currentDesc.equals("No description") ? currentDesc : "");
+        etDesc.setPadding(0, (int) (getResources().getDisplayMetrics().density * 12.0f), 0, 0);
+        layout.addView(etDesc);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Rename / Edit Group")
+                .setView(layout)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String newName = etName.getText().toString().trim();
+                    String newDesc = etDesc.getText().toString().trim();
+                    if (newName.isEmpty()) {
+                        Toast.makeText(this, "Group name cannot be blank", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    binding.pbGroupsLoading.setVisibility(View.VISIBLE);
+                    adminRepository.updateGroup(groupId, newName, newDesc.isEmpty() ? null : newDesc, new AdminRepository.ApiCallback<Map<String, Object>>() {
+                        @Override
+                        public void onSuccess(Map<String, Object> data, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(AdminStudentGroupsActivity.this, "Group updated successfully.", Toast.LENGTH_SHORT).show();
+                            loadGroups();
+                        }
+
+                        @Override
+                        public void onError(String errorCode, String message) {
+                            if (isFinishing()) return;
+                            binding.pbGroupsLoading.setVisibility(View.GONE);
+                            Toast.makeText(AdminStudentGroupsActivity.this, "Error: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    /* loaded from: classes14.dex */
+    private void confirmDeleteGroup(final int groupId, final String groupName) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Delete Group")
+                .setMessage("Are you sure you want to delete \"" + groupName + "\"?\n\nDeleting this group will NOT delete student accounts or remove students from Quizora.")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    binding.pbGroupsLoading.setVisibility(View.VISIBLE);
+                    adminRepository.deleteGroup(groupId, new AdminRepository.ApiCallback<Map<String, Object>>() {
+                        @Override
+                        public void onSuccess(Map<String, Object> data, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(AdminStudentGroupsActivity.this, "Group deleted successfully.", Toast.LENGTH_SHORT).show();
+                            loadGroups();
+                        }
+
+                        @Override
+                        public void onError(String errorCode, String message) {
+                            if (isFinishing()) return;
+                            binding.pbGroupsLoading.setVisibility(View.GONE);
+                            Toast.makeText(AdminStudentGroupsActivity.this, "Failed to delete group: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.ViewHolder> {
-        private GroupAdapter() {
-        }
-
-        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        @Override
         public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_student_group, parent, false);
             return new ViewHolder(view);
         }
 
-        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        @Override
         public void onBindViewHolder(ViewHolder holder, int position) {
-            Map<String, Object> group = (Map) AdminStudentGroupsActivity.this.groupsList.get(position);
+            Map<String, Object> group = groupsList.get(position);
             int groupId = 0;
             if (group.get("id") instanceof Number) {
                 groupId = ((Number) group.get("id")).intValue();
             }
             final int id = groupId;
-            final String name = (!group.containsKey("name") || group.get("name") == null) ? "Group #" + id : String.valueOf(group.get("name"));
-            String desc = (!group.containsKey("description") || group.get("description") == null) ? "No description" : String.valueOf(group.get("description"));
+
+            String name = "Group #" + id;
+            if (group.containsKey("group_name") && group.get("group_name") != null) {
+                name = String.valueOf(group.get("group_name"));
+            } else if (group.containsKey("name") && group.get("name") != null) {
+                name = String.valueOf(group.get("name"));
+            }
+            final String finalName = name;
+
+            String desc = "No description";
+            if (group.containsKey("description") && group.get("description") != null) {
+                String d = String.valueOf(group.get("description")).trim();
+                if (!d.isEmpty()) desc = d;
+            }
+            final String finalDesc = desc;
+
             int memberCount = 0;
             if (group.get("member_count") instanceof Number) {
                 memberCount = ((Number) group.get("member_count")).intValue();
             }
-            holder.tvName.setText(name);
-            holder.tvDesc.setText(desc);
+
+            holder.tvName.setText(finalName);
+            holder.tvDesc.setText(finalDesc);
             holder.tvMemberCount.setText(memberCount + " Students");
-            holder.btnManage.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.AdminStudentGroupsActivity$GroupAdapter$$ExternalSyntheticLambda0
-                @Override // android.view.View.OnClickListener
-                public final void onClick(View view) {
-                    AdminStudentGroupsActivity.GroupAdapter.this.m7362xea941d20(id, name, view);
-                }
+
+            holder.btnManage.setOnClickListener(v -> {
+                Intent intent = new Intent(AdminStudentGroupsActivity.this, AdminGroupStudentSelectionActivity.class);
+                intent.putExtra(AdminGroupStudentSelectionActivity.EXTRA_GROUP_ID, id);
+                intent.putExtra(AdminGroupStudentSelectionActivity.EXTRA_GROUP_NAME, finalName);
+                startActivity(intent);
             });
+
+            if (holder.btnOverflow != null) {
+                holder.btnOverflow.setOnClickListener(v -> {
+                    PopupMenu popup = new PopupMenu(AdminStudentGroupsActivity.this, holder.btnOverflow);
+                    popup.getMenu().add(0, 1, 0, "Rename / Edit Group");
+                    popup.getMenu().add(0, 2, 1, "Delete Group");
+                    popup.setOnMenuItemClickListener(item -> {
+                        if (item.getItemId() == 1) {
+                            showEditGroupDialog(id, finalName, finalDesc);
+                            return true;
+                        } else if (item.getItemId() == 2) {
+                            confirmDeleteGroup(id, finalName);
+                            return true;
+                        }
+                        return false;
+                    });
+                    popup.show();
+                });
+            }
         }
 
-        /* JADX INFO: Access modifiers changed from: package-private */
-        public /* synthetic */ void m7362xea941d20(int id, String name, View v) {
-            Intent intent = new Intent(AdminStudentGroupsActivity.this, (Class<?>) AdminGroupStudentSelectionActivity.class);
-            intent.putExtra(AdminGroupStudentSelectionActivity.EXTRA_GROUP_ID, id);
-            intent.putExtra(AdminGroupStudentSelectionActivity.EXTRA_GROUP_NAME, name);
-            AdminStudentGroupsActivity.this.startActivity(intent);
-        }
-
-        @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+        @Override
         public int getItemCount() {
-            return AdminStudentGroupsActivity.this.groupsList.size();
+            return groupsList.size();
         }
 
-        /* JADX INFO: Access modifiers changed from: package-private */
-        /* loaded from: classes14.dex */
         public class ViewHolder extends RecyclerView.ViewHolder {
-            MaterialButton btnManage;
+            TextView tvName;
             TextView tvDesc;
             TextView tvMemberCount;
-            TextView tvName;
+            MaterialButton btnManage;
+            View btnOverflow;
 
             ViewHolder(View itemView) {
                 super(itemView);
-                this.tvName = (TextView) itemView.findViewById(R.id.tvGroupName);
-                this.tvDesc = (TextView) itemView.findViewById(R.id.tvGroupDescription);
-                this.tvMemberCount = (TextView) itemView.findViewById(R.id.tvGroupMemberCount);
-                this.btnManage = (MaterialButton) itemView.findViewById(R.id.btnManageGroupMembers);
+                this.tvName = itemView.findViewById(R.id.tvGroupName);
+                this.tvDesc = itemView.findViewById(R.id.tvGroupDescription);
+                this.tvMemberCount = itemView.findViewById(R.id.tvGroupMemberCount);
+                this.btnManage = itemView.findViewById(R.id.btnManageGroupMembers);
+                this.btnOverflow = itemView.findViewById(R.id.btnGroupOverflow);
             }
         }
     }

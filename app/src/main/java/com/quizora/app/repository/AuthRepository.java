@@ -339,6 +339,80 @@ public class AuthRepository {
         getActiveClasses(callback);
     }
 
+    public void getSessions(ApiCallback<Map<String, Object>> callback) {
+        mApi.getSessions().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void revokeOtherSessions(ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("action", "revoke_other_sessions");
+        mApi.manageSessions(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> resBody = response.body();
+                    if (resBody.isSuccess()) {
+                        callback.onSuccess(resBody.getData(), resBody.getMessage());
+                    } else {
+                        callback.onError(resBody.getErrorCode(), resBody.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void revokeSession(int sessionId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("action", "revoke_session");
+        body.put("session_id", sessionId);
+        mApi.manageSessions(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> resBody = response.body();
+                    if (resBody.isSuccess()) {
+                        callback.onSuccess(resBody.getData(), resBody.getMessage());
+                    } else {
+                        callback.onError(resBody.getErrorCode(), resBody.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
     private String sanitizeNetworkError(Throwable t, String defaultFallback) {
         if (t != null) {
             String exType = t.getClass().getSimpleName();

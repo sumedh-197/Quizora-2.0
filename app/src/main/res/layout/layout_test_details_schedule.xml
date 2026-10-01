@@ -48,34 +48,68 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Schedule Mode Selector -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_m"
+            app:cardCornerRadius="@dimen/radius_medium"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="@color/bg_card"
+            app:strokeColor="@color/border_light"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_m">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Schedule Mode"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_size_body"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgScheduleModeDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp">
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rbSchedFixed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="FIXED (Start Date/Time + Duration)"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rbSchedFlexible"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="FLEXIBLE (Available From / Until + Duration)"
+                        android:textSize="13sp" />
+
+                </RadioGroup>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Start Time Input -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEditStartTime"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_l"
-            android:hint="Start Time (YYYY-MM-DD HH:MM:SS)">
+            android:layout_marginTop="@dimen/spacing_m"
+            android:hint="Start Date / Time (YYYY-MM-DD HH:MM:SS)">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditStartTime"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="text" />
-
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- End Time Input -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilEditEndTime"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_m"
-            android:hint="End Time (YYYY-MM-DD HH:MM:SS)">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etEditEndTime"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text" />
@@ -98,6 +132,62 @@
                 android:inputType="number" />
 
         </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- End Time Input (For FLEXIBLE Mode) -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilEditEndTime"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_m"
+            android:hint="Available Until (YYYY-MM-DD HH:MM:SS)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etEditEndTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Calculated End Card (For FIXED Mode) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSchedCalculatedEnd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_m"
+            app:cardCornerRadius="@dimen/radius_medium"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="@color/bg_card"
+            app:strokeColor="@color/border_light"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_m">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Calculated End Time (Fixed Mode)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/text_size_caption"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSchedCalculatedEnd"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="@dimen/text_size_body"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Negative Mark per Question -->
         <com.google.android.material.textfield.TextInputLayout
