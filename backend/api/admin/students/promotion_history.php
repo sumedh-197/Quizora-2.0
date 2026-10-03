@@ -19,14 +19,15 @@ $pdo = Database::getConnection();
 $studentId = isset($_GET['student_id']) ? (int)$_GET['student_id'] : null;
 
 $sql = "
-    SELECT cuh.id, cuh.student_id, cuh.old_academic_year, cuh.new_academic_year,
+    SELECT MIN(cuh.id) as id,
+           cuh.old_class_id, cuh.new_class_id,
+           cuh.old_academic_year, cuh.new_academic_year,
            cuh.remarks, cuh.promoted_at,
-           u.first_name, u.last_name, u.email,
            old_c.class_name as old_class_name,
            new_c.class_name as new_class_name,
-           admin.first_name as admin_first_name, admin.last_name as admin_last_name
+           admin.first_name as admin_first_name, admin.last_name as admin_last_name,
+           COUNT(cuh.student_id) as student_count
     FROM class_upgrade_history cuh
-    JOIN users u ON u.id = cuh.student_id
     LEFT JOIN classes old_c ON old_c.id = cuh.old_class_id
     JOIN classes new_c ON new_c.id = cuh.new_class_id
     JOIN users admin ON admin.id = cuh.promoted_by_admin_id
@@ -38,6 +39,7 @@ if ($studentId && $studentId > 0) {
     $params[':sid'] = $studentId;
 }
 
+$sql .= " GROUP BY cuh.old_class_id, cuh.new_class_id, cuh.old_academic_year, cuh.new_academic_year, cuh.remarks, cuh.promoted_at, old_c.class_name, new_c.class_name, admin.first_name, admin.last_name";
 $sql .= " ORDER BY cuh.promoted_at DESC LIMIT 100";
 
 $stmt = $pdo->prepare($sql);
@@ -45,14 +47,13 @@ $stmt->execute($params);
 $rows = $stmt->fetchAll();
 
 $history = array_map(function ($r) {
-    $fullName = trim($r['first_name'] . ' ' . $r['last_name']);
-    $oldClass = $r['old_class_name'] ?? 'None';
+    $oldClass = $r['old_class_name'] ?? 'Initial Admission';
     $newClass = $r['new_class_name'];
     return [
         'id'                 => (int)$r['id'],
-        'student_id'         => (int)$r['student_id'],
-        'student_name'       => $fullName,
-        'student_email'      => $r['email'],
+        'student_id'         => 0,
+        'student_name'       => '',
+        'student_email'      => '',
         'old_class'          => $oldClass,
         'from_class_name'    => $oldClass,
         'old_academic_year'  => $r['old_academic_year'],
@@ -65,7 +66,7 @@ $history = array_map(function ($r) {
         'academic_year_note' => $r['remarks'],
         'promoted_at'        => $r['promoted_at'],
         'created_at'         => $r['promoted_at'],
-        'student_count'      => 1
+        'student_count'      => (int)($r['student_count'] ?? 1)
     ];
 }, $rows ?: []);
 

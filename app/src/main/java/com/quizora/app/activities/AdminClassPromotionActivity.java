@@ -289,11 +289,10 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
         public void onBindViewHolder(ViewHolder holder, int position) {
             Map<String, Object> item = historyList.get(position);
             String fromClass = item.get("from_class_name") != null ? String.valueOf(item.get("from_class_name"))
-                    : (item.get("old_class") != null ? String.valueOf(item.get("old_class")) : "Class");
+                    : (item.get("old_class") != null ? String.valueOf(item.get("old_class")) : "Initial Admission");
             String toClass = item.get("to_class_name") != null ? String.valueOf(item.get("to_class_name"))
                     : (item.get("new_class") != null ? String.valueOf(item.get("new_class")) : "Class");
 
-            String studentName = item.get("student_name") != null ? String.valueOf(item.get("student_name")) : "";
             int count = 1;
             if (item.get("student_count") instanceof Number) {
                 count = ((Number) item.get("student_count")).intValue();
@@ -304,12 +303,8 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
             String note = item.get("remarks") != null ? String.valueOf(item.get("remarks"))
                     : (item.get("academic_year_note") != null ? String.valueOf(item.get("academic_year_note")) : "");
 
-            holder.tvTransition.setText(fromClass + " -> " + toClass);
-            if (!studentName.isEmpty()) {
-                holder.tvCount.setText(studentName);
-            } else {
-                holder.tvCount.setText(count + " Promoted");
-            }
+            holder.tvTransition.setText("Previous Class: " + fromClass + "\nTo: " + toClass);
+            holder.tvCount.setText(count > 1 ? count + " Students" : (count == 1 ? "1 Student" : "Promoted"));
             String subtitle = date;
             if (!note.isEmpty() && !"null".equalsIgnoreCase(note)) {
                 subtitle = subtitle + " • " + note;

@@ -95,25 +95,12 @@ public class AdminSubmissionAdapter extends RecyclerView.Adapter<AdminSubmission
             Context ctx = this.itemView.getContext();
             this.b.tvSubmissionStudentName.setText(attempt.getFullName());
             this.b.tvSubmissionStudentEmail.setText(attempt.getEmail());
-            this.b.tvSubmissionClassName.setText(attempt.getClassName());
+            this.b.tvSubmissionClassName.setText("Class: " + attempt.getClassName());
             String status = attempt.getStatus() != null ? attempt.getStatus().toUpperCase(Locale.getDefault()) : "NOT_ATTEMPTED";
             
-            // Publication Status Badge
-            if (this.b.tvSubmissionPublicationBadge != null) {
-                if (attempt.isResultPublished()) {
-                    this.b.tvSubmissionPublicationBadge.setText("PUBLISHED");
-                    this.b.tvSubmissionPublicationBadge.setBackgroundResource(R.drawable.bg_badge_success);
-                    this.b.tvSubmissionPublicationBadge.setTextColor(ctx.getResources().getColor(R.color.status_success));
-                } else {
-                    this.b.tvSubmissionPublicationBadge.setText("UNPUBLISHED");
-                    this.b.tvSubmissionPublicationBadge.setBackgroundResource(R.drawable.bg_badge_warning);
-                    this.b.tvSubmissionPublicationBadge.setTextColor(ctx.getResources().getColor(R.color.brand_primary));
-                }
-            }
-
-            // Rank Badge handling
+            // Rank Badge: Show only for eligible completed attempts with valid rank
             if (this.b.tvSubmissionRankBadge != null) {
-                if (attempt.getRank() != null && attempt.getRank() > 0) {
+                if (attempt.getRank() != null && attempt.getRank() > 0 && ("SUBMITTED".equalsIgnoreCase(status) || "TIMED_OUT".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status))) {
                     this.b.tvSubmissionRankBadge.setVisibility(View.VISIBLE);
                     int rk = attempt.getRank();
                     this.b.tvSubmissionRankBadge.setText("Rank #" + rk);
@@ -132,33 +119,24 @@ public class AdminSubmissionAdapter extends RecyclerView.Adapter<AdminSubmission
                 }
             }
 
-            // Attempt Status Badge
+            // Attempt Status Badge (Right)
             if ("NOT_ATTEMPTED".equalsIgnoreCase(status)) {
-                if (this.b.tvSubmissionRankBadge != null) {
-                    this.b.tvSubmissionRankBadge.setVisibility(View.GONE);
-                }
                 this.b.tvSubmissionStatusBadge.setText("NOT ATTEMPTED");
                 this.b.tvSubmissionStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
                 this.b.tvSubmissionStatusBadge.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
-                this.b.tvSubmissionDuration.setText("Time: -");
-                this.b.tvSubmissionSubmittedTime.setText("Not started");
-                this.b.tvSubmissionScore.setText("No attempt recorded");
-                this.b.tvSubmissionScore.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
-                this.b.tvSubmissionCorrectCount.setVisibility(View.GONE);
-                this.b.tvSubmissionWrongCount.setVisibility(View.GONE);
-                this.b.tvSubmissionUnansweredCount.setVisibility(View.GONE);
+                this.b.tvSubmissionScore.setVisibility(View.GONE);
                 this.b.btnReviewSubmission.setVisibility(View.GONE);
                 this.itemView.setOnClickListener(v -> Toast.makeText(ctx, "Student has not attempted this test yet.", Toast.LENGTH_SHORT).show());
                 return;
             }
 
-            if ("SUBMITTED".equalsIgnoreCase(status)) {
-                this.b.tvSubmissionStatusBadge.setText("SUBMITTED");
+            if ("SUBMITTED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status)) {
+                this.b.tvSubmissionStatusBadge.setText("COMPLETED");
                 this.b.tvSubmissionStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
                 this.b.tvSubmissionStatusBadge.setTextColor(ctx.getResources().getColor(R.color.status_success));
             } else if ("IN_PROGRESS".equalsIgnoreCase(status)) {
                 this.b.tvSubmissionStatusBadge.setText("IN PROGRESS");
-                this.b.tvSubmissionStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
+                this.b.tvSubmissionStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
                 this.b.tvSubmissionStatusBadge.setTextColor(ctx.getResources().getColor(R.color.brand_primary));
             } else if ("TIMED_OUT".equalsIgnoreCase(status)) {
                 this.b.tvSubmissionStatusBadge.setText("TIMED OUT");
@@ -170,44 +148,22 @@ public class AdminSubmissionAdapter extends RecyclerView.Adapter<AdminSubmission
                 this.b.tvSubmissionStatusBadge.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
             }
 
-            this.b.tvSubmissionDuration.setText("Time: " + attempt.getFormattedDuration());
-            if (!attempt.getSubmissionTime().isEmpty()) {
-                this.b.tvSubmissionSubmittedTime.setText("Attempted: " + attempt.getSubmissionTime());
-            } else if (!attempt.getServerStartTime().isEmpty()) {
-                this.b.tvSubmissionSubmittedTime.setText("Started: " + attempt.getServerStartTime());
-            } else {
-                this.b.tvSubmissionSubmittedTime.setText("");
-            }
-
             if ("IN_PROGRESS".equalsIgnoreCase(status)) {
-                if (this.b.tvSubmissionRankBadge != null) {
-                    this.b.tvSubmissionRankBadge.setVisibility(View.GONE);
-                }
-                this.b.tvSubmissionScore.setText("Assessment in progress");
-                this.b.tvSubmissionScore.setTextColor(ctx.getResources().getColor(R.color.text_primary));
-                this.b.tvSubmissionCorrectCount.setVisibility(View.GONE);
-                this.b.tvSubmissionWrongCount.setVisibility(View.GONE);
-                this.b.tvSubmissionUnansweredCount.setVisibility(View.GONE);
+                this.b.tvSubmissionScore.setText("In Progress");
+                this.b.tvSubmissionScore.setTextColor(ctx.getResources().getColor(R.color.brand_primary));
+                this.b.tvSubmissionScore.setVisibility(View.VISIBLE);
                 this.b.btnReviewSubmission.setVisibility(View.GONE);
                 this.itemView.setOnClickListener(v -> Toast.makeText(ctx, "Assessment is currently in progress.", Toast.LENGTH_SHORT).show());
             } else {
-                // Evaluation / Result exists: Never show "Evaluation pending"
                 double scoreVal = attempt.getScore() != null ? attempt.getScore() : 0.0;
                 double totalMarksVal = attempt.getTotalMarks() != null ? attempt.getTotalMarks() : 0.0;
                 double pctVal = attempt.getPercentage() != null ? attempt.getPercentage() : (totalMarksVal > 0 ? (scoreVal / totalMarksVal) * 100.0 : 0.0);
                 String scoreText = String.format(Locale.getDefault(), "Score: %.1f / %.1f (%.1f%%)", scoreVal, totalMarksVal, pctVal);
                 this.b.tvSubmissionScore.setText(scoreText);
-                this.b.tvSubmissionScore.setTextColor(ctx.getResources().getColor(R.color.text_primary));
+                this.b.tvSubmissionScore.setTextColor(ctx.getResources().getColor(R.color.status_success));
+                this.b.tvSubmissionScore.setVisibility(View.VISIBLE);
 
-                this.b.tvSubmissionCorrectCount.setVisibility(View.VISIBLE);
-                this.b.tvSubmissionWrongCount.setVisibility(View.VISIBLE);
-                this.b.tvSubmissionUnansweredCount.setVisibility(View.VISIBLE);
-                this.b.tvSubmissionCorrectCount.setText("✓ " + attempt.getCorrectCount() + " Correct");
-                this.b.tvSubmissionWrongCount.setText("✗ " + attempt.getWrongCount() + " Wrong");
-                this.b.tvSubmissionUnansweredCount.setText("○ " + attempt.getUnansweredCount() + " Unanswered");
                 this.b.btnReviewSubmission.setVisibility(View.VISIBLE);
-                this.b.btnReviewSubmission.setText("Review Details");
-
                 View.OnClickListener openReviewListener = v -> {
                     if (AdminSubmissionAdapter.this.listener != null) {
                         AdminSubmissionAdapter.this.listener.onAttemptClick(attempt);

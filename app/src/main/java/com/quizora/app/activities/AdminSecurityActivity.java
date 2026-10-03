@@ -63,10 +63,6 @@ public class AdminSecurityActivity extends AppCompatActivity {
 
         this.binding.btnAdminLogoutSession.setOnClickListener(v -> confirmDeviceSignOut());
 
-        this.binding.btnRefreshSessions.setOnClickListener(v -> loadSessions());
-
-        this.binding.btnRevokeOtherSessions.setOnClickListener(v -> confirmRevokeOtherSessions());
-
         loadAdminProfile();
         loadSessions();
     }
@@ -109,18 +105,12 @@ public class AdminSecurityActivity extends AppCompatActivity {
     }
 
     private void loadSessions() {
-        binding.pbSessionsLoading.setVisibility(View.VISIBLE);
-        binding.tvNoLoginHistory.setVisibility(View.GONE);
-        binding.llLoginHistoryItems.removeAllViews();
-
         authRepository.getSessions(new AuthRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
-                if (isFinishing()) return;
-                binding.pbSessionsLoading.setVisibility(View.GONE);
+                if (isFinishing() || binding == null) return;
 
                 if (data == null) {
-                    binding.tvNoLoginHistory.setVisibility(View.VISIBLE);
                     return;
                 }
 
@@ -142,7 +132,7 @@ public class AdminSecurityActivity extends AppCompatActivity {
                     binding.tvCurrentLocation.setText(formatLocation(data.get("location")));
                 }
 
-                // 2. Previous Login Timestamp & Device
+                // 2. One Last Login Details Entry
                 Object lastLoginObj = data.get("last_login_at");
                 Object lastLoginDevObj = data.get("last_login_device");
                 if (lastLoginObj != null && !String.valueOf(lastLoginObj).trim().isEmpty() && !"null".equalsIgnoreCase(String.valueOf(lastLoginObj))) {
@@ -153,98 +143,13 @@ public class AdminSecurityActivity extends AppCompatActivity {
                 } else {
                     binding.tvLastLoginTimestamp.setText("Previous Login: First recorded session on this account");
                 }
-
-                // 3. Login History List
-                Object historyObj = data.get("history");
-                List<?> rawHistory = (historyObj instanceof List) ? (List<?>) historyObj : null;
-                if (rawHistory == null || rawHistory.isEmpty()) {
-                    binding.tvNoLoginHistory.setVisibility(View.VISIBLE);
-                } else {
-                    binding.tvNoLoginHistory.setVisibility(View.GONE);
-                    LayoutInflater inflater = LayoutInflater.from(AdminSecurityActivity.this);
-
-                    for (Object rawItem : rawHistory) {
-                        if (!(rawItem instanceof Map)) continue;
-                        @SuppressWarnings("unchecked")
-                        Map<String, Object> item = (Map<String, Object>) rawItem;
-                        View itemView = inflater.inflate(R.layout.item_session_history, binding.llLoginHistoryItems, false);
-                        TextView tvDev = itemView.findViewById(R.id.tvSessionDevice);
-                        TextView tvIp = itemView.findViewById(R.id.tvSessionIp);
-                        TextView tvTime = itemView.findViewById(R.id.tvSessionTime);
-                        TextView tvLoc = itemView.findViewById(R.id.tvSessionLocation);
-                        TextView tvStatus = itemView.findViewById(R.id.tvSessionStatusBadge);
-
-                        String devInfo = item.get("device_info") != null ? String.valueOf(item.get("device_info")) : "Android Device";
-                        String ipAddr = item.get("ip_address") != null ? String.valueOf(item.get("ip_address")) : "Unknown IP";
-                        String cTime = item.get("created_at") != null ? String.valueOf(item.get("created_at")) : "-";
-                        boolean isCurrent = Boolean.TRUE.equals(item.get("is_current"));
-                        boolean isActive = Boolean.TRUE.equals(item.get("is_active"));
-
-                        tvDev.setText(devInfo);
-                        tvIp.setText("IP: " + ipAddr);
-                        tvTime.setText("Logged in: " + cTime);
-                        if (tvLoc != null) {
-                            tvLoc.setText(formatLocation(item.get("location")));
-                        }
-
-                        if (isCurrent) {
-                            tvStatus.setText("THIS DEVICE");
-                            tvStatus.setBackgroundResource(R.drawable.bg_badge_success);
-                            tvStatus.setTextColor(getResources().getColor(R.color.status_success));
-                        } else if (isActive) {
-                            tvStatus.setText("ACTIVE (OTHER)");
-                            tvStatus.setBackgroundResource(R.drawable.bg_badge_warning);
-                            tvStatus.setTextColor(getResources().getColor(R.color.status_warning));
-                        } else {
-                            String revokedAt = item.get("revoked_at") != null ? String.valueOf(item.get("revoked_at")) : null;
-                            if (revokedAt != null && !revokedAt.isEmpty() && !"null".equalsIgnoreCase(revokedAt)) {
-                                tvStatus.setText("REVOKED");
-                            } else {
-                                tvStatus.setText("LOGGED OUT");
-                            }
-                            tvStatus.setBackgroundResource(R.drawable.bg_badge_info);
-                            tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
-                        }
-
-                        binding.llLoginHistoryItems.addView(itemView);
-                    }
-                }
             }
 
             @Override
             public void onError(String errorCode, String message) {
-                if (isFinishing()) return;
-                binding.pbSessionsLoading.setVisibility(View.GONE);
-                binding.tvNoLoginHistory.setText("Unable to load session history: " + message);
-                binding.tvNoLoginHistory.setVisibility(View.VISIBLE);
+                // Keep default displayed values
             }
         });
-    }
-
-    private void confirmRevokeOtherSessions() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Revoke Other Sessions")
-                .setMessage("Terminate all other active sessions for your institutional administrator account? Any other active devices will be signed out immediately.")
-                .setPositiveButton("Revoke Others", (dialog, which) -> {
-                    binding.pbSessionsLoading.setVisibility(View.VISIBLE);
-                    authRepository.revokeOtherSessions(new AuthRepository.ApiCallback<Map<String, Object>>() {
-                        @Override
-                        public void onSuccess(Map<String, Object> data, String message) {
-                            if (isFinishing()) return;
-                            Toast.makeText(AdminSecurityActivity.this, message != null ? message : "Other sessions revoked.", Toast.LENGTH_SHORT).show();
-                            loadSessions();
-                        }
-
-                        @Override
-                        public void onError(String errorCode, String message) {
-                            if (isFinishing()) return;
-                            binding.pbSessionsLoading.setVisibility(View.GONE);
-                            Toast.makeText(AdminSecurityActivity.this, "Revocation failed: " + message, Toast.LENGTH_LONG).show();
-                        }
-                    });
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
     }
 
     private void confirmDeviceSignOut() {

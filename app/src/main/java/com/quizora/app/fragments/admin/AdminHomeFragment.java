@@ -64,10 +64,6 @@ public class AdminHomeFragment extends Fragment {
 
         binding.btnRetryAdminHome.setOnClickListener(v -> loadDashboard());
 
-        binding.btnHomeNotifications.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), AdminNotificationsActivity.class));
-        });
-
         binding.btnViewAllStudents.setOnClickListener(v -> {
             if (getActivity() instanceof AdminMainActivity) {
                 ((AdminMainActivity) getActivity()).navigateToStudentsTab("ALL");
@@ -160,7 +156,7 @@ public class AdminHomeFragment extends Fragment {
                     binding.tvStatFeedback.setText(String.valueOf(stats.getUnresolvedFeedback()));
                 }
 
-                // Attention Required card dynamic state
+                // Attention Required card dynamic state: show only when operational action needed
                 if (pendingApprovals > 0) {
                     binding.cardAttentionRequired.setVisibility(View.VISIBLE);
                     binding.cardAttentionRequired.setStrokeColor(getResources().getColor(com.quizora.app.R.color.status_warning));
@@ -169,12 +165,7 @@ public class AdminHomeFragment extends Fragment {
                     binding.tvAttentionMessage.setText(pendingApprovals + " student registration(s) pending verification and approval.");
                     binding.btnAttentionAction.setVisibility(View.VISIBLE);
                 } else {
-                    binding.cardAttentionRequired.setVisibility(View.VISIBLE);
-                    binding.cardAttentionRequired.setStrokeColor(getResources().getColor(com.quizora.app.R.color.status_success));
-                    binding.ivAttentionIcon.setColorFilter(getResources().getColor(com.quizora.app.R.color.status_success));
-                    binding.tvAttentionTitle.setText("All Caught Up");
-                    binding.tvAttentionMessage.setText("No pending approvals or alerts requiring immediate action.");
-                    binding.btnAttentionAction.setVisibility(View.GONE);
+                    binding.cardAttentionRequired.setVisibility(View.GONE);
                 }
 
                 if (data != null && data.getRecentStudents() != null && !data.getRecentStudents().isEmpty()) {

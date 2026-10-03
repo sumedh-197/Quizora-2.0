@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         SELECT c.id, c.class_name, c.academic_year, c.department, c.is_active, c.created_at,
                COUNT(u.id) as student_count
         FROM classes c
-        LEFT JOIN users u ON u.class_id = c.id AND u.role = 'STUDENT'
+        LEFT JOIN users u ON u.class_id = c.id AND u.role = 'STUDENT' AND u.status = 'ACTIVE'
         WHERE 1=1
     ";
     $params = [];

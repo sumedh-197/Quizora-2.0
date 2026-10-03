@@ -183,7 +183,11 @@ public class AdminGroupStudentSelectionActivity extends AppCompatActivity {
                 binding.pbSelectionLoading.setVisibility(View.GONE);
                 allStudents.clear();
                 if (data != null) {
-                    allStudents.addAll(data);
+                    for (UserModel u : data) {
+                        if (u != null && "ACTIVE".equalsIgnoreCase(u.getStatus())) {
+                            allStudents.add(u);
+                        }
+                    }
                 }
                 applyFilters();
             }

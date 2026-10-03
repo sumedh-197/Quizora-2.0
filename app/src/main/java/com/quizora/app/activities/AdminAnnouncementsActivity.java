@@ -24,6 +24,7 @@ import com.quizora.app.repository.AdminRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class AdminAnnouncementsActivity extends AppCompatActivity {
@@ -301,7 +302,12 @@ public class AdminAnnouncementsActivity extends AppCompatActivity {
             if (item.get("recipients_count") instanceof Number) {
                 recipientsCount = ((Number) item.get("recipients_count")).intValue();
             }
+            int readCount = 0;
+            if (item.get("read_count") instanceof Number) {
+                readCount = ((Number) item.get("read_count")).intValue();
+            }
 
+            holder.binding.tvAnnouncementBadge.setVisibility(View.GONE);
             holder.binding.tvAnnouncementTitle.setText(title);
             holder.binding.tvAnnouncementMessage.setText(message);
             holder.binding.tvAnnouncementDate.setText(date);
@@ -312,13 +318,36 @@ public class AdminAnnouncementsActivity extends AppCompatActivity {
             }
             holder.binding.tvAnnouncementAudience.setText(audience);
 
+            String deliveryStatusText;
             if (recipientsCount > 0) {
-                holder.binding.tvAnnouncementRecipients.setText(recipientsCount + " received");
-                holder.binding.tvAnnouncementRecipients.setVisibility(View.VISIBLE);
+                deliveryStatusText = "Sent to " + recipientsCount + " students (" + readCount + " read)";
             } else {
-                holder.binding.tvAnnouncementRecipients.setText("Broadcasted");
-                holder.binding.tvAnnouncementRecipients.setVisibility(View.VISIBLE);
+                deliveryStatusText = "Sent to all students";
             }
+            holder.binding.tvAnnouncementRecipients.setText(deliveryStatusText);
+            holder.binding.tvAnnouncementRecipients.setVisibility(View.VISIBLE);
+
+            final int finalRecipients = recipientsCount;
+            final int finalRead = readCount;
+            final String finalAudience = audience;
+            final String finalTitle = title;
+            final String finalMessage = message;
+            final String finalDate = date;
+
+            holder.itemView.setOnClickListener(v -> {
+                String readPercentStr = finalRecipients > 0 ? String.format(Locale.getDefault(), " (%.0f%%)", ((double) finalRead / finalRecipients) * 100.0) : "";
+                String details = "Audience: " + finalAudience + "\n"
+                        + "Sent At: " + finalDate + "\n"
+                        + "Delivery: Delivered to " + finalRecipients + " student account(s)\n"
+                        + "Read Status: " + finalRead + " of " + finalRecipients + " confirmed read" + readPercentStr + "\n\n"
+                        + "Announcement Message:\n" + finalMessage;
+
+                new MaterialAlertDialogBuilder(AdminAnnouncementsActivity.this)
+                        .setTitle(finalTitle)
+                        .setMessage(details)
+                        .setPositiveButton("Close", null)
+                        .show();
+            });
         }
 
         @Override

@@ -6,7 +6,8 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="@color/bg_screen"
-    android:padding="24dp">
+    android:padding="24dp"
+    android:fitsSystemWindows="true">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"

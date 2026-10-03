@@ -102,9 +102,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $query = "
         SELECT g.id, g.group_name, g.description, g.status, g.created_at, g.updated_at,
-               COUNT(sgm.student_id) as member_count
+               COUNT(u.id) as member_count
         FROM student_groups g
         LEFT JOIN student_group_members sgm ON sgm.group_id = g.id
+        LEFT JOIN users u ON u.id = sgm.student_id AND u.status = 'ACTIVE'
         WHERE 1=1
     ";
     $params = [];

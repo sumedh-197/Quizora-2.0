@@ -141,11 +141,12 @@ try {
 
     $recipientsCount = 0;
 
-    if (!empty($studentIds)) {
-        // Direct targeted delivery to specific students
+        // Direct targeted delivery to active students only
         $userNotif = $pdo->prepare("
             INSERT IGNORE INTO user_notifications (user_id, notification_id, is_read)
-            VALUES (:uid, :nid, 0)
+            SELECT id, :nid, 0
+            FROM users
+            WHERE id = :uid AND status = 'ACTIVE'
         ");
         foreach ($studentIds as $sid) {
             $userNotif->execute([':uid' => $sid, ':nid' => $notifId]);

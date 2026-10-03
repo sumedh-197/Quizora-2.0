@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:fitsSystemWindows="true"
     android:background="@color/bg_screen">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -175,94 +176,7 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Login History Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_m"
-                app:cardCornerRadius="@dimen/radius_medium"
-                app:cardElevation="1dp"
-                app:cardBackgroundColor="@color/bg_card"
-                app:strokeColor="@color/border_light"
-                app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_l">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Login &amp; Session History"
-                            android:textColor="@color/text_primary"
-                            android:textSize="@dimen/text_size_body"
-                            android:textStyle="bold" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRefreshSessions"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Refresh"
-                            android:textSize="12sp"
-                            app:icon="@drawable/ic_refresh"
-                            app:iconSize="14dp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Historical sessions authenticated under institutional credentials."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <ProgressBar
-                        android:id="@+id/pbSessionsLoading"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginVertical="12dp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/tvNoLoginHistory"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="No previous login sessions recorded."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
-
-                    <LinearLayout
-                        android:id="@+id/llLoginHistoryItems"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRevokeOtherSessions"
-                        style="@style/Widget.Quizora.Button.Outlined"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="Revoke All Other Sessions"
-                        android:textColor="@color/status_danger"
-                        app:strokeColor="@color/status_danger" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
 
             <!-- Authentication Controls -->
             <com.google.android.material.card.MaterialCardView

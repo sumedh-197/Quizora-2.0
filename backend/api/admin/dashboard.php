@@ -16,8 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 $admin = RoleMiddleware::requireAdmin();
 $pdo = Database::getConnection();
 
-// Total Students
-$totalStudents = (int)$pdo->query("SELECT COUNT(id) FROM users WHERE role = 'STUDENT'")->fetchColumn();
+// Total Active Students
+$totalStudents = (int)$pdo->query("SELECT COUNT(id) FROM users WHERE role = 'STUDENT' AND status = 'ACTIVE'")->fetchColumn();
 
 // Pending Approvals
 $pendingStudents = (int)$pdo->query("SELECT COUNT(id) FROM users WHERE role = 'STUDENT' AND approval_status = 'PENDING'")->fetchColumn();

@@ -105,14 +105,20 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
     public void onBindViewHolder(ViewHolder holder, int position) {
         AdminAssignmentModel item = this.filteredItems.get(position);
         holder.tvName.setText(item.getFullName());
+        holder.tvEmail.setText(item.getEmail() != null && !item.getEmail().isEmpty() ? item.getEmail() : "No email");
         
-        String contactInfo = item.getEmail();
-        if (!item.getMobileNumber().isEmpty()) {
-            contactInfo = contactInfo.isEmpty() ? item.getMobileNumber() : contactInfo + " • " + item.getMobileNumber();
+        if (holder.tvMobile != null) {
+            String mobile = item.getMobileNumber();
+            if (mobile != null && !mobile.trim().isEmpty()) {
+                holder.tvMobile.setText("Mobile: " + mobile.trim());
+                holder.tvMobile.setVisibility(View.VISIBLE);
+            } else {
+                holder.tvMobile.setText("Mobile: N/A");
+                holder.tvMobile.setVisibility(View.VISIBLE);
+            }
         }
-        holder.tvEmail.setText(contactInfo);
         
-        String classInfo = "Class: " + item.getClassName();
+        String classInfo = item.getClassName() != null && !item.getClassName().isEmpty() ? item.getClassName() : "Unassigned";
         holder.tvClass.setText(classInfo);
 
         if (holder.tvSourceDetails != null) {
@@ -141,56 +147,11 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
             }
         }
         
-        String rawStatus = item.getAttemptStatus();
-        if (rawStatus == null || rawStatus.isEmpty() || "NOT_ATTEMPTED".equalsIgnoreCase(rawStatus)) {
-            holder.tvAttemptStatus.setText("NOT ATTEMPTED");
-            holder.tvAttemptStatus.setBackgroundResource(R.drawable.bg_badge_warning);
-            holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.text_secondary));
-            holder.tvScoreInfo.setVisibility(View.GONE);
-            return;
+        // As requested in Requirement 3: Do not display NOT ATTEMPTED, COMPLETED, or IN PROGRESS badge on this card
+        if (holder.tvAttemptStatus != null) {
+            holder.tvAttemptStatus.setVisibility(View.GONE);
         }
-        
-        if ("SUBMITTED".equalsIgnoreCase(rawStatus) || "EVALUATED".equalsIgnoreCase(rawStatus)) {
-            holder.tvAttemptStatus.setText("COMPLETED");
-            holder.tvAttemptStatus.setBackgroundResource(R.drawable.bg_badge_success);
-            holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.status_success));
-            
-            StringBuilder sb = new StringBuilder();
-            if (item.getScore() != null) {
-                sb.append("Score: ").append(item.getScore());
-                if (item.getPercentage() != null) {
-                    sb.append(" (").append(String.format("%.1f", item.getPercentage())).append("%)");
-                }
-            }
-            if (!item.getSubmissionTime().isEmpty()) {
-                if (sb.length() > 0) sb.append(" • ");
-                sb.append("Submitted: ").append(item.getSubmissionTime());
-            }
-            if (sb.length() > 0) {
-                holder.tvScoreInfo.setText(sb.toString());
-                holder.tvScoreInfo.setVisibility(View.VISIBLE);
-            } else {
-                holder.tvScoreInfo.setVisibility(View.GONE);
-            }
-            return;
-        }
-        
-        if ("IN_PROGRESS".equalsIgnoreCase(rawStatus)) {
-            holder.tvAttemptStatus.setText("IN PROGRESS");
-            holder.tvAttemptStatus.setBackgroundResource(R.drawable.bg_badge_info);
-            holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.brand_primary));
-            holder.tvScoreInfo.setVisibility(View.GONE);
-            return;
-        }
-        
-        // TIMED_OUT or other
-        holder.tvAttemptStatus.setText(rawStatus.toUpperCase());
-        holder.tvAttemptStatus.setBackgroundResource(R.drawable.bg_badge_danger);
-        holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.status_danger));
-        if (item.getScore() != null) {
-            holder.tvScoreInfo.setText("Score: " + item.getScore() + (item.getPercentage() != null ? " (" + String.format("%.1f", item.getPercentage()) + "%)" : ""));
-            holder.tvScoreInfo.setVisibility(View.VISIBLE);
-        } else {
+        if (holder.tvScoreInfo != null) {
             holder.tvScoreInfo.setVisibility(View.GONE);
         }
     }
@@ -204,6 +165,7 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
         TextView tvAttemptStatus;
         TextView tvClass;
         TextView tvEmail;
+        TextView tvMobile;
         TextView tvName;
         TextView tvScoreInfo;
         TextView tvSourceDetails;
@@ -213,6 +175,7 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
             super(itemView);
             this.tvName = itemView.findViewById(R.id.tvAssignStudentName);
             this.tvEmail = itemView.findViewById(R.id.tvAssignStudentEmail);
+            this.tvMobile = itemView.findViewById(R.id.tvAssignStudentMobile);
             this.tvClass = itemView.findViewById(R.id.tvAssignClassName);
             this.tvAttemptStatus = itemView.findViewById(R.id.tvAssignAttemptStatus);
             this.tvScoreInfo = itemView.findViewById(R.id.tvAssignScoreInfo);

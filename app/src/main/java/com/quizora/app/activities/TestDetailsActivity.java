@@ -550,6 +550,62 @@ public class TestDetailsActivity extends AppCompatActivity {
         });
     }
 
+    private void confirmUnpublishResults() {
+        new AlertDialog.Builder(this)
+                .setTitle("Unpublish Results")
+                .setMessage("Unpublish results for this test?\n\nStudent score reviews and answers will be hidden until re-published.")
+                .setPositiveButton("Unpublish", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        TestDetailsActivity.this.performUnpublishResults();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void performUnpublishResults() {
+        if (this.pbSubmissionsPublish != null) {
+            this.pbSubmissionsPublish.setVisibility(View.VISIBLE);
+        }
+        if (this.btnSubmissionsTogglePublish != null) {
+            this.btnSubmissionsTogglePublish.setEnabled(false);
+        }
+        this.adminRepository.publishResults(this.testId, false, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                if (TestDetailsActivity.this.isFinishing()) {
+                    return;
+                }
+                if (TestDetailsActivity.this.pbSubmissionsPublish != null) {
+                    TestDetailsActivity.this.pbSubmissionsPublish.setVisibility(View.GONE);
+                }
+                if (TestDetailsActivity.this.btnSubmissionsTogglePublish != null) {
+                    TestDetailsActivity.this.btnSubmissionsTogglePublish.setEnabled(true);
+                }
+                Toast.makeText(TestDetailsActivity.this, message != null ? message : "Results unpublished successfully!", Toast.LENGTH_SHORT).show();
+                if (TestDetailsActivity.this.currentTest != null) {
+                    TestDetailsActivity.this.currentTest.setResultPublished(false);
+                }
+                TestDetailsActivity.this.loadTestInfo();
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (TestDetailsActivity.this.isFinishing()) {
+                    return;
+                }
+                if (TestDetailsActivity.this.pbSubmissionsPublish != null) {
+                    TestDetailsActivity.this.pbSubmissionsPublish.setVisibility(View.GONE);
+                }
+                if (TestDetailsActivity.this.btnSubmissionsTogglePublish != null) {
+                    TestDetailsActivity.this.btnSubmissionsTogglePublish.setEnabled(true);
+                }
+                Toast.makeText(TestDetailsActivity.this, "Failed to unpublish: " + message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void confirmDeleteTest() {
         new AlertDialog.Builder(this).setTitle("Delete Assessment").setMessage("Are you sure you want to permanently delete '" + this.currentTest.getTitle() + "'? This action cannot be undone.").setPositiveButton("Delete", new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.TestDetailsActivity$$ExternalSyntheticLambda8
             @Override // android.content.DialogInterface.OnClickListener

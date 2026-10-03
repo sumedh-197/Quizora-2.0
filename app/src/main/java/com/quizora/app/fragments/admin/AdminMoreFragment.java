@@ -59,10 +59,9 @@ public class AdminMoreFragment extends Fragment {
         setAdminDisplay(initialName, initialEmail);
 
 
-        // Admin Profile Card
-        binding.cardAdminProfile.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), AdminSecurityActivity.class));
-        });
+        // Admin Profile Card: Static non-clickable identity banner
+        binding.cardAdminProfile.setClickable(false);
+        binding.cardAdminProfile.setFocusable(false);
 
         // Section 1: MANAGEMENT
         binding.rowProfileRequests.setOnClickListener(v -> {
