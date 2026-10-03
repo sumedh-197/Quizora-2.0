@@ -91,11 +91,62 @@ foreach ($attempts as $att) {
     }
 }
 
+// Compute competition ranking for completed attempts ("1224" tied ranking)
+$scoreMap = [];
+foreach ($attempts as $idx => $att) {
+    if (in_array($att['status'], ['SUBMITTED', 'TIMED_OUT'], true) && $att['score'] !== null) {
+        $scoreMap[$idx] = (float)$att['score'];
+    }
+}
+arsort($scoreMap);
+
+$ranks = [];
+$curRank = 1;
+$prevScore = null;
+$tiedCount = 0;
+
+foreach ($scoreMap as $idx => $sc) {
+    if ($prevScore !== null && $sc < $prevScore) {
+        $curRank += $tiedCount;
+        $tiedCount = 0;
+    }
+    $ranks[$idx] = $curRank;
+    $tiedCount++;
+    $prevScore = $sc;
+}
+
 $isResultPublished = (bool)$test['is_result_published'];
-$formattedAttempts = array_map(function ($a) use ($isResultPublished) {
-    $a['is_result_published'] = $isResultPublished;
-    return $a;
-}, $attempts ?: []);
+$formattedAttempts = [];
+foreach ($attempts as $idx => $a) {
+    $fullName = trim($a['first_name'] . ' ' . (!empty($a['middle_name']) ? $a['middle_name'] . ' ' : '') . $a['last_name']);
+    $rank = $ranks[$idx] ?? null;
+    $formattedAttempts[] = [
+        'attempt_id'          => (int)$a['attempt_id'],
+        'student_id'          => (int)$a['student_id'],
+        'first_name'          => $a['first_name'],
+        'middle_name'         => $a['middle_name'] ?? null,
+        'last_name'           => $a['last_name'],
+        'full_name'           => $fullName,
+        'student_name'        => $fullName,
+        'email'               => $a['email'],
+        'class_name'          => $a['class_name'] ?: 'Not Assigned',
+        'status'              => $a['status'],
+        'attempt_status'      => $a['status'],
+        'server_start_time'   => $a['server_start_time'],
+        'submission_time'     => $a['submission_time'],
+        'time_taken_seconds'  => (int)$a['time_taken_seconds'],
+        'total_questions'     => (int)$a['total_questions'],
+        'answered_count'      => (int)$a['answered_count'],
+        'correct_count'       => (int)$a['correct_count'],
+        'wrong_count'         => (int)$a['wrong_count'],
+        'unanswered_count'    => (int)$a['unanswered_count'],
+        'total_marks'         => (float)$a['total_marks'],
+        'score'               => $a['score'] !== null ? (float)$a['score'] : null,
+        'percentage'          => $a['percentage'] !== null ? (float)$a['percentage'] : null,
+        'rank'                => $rank,
+        'is_result_published' => $isResultPublished
+    ];
+}
 
 Response::success("Test attempts retrieved", [
     'test' => [

@@ -62,6 +62,55 @@ if ((int)$attCheck->fetchColumn() > 0) {
     Response::error("Cannot alter assignments: Test already has student attempts.", "TEST_ATTEMPTS_EXIST", 403);
 }
 
+$action = isset($input['action']) ? strtoupper(trim((string)$input['action'])) : 'ASSIGN';
+
+// Safe unassign functionality: removes from test_assignments, strictly preserving user accounts and test_attempts
+if ($action === 'UNASSIGN' || $action === 'REMOVE') {
+    $pdo->beginTransaction();
+    try {
+        $removedCount = 0;
+        if (!empty($studentIds)) {
+            $inClause = implode(',', array_fill(0, count($studentIds), '?'));
+            $delStmt = $pdo->prepare("DELETE FROM test_assignments WHERE test_id = ? AND student_id IN ($inClause)");
+            $delStmt->execute(array_merge([$testId], $studentIds));
+            $removedCount += $delStmt->rowCount();
+        } elseif ($classId > 0) {
+            $delStmt = $pdo->prepare("
+                DELETE ta FROM test_assignments ta
+                JOIN users u ON u.id = ta.student_id
+                WHERE ta.test_id = :test_id AND u.class_id = :class_id
+            ");
+            $delStmt->execute([':test_id' => $testId, ':class_id' => $classId]);
+            $removedCount += $delStmt->rowCount();
+        } elseif ($groupId > 0) {
+            $delStmt = $pdo->prepare("
+                DELETE ta FROM test_assignments ta
+                JOIN student_group_members sgm ON sgm.student_id = ta.student_id
+                WHERE ta.test_id = :test_id AND sgm.group_id = :group_id
+            ");
+            $delStmt->execute([':test_id' => $testId, ':group_id' => $groupId]);
+            $removedCount += $delStmt->rowCount();
+        }
+
+        $pdo->commit();
+
+        ActivityLogger::log($admin['id'], 'TEST_UNASSIGNED', 'TEST', $testId, [
+            'removed_count' => $removedCount
+        ]);
+
+        Response::success("Student(s) safely unassigned from assessment.", [
+            'test_id'       => $testId,
+            'removed_count' => $removedCount
+        ]);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log("Unassign test error: " . $e->getMessage());
+        Response::error("Failed to unassign student(s).", "UNASSIGN_FAILED", 500);
+    }
+}
+
 if ($groupId > 0) {
     $gCheck = $pdo->prepare("SELECT id, group_name FROM student_groups WHERE id = :gid AND status = 'ACTIVE'");
     $gCheck->execute([':gid' => $groupId]);

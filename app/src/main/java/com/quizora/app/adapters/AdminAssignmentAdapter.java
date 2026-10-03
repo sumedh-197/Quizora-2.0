@@ -10,13 +10,27 @@ import com.quizora.app.models.AdminAssignmentModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/* loaded from: classes7.dex */
 public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignmentAdapter.ViewHolder> {
-    private final List<AdminAssignmentModel> allItems = new ArrayList();
-    private final List<AdminAssignmentModel> filteredItems = new ArrayList();
+    public interface OnUnassignClickListener {
+        void onUnassignClick(AdminAssignmentModel assignment);
+    }
+
+    private final List<AdminAssignmentModel> allItems = new ArrayList<>();
+    private final List<AdminAssignmentModel> filteredItems = new ArrayList<>();
 
     private String currentStatusFilter = "ALL";
     private String currentQuery = "";
+    private OnUnassignClickListener unassignClickListener;
+    private boolean isAssignmentEditable = true;
+
+    public void setOnUnassignClickListener(OnUnassignClickListener listener) {
+        this.unassignClickListener = listener;
+    }
+
+    public void setAssignmentEditable(boolean editable) {
+        this.isAssignmentEditable = editable;
+        notifyDataSetChanged();
+    }
 
     public void setData(List<AdminAssignmentModel> assignments) {
         this.allItems.clear();
@@ -81,15 +95,14 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
         return this.allItems.size();
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_admin_assignment, parent, false);
         return new ViewHolder(v);
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public void onBindViewHolder(ViewHolder holder, int position) {
-        String classInfo;
         AdminAssignmentModel item = this.filteredItems.get(position);
         holder.tvName.setText(item.getFullName());
         
@@ -99,24 +112,41 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
         }
         holder.tvEmail.setText(contactInfo);
         
-        String classInfo2 = "Class: " + item.getClassName();
-        String source = item.getAssignmentSource();
-        if ("GROUP".equalsIgnoreCase(source)) {
-            String gName = item.getSourceGroupName();
-            classInfo = classInfo2 + " • Group" + (!gName.isEmpty() ? " (" + gName + ")" : "");
-        } else if ("CLASS".equalsIgnoreCase(source)) {
-            classInfo = classInfo2 + " • Class Assignment";
-        } else {
-            classInfo = classInfo2 + " • Direct";
-        }
+        String classInfo = "Class: " + item.getClassName();
         holder.tvClass.setText(classInfo);
+
+        if (holder.tvSourceDetails != null) {
+            String source = item.getAssignmentSource();
+            if ("GROUP".equalsIgnoreCase(source)) {
+                String gName = item.getSourceGroupName();
+                holder.tvSourceDetails.setText("Via Group" + (!gName.isEmpty() ? " (" + gName + ")" : ""));
+            } else if ("CLASS".equalsIgnoreCase(source)) {
+                holder.tvSourceDetails.setText("Via Class Roster");
+            } else {
+                holder.tvSourceDetails.setText("Direct Individual");
+            }
+        }
+
+        if (holder.btnUnassign != null) {
+            boolean hasAttempts = item.getAttemptId() > 0 || (!"NOT_ATTEMPTED".equalsIgnoreCase(item.getAttemptStatus()) && !item.getAttemptStatus().isEmpty());
+            if (this.isAssignmentEditable && !hasAttempts && this.unassignClickListener != null) {
+                holder.btnUnassign.setVisibility(View.VISIBLE);
+                holder.btnUnassign.setOnClickListener(v -> {
+                    if (this.unassignClickListener != null) {
+                        this.unassignClickListener.onUnassignClick(item);
+                    }
+                });
+            } else {
+                holder.btnUnassign.setVisibility(View.GONE);
+            }
+        }
         
         String rawStatus = item.getAttemptStatus();
         if (rawStatus == null || rawStatus.isEmpty() || "NOT_ATTEMPTED".equalsIgnoreCase(rawStatus)) {
             holder.tvAttemptStatus.setText("NOT ATTEMPTED");
             holder.tvAttemptStatus.setBackgroundResource(R.drawable.bg_badge_warning);
             holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.text_secondary));
-            holder.tvScoreInfo.setVisibility(8);
+            holder.tvScoreInfo.setVisibility(View.GONE);
             return;
         }
         
@@ -138,9 +168,9 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
             }
             if (sb.length() > 0) {
                 holder.tvScoreInfo.setText(sb.toString());
-                holder.tvScoreInfo.setVisibility(0);
+                holder.tvScoreInfo.setVisibility(View.VISIBLE);
             } else {
-                holder.tvScoreInfo.setVisibility(8);
+                holder.tvScoreInfo.setVisibility(View.GONE);
             }
             return;
         }
@@ -149,7 +179,7 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
             holder.tvAttemptStatus.setText("IN PROGRESS");
             holder.tvAttemptStatus.setBackgroundResource(R.drawable.bg_badge_info);
             holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.brand_primary));
-            holder.tvScoreInfo.setVisibility(8);
+            holder.tvScoreInfo.setVisibility(View.GONE);
             return;
         }
         
@@ -159,33 +189,35 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
         holder.tvAttemptStatus.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.status_danger));
         if (item.getScore() != null) {
             holder.tvScoreInfo.setText("Score: " + item.getScore() + (item.getPercentage() != null ? " (" + String.format("%.1f", item.getPercentage()) + "%)" : ""));
-            holder.tvScoreInfo.setVisibility(0);
+            holder.tvScoreInfo.setVisibility(View.VISIBLE);
         } else {
-            holder.tvScoreInfo.setVisibility(8);
+            holder.tvScoreInfo.setVisibility(View.GONE);
         }
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public int getItemCount() {
         return this.filteredItems.size();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    /* loaded from: classes7.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvAttemptStatus;
         TextView tvClass;
         TextView tvEmail;
         TextView tvName;
         TextView tvScoreInfo;
+        TextView tvSourceDetails;
+        View btnUnassign;
 
         ViewHolder(View itemView) {
             super(itemView);
-            this.tvName = (TextView) itemView.findViewById(R.id.tvAssignStudentName);
-            this.tvEmail = (TextView) itemView.findViewById(R.id.tvAssignStudentEmail);
-            this.tvClass = (TextView) itemView.findViewById(R.id.tvAssignClassName);
-            this.tvAttemptStatus = (TextView) itemView.findViewById(R.id.tvAssignAttemptStatus);
-            this.tvScoreInfo = (TextView) itemView.findViewById(R.id.tvAssignScoreInfo);
+            this.tvName = itemView.findViewById(R.id.tvAssignStudentName);
+            this.tvEmail = itemView.findViewById(R.id.tvAssignStudentEmail);
+            this.tvClass = itemView.findViewById(R.id.tvAssignClassName);
+            this.tvAttemptStatus = itemView.findViewById(R.id.tvAssignAttemptStatus);
+            this.tvScoreInfo = itemView.findViewById(R.id.tvAssignScoreInfo);
+            this.tvSourceDetails = itemView.findViewById(R.id.tvAssignSourceDetails);
+            this.btnUnassign = itemView.findViewById(R.id.btnUnassignStudent);
         }
     }
 }

@@ -18,11 +18,18 @@ import com.quizora.app.session.SessionManager;
 
 import java.util.List;
 import java.util.Map;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import com.quizora.app.api.ApiClient;
+import com.quizora.app.api.ApiEndpoints;
+import com.quizora.app.api.ApiResponse;
 
 public class AdminSecurityActivity extends AppCompatActivity {
     private AuthRepository authRepository;
     private ActivityAdminSecurityBinding binding;
     private SessionManager sessionManager;
+    private ApiEndpoints apiEndpoints;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -32,12 +39,18 @@ public class AdminSecurityActivity extends AppCompatActivity {
 
         this.sessionManager = SessionManager.getInstance(this);
         this.authRepository = new AuthRepository(this);
+        this.apiEndpoints = ApiClient.getRetrofit(this).create(ApiEndpoints.class);
 
         this.binding.toolbarAdminSecurity.setNavigationOnClickListener(v -> finish());
 
         UserModel user = this.sessionManager.getUser();
         if (user != null) {
-            this.binding.tvAdminSecurityName.setText(user.getFullName());
+            String initialName = user.getFullName();
+            if (initialName != null && !initialName.trim().isEmpty() && !"admin".equalsIgnoreCase(initialName.trim())) {
+                this.binding.tvAdminSecurityName.setText(initialName);
+            } else {
+                this.binding.tvAdminSecurityName.setText(user.getEmail() != null && !user.getEmail().isEmpty() ? user.getEmail() : "Administrator");
+            }
             this.binding.tvAdminSecurityEmail.setText(user.getEmail());
         }
 
@@ -54,7 +67,45 @@ public class AdminSecurityActivity extends AppCompatActivity {
 
         this.binding.btnRevokeOtherSessions.setOnClickListener(v -> confirmRevokeOtherSessions());
 
+        loadAdminProfile();
         loadSessions();
+    }
+
+    private void loadAdminProfile() {
+        apiEndpoints.getAdminProfile().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (isFinishing() || binding == null) return;
+                if (response.isSuccessful() && response.body() != null && response.body().getData() != null) {
+                    Map<String, Object> data = response.body().getData();
+                    Object profileObj = data.get("profile");
+                    if (profileObj instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> prof = (Map<String, Object>) profileObj;
+                        String fullName = prof.get("full_name") != null ? String.valueOf(prof.get("full_name")).trim() : null;
+                        String email = prof.get("email") != null ? String.valueOf(prof.get("email")).trim() : null;
+                        if (fullName != null && !fullName.isEmpty() && !"admin".equalsIgnoreCase(fullName)) {
+                            binding.tvAdminSecurityName.setText(fullName);
+                        }
+                        if (email != null && !email.isEmpty()) {
+                            binding.tvAdminSecurityEmail.setText(email);
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {}
+        });
+    }
+
+    private String formatLocation(Object locationObj) {
+        if (locationObj == null) return "Location: Location unavailable";
+        String loc = String.valueOf(locationObj).trim();
+        if (loc.isEmpty() || "null".equalsIgnoreCase(loc) || "unknown".equalsIgnoreCase(loc) || "unavailable".equalsIgnoreCase(loc)) {
+            return "Location: Location unavailable";
+        }
+        return "Location: " + loc;
     }
 
     private void loadSessions() {
@@ -74,52 +125,67 @@ public class AdminSecurityActivity extends AppCompatActivity {
                 }
 
                 // 1. Current Session Details
-                Map<String, Object> currentSession = (Map<String, Object>) data.get("current_session");
+                Object curObj = data.get("current_session");
+                Map<String, Object> currentSession = (curObj instanceof Map) ? (Map<String, Object>) curObj : null;
                 if (currentSession != null) {
-                    String dev = String.valueOf(currentSession.get("device_info"));
-                    String ip = String.valueOf(currentSession.get("ip_address"));
-                    String createdAt = String.valueOf(currentSession.get("created_at"));
+                    String dev = currentSession.get("device_info") != null ? String.valueOf(currentSession.get("device_info")) : "Android Native Client";
+                    String ip = currentSession.get("ip_address") != null ? String.valueOf(currentSession.get("ip_address")) : "Protected";
+                    String createdAt = currentSession.get("created_at") != null ? String.valueOf(currentSession.get("created_at")) : "Active Session";
                     binding.tvCurrentDevice.setText("Device: " + dev);
                     binding.tvCurrentIp.setText("IP Address: " + ip);
                     binding.tvCurrentLoginTime.setText("Session Started: " + createdAt);
+                    binding.tvCurrentLocation.setText(formatLocation(currentSession.get("location")));
                 } else {
                     binding.tvCurrentDevice.setText("Device: Android Native Client");
                     binding.tvCurrentIp.setText("IP Address: Protected");
                     binding.tvCurrentLoginTime.setText("Session Started: Active Session");
+                    binding.tvCurrentLocation.setText(formatLocation(data.get("location")));
                 }
 
-                // 2. Last Login Timestamp
+                // 2. Previous Login Timestamp & Device
                 Object lastLoginObj = data.get("last_login_at");
+                Object lastLoginDevObj = data.get("last_login_device");
                 if (lastLoginObj != null && !String.valueOf(lastLoginObj).trim().isEmpty() && !"null".equalsIgnoreCase(String.valueOf(lastLoginObj))) {
-                    binding.tvLastLoginTimestamp.setText("Last Login: " + String.valueOf(lastLoginObj));
+                    String devStr = (lastLoginDevObj != null && !String.valueOf(lastLoginDevObj).trim().isEmpty() && !"null".equalsIgnoreCase(String.valueOf(lastLoginDevObj)))
+                            ? " (" + String.valueOf(lastLoginDevObj) + ")"
+                            : "";
+                    binding.tvLastLoginTimestamp.setText("Previous Login: " + String.valueOf(lastLoginObj) + devStr);
                 } else {
-                    binding.tvLastLoginTimestamp.setText("Last Login: First recorded session on this account");
+                    binding.tvLastLoginTimestamp.setText("Previous Login: First recorded session on this account");
                 }
 
                 // 3. Login History List
-                List<Map<String, Object>> history = (List<Map<String, Object>>) data.get("history");
-                if (history == null || history.isEmpty()) {
+                Object historyObj = data.get("history");
+                List<?> rawHistory = (historyObj instanceof List) ? (List<?>) historyObj : null;
+                if (rawHistory == null || rawHistory.isEmpty()) {
                     binding.tvNoLoginHistory.setVisibility(View.VISIBLE);
                 } else {
                     binding.tvNoLoginHistory.setVisibility(View.GONE);
                     LayoutInflater inflater = LayoutInflater.from(AdminSecurityActivity.this);
 
-                    for (Map<String, Object> item : history) {
+                    for (Object rawItem : rawHistory) {
+                        if (!(rawItem instanceof Map)) continue;
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> item = (Map<String, Object>) rawItem;
                         View itemView = inflater.inflate(R.layout.item_session_history, binding.llLoginHistoryItems, false);
                         TextView tvDev = itemView.findViewById(R.id.tvSessionDevice);
                         TextView tvIp = itemView.findViewById(R.id.tvSessionIp);
                         TextView tvTime = itemView.findViewById(R.id.tvSessionTime);
+                        TextView tvLoc = itemView.findViewById(R.id.tvSessionLocation);
                         TextView tvStatus = itemView.findViewById(R.id.tvSessionStatusBadge);
 
-                        String devInfo = String.valueOf(item.get("device_info"));
-                        String ipAddr = String.valueOf(item.get("ip_address"));
-                        String cTime = String.valueOf(item.get("created_at"));
+                        String devInfo = item.get("device_info") != null ? String.valueOf(item.get("device_info")) : "Android Device";
+                        String ipAddr = item.get("ip_address") != null ? String.valueOf(item.get("ip_address")) : "Unknown IP";
+                        String cTime = item.get("created_at") != null ? String.valueOf(item.get("created_at")) : "-";
                         boolean isCurrent = Boolean.TRUE.equals(item.get("is_current"));
                         boolean isActive = Boolean.TRUE.equals(item.get("is_active"));
 
                         tvDev.setText(devInfo);
                         tvIp.setText("IP: " + ipAddr);
                         tvTime.setText("Logged in: " + cTime);
+                        if (tvLoc != null) {
+                            tvLoc.setText(formatLocation(item.get("location")));
+                        }
 
                         if (isCurrent) {
                             tvStatus.setText("THIS DEVICE");

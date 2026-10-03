@@ -7,6 +7,10 @@ import com.quizora.app.api.ApiClient;
 import com.quizora.app.api.ApiResponse;
 import com.quizora.app.models.ClassModel;
 import com.quizora.app.models.TestResultModel;
+import com.quizora.app.models.AdminTestAttemptsResponse;
+import com.quizora.app.models.AdminAttemptModel;
+import com.quizora.app.models.AdminAssignmentModel;
+import com.quizora.app.models.AdminTestModel;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -209,5 +213,179 @@ public class ApiContractsVerificationTest {
         Assert.assertEquals(2, history.size());
         Assert.assertEquals(true, history.get(0).get("is_current"));
         Assert.assertEquals(false, history.get(1).get("is_active"));
+    }
+
+    @Test
+    public void testAdminAttemptsAndTiedRankingParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Test attempts retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"test\": {\n" +
+                "      \"id\": 10,\n" +
+                "      \"title\": \"Advanced Mathematics Midterm\",\n" +
+                "      \"subject\": \"Mathematics\",\n" +
+                "      \"total_marks\": 100.0,\n" +
+                "      \"result_mode\": \"MANUAL\",\n" +
+                "      \"status\": \"COMPLETED\",\n" +
+                "      \"is_result_published\": true\n" +
+                "    },\n" +
+                "    \"stats\": {\n" +
+                "      \"assigned_students\": 3,\n" +
+                "      \"attempted_students\": 2,\n" +
+                "      \"completed_students\": 2,\n" +
+                "      \"not_attempted_students\": 1\n" +
+                "    },\n" +
+                "    \"attempts\": [\n" +
+                "      {\n" +
+                "        \"attempt_id\": 101,\n" +
+                "        \"student_id\": 5,\n" +
+                "        \"first_name\": \"Aarav\",\n" +
+                "        \"last_name\": \"Sharma\",\n" +
+                "        \"full_name\": \"Aarav Sharma\",\n" +
+                "        \"email\": \"aarav@quizora.com\",\n" +
+                "        \"class_name\": \"Grade 12-A\",\n" +
+                "        \"status\": \"SUBMITTED\",\n" +
+                "        \"total_marks\": 100.0,\n" +
+                "        \"score\": 95.0,\n" +
+                "        \"percentage\": 95.0,\n" +
+                "        \"rank\": 1,\n" +
+                "        \"is_result_published\": true\n" +
+                "      },\n" +
+                "      {\n" +
+                "        \"attempt_id\": 102,\n" +
+                "        \"student_id\": 6,\n" +
+                "        \"first_name\": \"Diya\",\n" +
+                "        \"last_name\": \"Patel\",\n" +
+                "        \"full_name\": \"Diya Patel\",\n" +
+                "        \"email\": \"diya@quizora.com\",\n" +
+                "        \"class_name\": \"Grade 12-A\",\n" +
+                "        \"status\": \"SUBMITTED\",\n" +
+                "        \"total_marks\": 100.0,\n" +
+                "        \"score\": 95.0,\n" +
+                "        \"percentage\": 95.0,\n" +
+                "        \"rank\": 1,\n" +
+                "        \"is_result_published\": true\n" +
+                "      },\n" +
+                "      {\n" +
+                "        \"attempt_id\": 0,\n" +
+                "        \"student_id\": 7,\n" +
+                "        \"first_name\": \"Karan\",\n" +
+                "        \"last_name\": \"Verma\",\n" +
+                "        \"full_name\": \"Karan Verma\",\n" +
+                "        \"email\": \"karan@quizora.com\",\n" +
+                "        \"class_name\": \"Grade 12-A\",\n" +
+                "        \"status\": \"NOT_ATTEMPTED\",\n" +
+                "        \"total_marks\": 100.0,\n" +
+                "        \"score\": null,\n" +
+                "        \"percentage\": null,\n" +
+                "        \"rank\": null,\n" +
+                "        \"is_result_published\": true\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<AdminTestAttemptsResponse>>() {}.getType();
+        ApiResponse<AdminTestAttemptsResponse> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        AdminTestAttemptsResponse data = response.getData();
+        Assert.assertNotNull(data);
+        Assert.assertEquals("MANUAL", data.getTest().getResultMode());
+        Assert.assertEquals(3, data.getAttempts().size());
+
+        AdminAttemptModel aarav = data.getAttempts().get(0);
+        AdminAttemptModel diya = data.getAttempts().get(1);
+        AdminAttemptModel karan = data.getAttempts().get(2);
+
+        // Tied competition ranking: both Aarav and Diya score 95.0 -> Rank 1
+        Assert.assertEquals(Integer.valueOf(1), aarav.getRank());
+        Assert.assertEquals(Integer.valueOf(1), diya.getRank());
+        Assert.assertTrue(aarav.isReviewable());
+        Assert.assertTrue(diya.isReviewable());
+
+        // Unattempted student: null rank, not reviewable
+        Assert.assertNull(karan.getRank());
+        Assert.assertFalse(karan.isReviewable());
+        Assert.assertEquals("NOT_ATTEMPTED", karan.getStatus());
+    }
+
+    @Test
+    public void testAdminAssignmentsParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Test assignments retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"assignments\": [\n" +
+                "      {\n" +
+                "        \"assignment_id\": 45,\n" +
+                "        \"student_id\": 12,\n" +
+                "        \"first_name\": \"Pooja\",\n" +
+                "        \"last_name\": \"Iyer\",\n" +
+                "        \"email\": \"pooja@quizora.com\",\n" +
+                "        \"mobile_number\": \"9876543210\",\n" +
+                "        \"class_name\": \"Class 10-B\",\n" +
+                "        \"assignment_source\": \"INDIVIDUAL\",\n" +
+                "        \"attempt_status\": \"NOT_ATTEMPTED\",\n" +
+                "        \"score\": null,\n" +
+                "        \"percentage\": null,\n" +
+                "        \"assigned_at\": \"2026-10-01 10:00:00\"\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, List<AdminAssignmentModel>>>>() {}.getType();
+        ApiResponse<Map<String, List<AdminAssignmentModel>>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        List<AdminAssignmentModel> list = response.getData().get("assignments");
+        Assert.assertNotNull(list);
+        Assert.assertEquals(1, list.size());
+
+        AdminAssignmentModel item = list.get(0);
+        Assert.assertEquals(12, item.getStudentId());
+        Assert.assertEquals("Pooja Iyer", item.getFullName());
+        Assert.assertEquals("Class 10-B", item.getClassName());
+        Assert.assertEquals("NOT_ATTEMPTED", item.getAttemptStatus());
+        Assert.assertEquals("INDIVIDUAL", item.getAssignmentSource());
+    }
+
+    @Test
+    public void testAnnouncementsHistoryParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Announcement history retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"announcements\": [\n" +
+                "      {\n" +
+                "        \"id\": 14,\n" +
+                "        \"title\": \"Semester Final Exam Schedule\",\n" +
+                "        \"message\": \"Exams commence on Monday 9 AM sharp.\",\n" +
+                "        \"category\": \"ANNOUNCEMENT\",\n" +
+                "        \"target_role\": \"STUDENT\",\n" +
+                "        \"recipients_count\": 50,\n" +
+                "        \"read_count\": 38,\n" +
+                "        \"created_at\": \"2026-10-02 08:00:00\"\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, Object>>>() {}.getType();
+        ApiResponse<Map<String, Object>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        List<?> list = (List<?>) response.getData().get("announcements");
+        Assert.assertNotNull(list);
+        Assert.assertEquals(1, list.size());
+
+        Map<?, ?> item = (Map<?, ?>) list.get(0);
+        Assert.assertEquals("Semester Final Exam Schedule", item.get("title"));
+        Assert.assertEquals("Exams commence on Monday 9 AM sharp.", item.get("message"));
     }
 }

@@ -105,6 +105,21 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvSubmissionRankBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_badge_primary"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvSubmissionDuration"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

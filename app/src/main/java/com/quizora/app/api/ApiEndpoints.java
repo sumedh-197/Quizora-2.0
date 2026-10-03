@@ -58,6 +58,9 @@ public interface ApiEndpoints {
     @POST("api/admin/groups.php")
     Call<ApiResponse<Map<String, Object>>> createAdminGroup(@Body Map<String, Object> request);
 
+    @POST("api/admin/groups/delete.php")
+    Call<ApiResponse<Map<String, Object>>> deleteAdminGroup(@Body Map<String, Object> request);
+
     @POST("api/admin/classes.php")
     Call<ApiResponse<Map<String, Object>>> createClass(@Body Map<String, Object> request);
 

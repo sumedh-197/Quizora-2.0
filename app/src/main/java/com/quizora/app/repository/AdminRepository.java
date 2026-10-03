@@ -168,16 +168,17 @@ public class AdminRepository {
         });
     }
 
-    public void createDraftTest(String title, String description, String subject, ApiCallback<Map<String, Object>> callback) {
+    public void createDraftTest(String title, String description, String subject, String resultMode, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("title", title);
-        req.put("description", description);
+        if (description != null) req.put("description", description);
         req.put("subject", subject);
         req.put("schedule_mode", "FIXED");
         req.put("duration_minutes", 60);
         req.put("negative_mark_per_question", 0.0);
-        req.put("result_mode", "MANUAL");
-        req.put("result_publish_mode", "MANUAL");
+        String rMode = (resultMode != null && "INSTANT".equalsIgnoreCase(resultMode)) ? "INSTANT" : "MANUAL";
+        req.put("result_mode", rMode);
+        req.put("result_publish_mode", rMode);
         java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
         sdf.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
         java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
@@ -187,6 +188,10 @@ public class AdminRepository {
         cal.set(java.util.Calendar.SECOND, 0);
         req.put("start_time", sdf.format(cal.getTime()));
         mApi.createTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void createDraftTest(String title, String description, String subject, ApiCallback<Map<String, Object>> callback) {
+        createDraftTest(title, description, subject, "MANUAL", callback);
     }
 
     public void createTest(String title, String description, String subject, String scheduleMode,
@@ -208,7 +213,7 @@ public class AdminRepository {
 
     public void updateTest(int testId, String title, String description, String subject, String scheduleMode,
                            String startTime, String endTime, int durationMinutes, double negativeMark,
-                           ApiCallback<Map<String, Object>> callback) {
+                           String resultMode, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("test_id", testId);
         req.put("title", title);
@@ -219,7 +224,17 @@ public class AdminRepository {
         req.put("end_time", endTime);
         req.put("duration_minutes", durationMinutes);
         req.put("negative_mark_per_question", negativeMark);
+        if (resultMode != null) {
+            req.put("result_mode", resultMode);
+            req.put("result_publish_mode", resultMode);
+        }
         mApi.updateTest(req).enqueue(new MapCallback(callback));
+    }
+
+    public void updateTest(int testId, String title, String description, String subject, String scheduleMode,
+                           String startTime, String endTime, int durationMinutes, double negativeMark,
+                           ApiCallback<Map<String, Object>> callback) {
+        updateTest(testId, title, description, subject, scheduleMode, startTime, endTime, durationMinutes, negativeMark, null, callback);
     }
 
     public void updateTest(int testId, String title, String description, String subject,
@@ -353,6 +368,15 @@ public class AdminRepository {
         mApi.assignTest(req).enqueue(new MapCallback(callback));
     }
 
+    public void unassignStudent(int testId, int studentId, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("test_id", testId);
+        req.put("student_id", studentId);
+        req.put("student_ids", java.util.Collections.singletonList(studentId));
+        req.put("action", "UNASSIGN");
+        mApi.assignTest(req).enqueue(new MapCallback(callback));
+    }
+
     // --- Attempts & Results ---
     public void getTestAttempts(int testId, ApiCallback<AdminTestAttemptsResponse> callback) {
         mApi.getTestAttempts(testId).enqueue(new Callback<ApiResponse<AdminTestAttemptsResponse>>() {
@@ -425,8 +449,9 @@ public class AdminRepository {
     public void deleteGroup(int groupId, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("group_id", groupId);
+        req.put("id", groupId);
         req.put("action", "DELETE");
-        mApi.createAdminGroup(req).enqueue(new MapCallback(callback));
+        mApi.deleteAdminGroup(req).enqueue(new MapCallback(callback));
     }
 
     public void getGroupMembers(int groupId, ApiCallback<Map<String, Object>> callback) {

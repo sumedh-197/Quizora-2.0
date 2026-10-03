@@ -45,19 +45,31 @@ $stmt->execute($params);
 $rows = $stmt->fetchAll();
 
 $history = array_map(function ($r) {
+    $fullName = trim($r['first_name'] . ' ' . $r['last_name']);
+    $oldClass = $r['old_class_name'] ?? 'None';
+    $newClass = $r['new_class_name'];
     return [
-        'id'                => (int)$r['id'],
-        'student_id'        => (int)$r['student_id'],
-        'student_name'      => trim($r['first_name'] . ' ' . $r['last_name']),
-        'student_email'     => $r['email'],
-        'old_class'         => $r['old_class_name'] ?? 'None',
-        'old_academic_year' => $r['old_academic_year'],
-        'new_class'         => $r['new_class_name'],
-        'new_academic_year' => $r['new_academic_year'],
-        'promoted_by'       => trim($r['admin_first_name'] . ' ' . $r['admin_last_name']),
-        'remarks'           => $r['remarks'],
-        'promoted_at'       => $r['promoted_at']
+        'id'                 => (int)$r['id'],
+        'student_id'         => (int)$r['student_id'],
+        'student_name'       => $fullName,
+        'student_email'      => $r['email'],
+        'old_class'          => $oldClass,
+        'from_class_name'    => $oldClass,
+        'old_academic_year'  => $r['old_academic_year'],
+        'new_class'          => $newClass,
+        'to_class_name'      => $newClass,
+        'new_academic_year'  => $r['new_academic_year'],
+        'promoted_by'        => trim($r['admin_first_name'] . ' ' . $r['admin_last_name']),
+        'remarks'            => $r['remarks'],
+        'note'               => $r['remarks'],
+        'academic_year_note' => $r['remarks'],
+        'promoted_at'        => $r['promoted_at'],
+        'created_at'         => $r['promoted_at'],
+        'student_count'      => 1
     ];
 }, $rows ?: []);
 
-Response::success("Promotion history retrieved", ['promotions' => $history]);
+Response::success("Promotion history retrieved", [
+    'promotions' => $history,
+    'history'    => $history
+]);

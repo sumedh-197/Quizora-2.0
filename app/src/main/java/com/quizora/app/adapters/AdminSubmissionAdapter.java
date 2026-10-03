@@ -111,8 +111,32 @@ public class AdminSubmissionAdapter extends RecyclerView.Adapter<AdminSubmission
                 }
             }
 
+            // Rank Badge handling
+            if (this.b.tvSubmissionRankBadge != null) {
+                if (attempt.getRank() != null && attempt.getRank() > 0) {
+                    this.b.tvSubmissionRankBadge.setVisibility(View.VISIBLE);
+                    int rk = attempt.getRank();
+                    this.b.tvSubmissionRankBadge.setText("Rank #" + rk);
+                    if (rk == 1) {
+                        this.b.tvSubmissionRankBadge.setBackgroundResource(R.drawable.bg_badge_warning);
+                        this.b.tvSubmissionRankBadge.setTextColor(ctx.getResources().getColor(R.color.brand_primary));
+                    } else if (rk <= 3) {
+                        this.b.tvSubmissionRankBadge.setBackgroundResource(R.drawable.bg_badge_primary);
+                        this.b.tvSubmissionRankBadge.setTextColor(ctx.getResources().getColor(R.color.white));
+                    } else {
+                        this.b.tvSubmissionRankBadge.setBackgroundResource(R.drawable.bg_badge_info);
+                        this.b.tvSubmissionRankBadge.setTextColor(ctx.getResources().getColor(R.color.brand_primary));
+                    }
+                } else {
+                    this.b.tvSubmissionRankBadge.setVisibility(View.GONE);
+                }
+            }
+
             // Attempt Status Badge
             if ("NOT_ATTEMPTED".equalsIgnoreCase(status)) {
+                if (this.b.tvSubmissionRankBadge != null) {
+                    this.b.tvSubmissionRankBadge.setVisibility(View.GONE);
+                }
                 this.b.tvSubmissionStatusBadge.setText("NOT ATTEMPTED");
                 this.b.tvSubmissionStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
                 this.b.tvSubmissionStatusBadge.setTextColor(ctx.getResources().getColor(R.color.text_secondary));
@@ -156,6 +180,9 @@ public class AdminSubmissionAdapter extends RecyclerView.Adapter<AdminSubmission
             }
 
             if ("IN_PROGRESS".equalsIgnoreCase(status)) {
+                if (this.b.tvSubmissionRankBadge != null) {
+                    this.b.tvSubmissionRankBadge.setVisibility(View.GONE);
+                }
                 this.b.tvSubmissionScore.setText("Assessment in progress");
                 this.b.tvSubmissionScore.setTextColor(ctx.getResources().getColor(R.color.text_primary));
                 this.b.tvSubmissionCorrectCount.setVisibility(View.GONE);

@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.quizora.app.R;
 import com.quizora.app.databinding.ActivityCreateTestBinding;
 import com.quizora.app.repository.AdminRepository;
 import java.util.Map;
@@ -62,8 +63,13 @@ public class CreateTestActivity extends AppCompatActivity {
 
         if (!valid) return;
 
+        String resultMode = "MANUAL";
+        if (this.binding.rgCreateTestResultMode.getCheckedRadioButtonId() == R.id.rbCreateResultInstant) {
+            resultMode = "INSTANT";
+        }
+
         setLoading(true);
-        this.adminRepository.createDraftTest(title, description.isEmpty() ? null : description, subject, new AdminRepository.ApiCallback<Map<String, Object>>() {
+        this.adminRepository.createDraftTest(title, description.isEmpty() ? null : description, subject, resultMode, new AdminRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 if (isFinishing()) return;

@@ -37,16 +37,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $currentSession['is_active'] = (bool)$currentSession['is_active'];
     }
 
-    // 2. Fetch last login timestamp (most recent session before current one)
+    $userLocation = (!empty($user['location']) && trim((string)$user['location']) !== '' && strtolower(trim((string)$user['location'])) !== 'null') 
+        ? trim((string)$user['location']) 
+        : null;
+
+    // 2. Fetch last login session (most recent session before current one)
     $lastLoginStmt = $pdo->prepare("
-        SELECT created_at
+        SELECT created_at, device_info, ip_address
         FROM user_sessions
         WHERE user_id = :uid AND id != :cur_sid
         ORDER BY id DESC
         LIMIT 1
     ");
     $lastLoginStmt->execute([':uid' => $userId, ':cur_sid' => $currentSessionId]);
-    $lastLoginAt = $lastLoginStmt->fetchColumn() ?: null;
+    $prevSession = $lastLoginStmt->fetch();
+    $lastLoginAt = $prevSession ? $prevSession['created_at'] : null;
+    $lastLoginDevice = $prevSession ? ($prevSession['device_info'] ?: 'Recorded Device') : null;
+    $lastLoginIp = $prevSession ? ($prevSession['ip_address'] ?: null) : null;
 
     // 3. Fetch login history (up to 15 most recent sessions)
     $historyStmt = $pdo->prepare("
@@ -69,7 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'is_current'       => ((int)$row['id'] === $currentSessionId),
             'revoked_at'       => $row['revoked_at'],
             'created_at'       => $row['created_at'],
-            'last_activity_at' => $row['last_activity_at']
+            'last_activity_at' => $row['last_activity_at'],
+            'location'         => $userLocation
         ];
     }
 
@@ -81,10 +89,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             'is_active'        => (bool)$currentSession['is_active'],
             'is_current'       => true,
             'created_at'       => $currentSession['created_at'],
-            'last_activity_at' => $currentSession['last_activity_at']
+            'last_activity_at' => $currentSession['last_activity_at'],
+            'location'         => $userLocation
         ] : null,
-        'last_login_at'   => $lastLoginAt,
-        'history'         => $history
+        'last_login_at'     => $lastLoginAt,
+        'last_login_device' => $lastLoginDevice,
+        'last_login_ip'     => $lastLoginIp,
+        'location'          => $userLocation,
+        'history'           => $history
     ]);
 }
 

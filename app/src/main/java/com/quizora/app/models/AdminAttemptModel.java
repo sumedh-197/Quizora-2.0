@@ -64,6 +64,17 @@ public class AdminAttemptModel {
     @SerializedName("is_result_published")
     private boolean isResultPublished;
 
+    @SerializedName("rank")
+    private Integer rank;
+
+    public Integer getRank() {
+        return (rank != null && rank > 0) ? rank : null;
+    }
+
+    public void setRank(Integer rank) {
+        this.rank = rank;
+    }
+
     public boolean isResultPublished() {
         return isResultPublished;
     }

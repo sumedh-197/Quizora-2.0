@@ -863,9 +863,11 @@ public class TestDetailsActivity extends AppCompatActivity {
         final TextView tvEmpty = (TextView) this.studentsView.findViewById(R.id.tvEmptyAssignments);
         final RecyclerView rv = (RecyclerView) this.studentsView.findViewById(R.id.rvAssignmentsList);
         rv.setLayoutManager(new LinearLayoutManager(this));
-        this.assignmentAdapter = new AdminAssignmentAdapter();
-        rv.setAdapter(this.assignmentAdapter);
         boolean isDraft = "DRAFT".equalsIgnoreCase(this.currentTest.getStatus());
+        this.assignmentAdapter = new AdminAssignmentAdapter();
+        this.assignmentAdapter.setAssignmentEditable(isDraft);
+        this.assignmentAdapter.setOnUnassignClickListener(assignment -> confirmUnassignStudent(assignment));
+        rv.setAdapter(this.assignmentAdapter);
         if (!isDraft) {
             btnAssignClass.setVisibility(8);
         } else {
@@ -968,53 +970,10 @@ public class TestDetailsActivity extends AppCompatActivity {
     }
 
     private void showAssignIndividualStudentsDialog() {
-        this.adminRepository.getStudents("APPROVED", null, new AdminRepository.ApiCallback<List<UserModel>>() {
-            @Override
-            public void onSuccess(final List<UserModel> students, String message) {
-                if (TestDetailsActivity.this.isFinishing()) return;
-                if (students == null || students.isEmpty()) {
-                    Toast.makeText(TestDetailsActivity.this, "No approved students available.", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                final String[] studentLabels = new String[students.size()];
-                final boolean[] checkedItems = new boolean[students.size()];
-                final List<Integer> selectedStudentIds = new ArrayList<>();
-
-                for (int i = 0; i < students.size(); i++) {
-                    UserModel s = students.get(i);
-                    String cName = s.getClassName() != null && !s.getClassName().isEmpty() ? s.getClassName() : "General";
-                    studentLabels[i] = s.getFullName() + "\n(" + s.getEmail() + " • " + cName + ")";
-                }
-
-                new AlertDialog.Builder(TestDetailsActivity.this)
-                        .setTitle("Select Students to Assign")
-                        .setMultiChoiceItems(studentLabels, checkedItems, (dialog, which, isChecked) -> {
-                            checkedItems[which] = isChecked;
-                        })
-                        .setPositiveButton("Assign", (dialog, which) -> {
-                            selectedStudentIds.clear();
-                            for (int i = 0; i < checkedItems.length; i++) {
-                                if (checkedItems[i]) {
-                                    selectedStudentIds.add(students.get(i).getId());
-                                }
-                            }
-                            if (selectedStudentIds.isEmpty()) {
-                                Toast.makeText(TestDetailsActivity.this, "No students selected.", Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            performIndividualStudentAssignment(selectedStudentIds);
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            }
-
-            @Override
-            public void onError(String errorCode, String message) {
-                if (TestDetailsActivity.this.isFinishing()) return;
-                Toast.makeText(TestDetailsActivity.this, "Failed to load students: " + message, Toast.LENGTH_LONG).show();
-            }
-        });
+        Intent intent = new Intent(this, AdminAssignStudentsActivity.class);
+        intent.putExtra(AdminAssignStudentsActivity.EXTRA_TEST_ID, this.testId);
+        intent.putExtra(AdminAssignStudentsActivity.EXTRA_TEST_TITLE, this.currentTest != null ? this.currentTest.getTitle() : "");
+        startActivity(intent);
     }
 
     private void performIndividualStudentAssignment(final List<Integer> studentIds) {
@@ -1032,6 +991,30 @@ public class TestDetailsActivity extends AppCompatActivity {
                 Toast.makeText(TestDetailsActivity.this, "Assignment failed: " + message, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void confirmUnassignStudent(final AdminAssignmentModel assignment) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Unassign Student")
+                .setMessage("Remove " + assignment.getFullName() + " from this assessment? This will safely unassign the student while preserving their account and any historical records.")
+                .setPositiveButton("Unassign", (dialog, which) -> {
+                    adminRepository.unassignStudent(testId, assignment.getStudentId(), new AdminRepository.ApiCallback<Map<String, Object>>() {
+                        @Override
+                        public void onSuccess(Map<String, Object> data, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(TestDetailsActivity.this, "Student safely unassigned.", Toast.LENGTH_SHORT).show();
+                            loadTestInfo();
+                        }
+
+                        @Override
+                        public void onError(String errorCode, String message) {
+                            if (isFinishing()) return;
+                            Toast.makeText(TestDetailsActivity.this, "Failed to unassign: " + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /* JADX INFO: Access modifiers changed from: package-private */
@@ -1197,6 +1180,27 @@ public class TestDetailsActivity extends AppCompatActivity {
         String initialMode = this.currentTest.getScheduleMode() != null ? this.currentTest.getScheduleMode() : "FIXED";
         final String[] activeScheduleMode = { "FLEXIBLE".equalsIgnoreCase(initialMode) ? "FLEXIBLE" : "FIXED" };
 
+        RadioGroup rgResultMode = (RadioGroup) this.scheduleView.findViewById(R.id.rgResultModeDetails);
+        MaterialRadioButton rbManual = (MaterialRadioButton) this.scheduleView.findViewById(R.id.rbResultModeManual);
+        MaterialRadioButton rbInstant = (MaterialRadioButton) this.scheduleView.findViewById(R.id.rbResultModeInstant);
+
+        String initialResultMode = this.currentTest.getResultMode() != null ? this.currentTest.getResultMode() : "MANUAL";
+        final String[] activeResultMode = { "INSTANT".equalsIgnoreCase(initialResultMode) ? "INSTANT" : "MANUAL" };
+        if ("INSTANT".equalsIgnoreCase(activeResultMode[0])) {
+            if (rbInstant != null) rbInstant.setChecked(true);
+        } else {
+            if (rbManual != null) rbManual.setChecked(true);
+        }
+        if (rgResultMode != null) {
+            rgResultMode.setOnCheckedChangeListener((group, checkedId) -> {
+                if (checkedId == R.id.rbResultModeInstant) {
+                    activeResultMode[0] = "INSTANT";
+                } else {
+                    activeResultMode[0] = "MANUAL";
+                }
+            });
+        }
+
         if ("FLEXIBLE".equalsIgnoreCase(activeScheduleMode[0])) {
             if (rbFlexible != null) rbFlexible.setChecked(true);
         } else {
@@ -1238,6 +1242,10 @@ public class TestDetailsActivity extends AppCompatActivity {
             if (rgMode != null) {
                 if (rbFixed != null) rbFixed.setEnabled(false);
                 if (rbFlexible != null) rbFlexible.setEnabled(false);
+            }
+            if (rgResultMode != null) {
+                if (rbManual != null) rbManual.setEnabled(false);
+                if (rbInstant != null) rbInstant.setEnabled(false);
             }
             etStartTime.setEnabled(false);
             etEndTime.setEnabled(false);
@@ -1329,6 +1337,7 @@ public class TestDetailsActivity extends AppCompatActivity {
             } catch (NumberFormatException ignored) {}
 
             final String scheduleModeToSave = activeScheduleMode[0];
+            final String resultModeToSave = activeResultMode[0];
             pb.setVisibility(View.VISIBLE);
             btnSave.setEnabled(false);
 
@@ -1342,6 +1351,7 @@ public class TestDetailsActivity extends AppCompatActivity {
                     newEnd.isEmpty() ? null : newEnd,
                     dur,
                     neg,
+                    resultModeToSave,
                     new AdminRepository.ApiCallback<Map<String, Object>>() {
                         @Override
                         public void onSuccess(Map<String, Object> data, String message) {

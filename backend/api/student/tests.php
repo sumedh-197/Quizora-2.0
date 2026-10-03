@@ -22,7 +22,7 @@ $pdo = Database::getConnection();
 $stmt = $pdo->prepare("
     SELECT t.id, t.title, t.description, t.subject, t.schedule_mode,
            t.start_time, t.end_time, t.duration_minutes, t.total_marks,
-           t.negative_mark_per_question, t.is_result_published,
+           t.negative_mark_per_question, t.is_result_published, t.result_mode,
            a.id as attempt_id, a.status as attempt_status, a.score, a.percentage, a.server_deadline
     FROM test_assignments ta
     JOIN tests t ON t.id = ta.test_id
@@ -43,7 +43,7 @@ $now = date('Y-m-d H:i:s');
 foreach ($rows as $row) {
     $hasAttempt = !empty($row['attempt_id']);
     $attemptStatus = $row['attempt_status'] ?? null;
-    $isPub = (int)$row['is_result_published'] === 1;
+    $isPub = ((int)$row['is_result_published'] === 1) || (($row['result_mode'] ?? 'MANUAL') === 'INSTANT');
 
     $item = [
         'id'                         => (int)$row['id'],

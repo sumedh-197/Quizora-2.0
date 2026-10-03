@@ -21,7 +21,7 @@ $stmt = $pdo->prepare("
     SELECT a.id as attempt_id, a.test_id, a.status, a.server_start_time, a.submission_time,
            a.time_taken_seconds, a.total_questions, a.answered_count, a.correct_count,
            a.wrong_count, a.unanswered_count, a.total_marks, a.score, a.percentage,
-           t.title, t.subject, t.duration_minutes, t.is_result_published
+           t.title, t.subject, t.duration_minutes, t.is_result_published, t.result_mode
     FROM test_attempts a
     JOIN tests t ON t.id = a.test_id
     WHERE a.student_id = :student_id AND a.status IN ('SUBMITTED', 'TIMED_OUT')
@@ -32,7 +32,7 @@ $attempts = $stmt->fetchAll();
 
 $results = [];
 foreach ($attempts as $row) {
-    $isPub = (int)$row['is_result_published'] === 1;
+    $isPub = ((int)$row['is_result_published'] === 1) || (($row['result_mode'] ?? 'MANUAL') === 'INSTANT');
 
     $results[] = [
         'attempt_id'          => (int)$row['attempt_id'],

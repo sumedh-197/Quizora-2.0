@@ -12,6 +12,10 @@ require_once __DIR__ . '/../../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
+}
+
 $admin = RoleMiddleware::requireAdmin();
 $pdo = Database::getConnection();
 
