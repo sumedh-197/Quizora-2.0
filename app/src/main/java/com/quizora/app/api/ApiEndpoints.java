@@ -124,6 +124,9 @@ public interface ApiEndpoints {
     @GET("api/classes.php")
     Call<ApiResponse<Map<String, List<ClassModel>>>> getPublicClasses();
 
+    @GET("api/db_check.php")
+    Call<ApiResponse<Map<String, Object>>> checkDatabaseHealth();
+
     @GET("api/student/dashboard.php")
     Call<ApiResponse<StudentDashboardModel>> getStudentDashboard();
 
