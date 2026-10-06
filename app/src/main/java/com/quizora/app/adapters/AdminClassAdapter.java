@@ -15,9 +15,9 @@ public class AdminClassAdapter extends RecyclerView.Adapter<AdminClassAdapter.Vi
     private final List<ClassModel> items = new ArrayList();
     private final OnClassClickListener listener;
 
-    /* loaded from: classes7.dex */
     public interface OnClassClickListener {
         void onClassClick(ClassModel classModel);
+        default void onDeleteClick(ClassModel classModel) {}
     }
 
     public AdminClassAdapter(OnClassClickListener listener) {
@@ -48,9 +48,9 @@ public class AdminClassAdapter extends RecyclerView.Adapter<AdminClassAdapter.Vi
         String dept = cm.getDepartment();
         if (dept != null && !dept.trim().isEmpty()) {
             holder.tvDept.setText("Dept: " + dept.trim());
-            holder.tvDept.setVisibility(0);
+            holder.tvDept.setVisibility(View.VISIBLE);
         } else {
-            holder.tvDept.setVisibility(8);
+            holder.tvDept.setVisibility(View.GONE);
         }
         if (cm.isActive()) {
             holder.tvBadge.setText("ACTIVE");
@@ -61,18 +61,17 @@ public class AdminClassAdapter extends RecyclerView.Adapter<AdminClassAdapter.Vi
             holder.tvBadge.setBackgroundResource(R.drawable.bg_badge_danger);
             holder.tvBadge.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.status_danger));
         }
-        holder.itemView.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.AdminClassAdapter$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                AdminClassAdapter.this.m7504x27d81ab8(cm, view);
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onClassClick(cm);
             }
         });
-    }
-
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7504x27d81ab8(ClassModel cm, View v) {
-        if (this.listener != null) {
-            this.listener.onClassClick(cm);
+        if (holder.btnDelete != null) {
+            holder.btnDelete.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onDeleteClick(cm);
+                }
+            });
         }
     }
 
@@ -81,14 +80,13 @@ public class AdminClassAdapter extends RecyclerView.Adapter<AdminClassAdapter.Vi
         return this.items.size();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    /* loaded from: classes7.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvBadge;
         TextView tvCount;
         TextView tvDept;
         TextView tvName;
         TextView tvYear;
+        android.widget.ImageButton btnDelete;
 
         ViewHolder(View itemView) {
             super(itemView);
@@ -97,6 +95,7 @@ public class AdminClassAdapter extends RecyclerView.Adapter<AdminClassAdapter.Vi
             this.tvCount = (TextView) itemView.findViewById(R.id.tvClassStudentCount);
             this.tvDept = (TextView) itemView.findViewById(R.id.tvClassDepartment);
             this.tvBadge = (TextView) itemView.findViewById(R.id.tvClassStatusBadge);
+            this.btnDelete = (android.widget.ImageButton) itemView.findViewById(R.id.btnDeleteClass);
         }
     }
 }

@@ -44,7 +44,7 @@ public class AuthRepository {
         Map<String, String> body = new HashMap<>();
         body.put("email", email);
         body.put("password", password);
-        body.put("device_info", "Android " + android.os.Build.VERSION.RELEASE);
+        body.put("device_info", getDeviceModelString());
 
         mApi.login(body).enqueue(new Callback<ApiResponse<LoginResponseData>>() {
             @Override
@@ -332,6 +332,61 @@ public class AuthRepository {
         });
     }
 
+    public void forgotPin(String email, ApiCallback<Map<String, Object>> callback) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+
+        mApi.forgotPin(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> res = response.body();
+                    if (res.isSuccess()) {
+                        callback.onSuccess(res.getData(), res.getMessage());
+                    } else {
+                        callback.onError(res.getErrorCode(), res.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void resetPin(String email, String otp, String newPin, ApiCallback<Map<String, Object>> callback) {
+        Map<String, String> body = new HashMap<>();
+        body.put("email", email);
+        body.put("otp", otp);
+        body.put("new_pin", newPin);
+        body.put("confirm_pin", newPin);
+
+        mApi.resetPin(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> res = response.body();
+                    if (res.isSuccess()) {
+                        callback.onSuccess(res.getData(), res.getMessage());
+                    } else {
+                        callback.onError(res.getErrorCode(), res.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
     /**
      * Kept for backwards-compatible call signature if referenced, delegating to active classes call.
      */
@@ -481,5 +536,20 @@ public class AuthRepository {
                 break;
         }
         callback.onError("HTTP_" + code, userFriendlyMessage);
+    }
+
+    public static String getDeviceModelString() {
+        String manufacturer = android.os.Build.MANUFACTURER;
+        String model = android.os.Build.MODEL;
+        if (model == null || model.trim().isEmpty()) model = "Android Device";
+        if (manufacturer == null || manufacturer.trim().isEmpty() || "unknown".equalsIgnoreCase(manufacturer.trim())) {
+            return model;
+        }
+        String cleanMan = manufacturer.trim();
+        String cleanModel = model.trim();
+        if (cleanModel.toLowerCase(java.util.Locale.ROOT).startsWith(cleanMan.toLowerCase(java.util.Locale.ROOT))) {
+            return Character.toUpperCase(cleanModel.charAt(0)) + cleanModel.substring(1);
+        }
+        return Character.toUpperCase(cleanMan.charAt(0)) + cleanMan.substring(1) + " " + cleanModel;
     }
 }

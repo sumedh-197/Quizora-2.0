@@ -48,8 +48,24 @@ public class AdminSubmissionAdapter extends RecyclerView.Adapter<AdminSubmission
     private void applyFilters() {
         this.filteredList.clear();
         for (AdminAttemptModel a : this.originalList) {
-            boolean matchesStatus = "ALL".equalsIgnoreCase(this.currentStatusFilter) || a.getStatus().equalsIgnoreCase(this.currentStatusFilter);
-            boolean matchesQuery = this.currentSearchQuery.isEmpty() || a.getFullName().toLowerCase(Locale.getDefault()).contains(this.currentSearchQuery) || a.getEmail().toLowerCase(Locale.getDefault()).contains(this.currentSearchQuery) || a.getClassName().toLowerCase(Locale.getDefault()).contains(this.currentSearchQuery);
+            String attStatus = a.getStatus() != null ? a.getStatus().trim().toUpperCase(Locale.getDefault()) : "NOT_ATTEMPTED";
+            boolean matchesStatus;
+            if ("ALL".equalsIgnoreCase(this.currentStatusFilter)) {
+                matchesStatus = true;
+            } else if ("SUBMITTED".equalsIgnoreCase(this.currentStatusFilter) || "COMPLETED".equalsIgnoreCase(this.currentStatusFilter)) {
+                matchesStatus = "SUBMITTED".equalsIgnoreCase(attStatus) || "COMPLETED".equalsIgnoreCase(attStatus);
+            } else {
+                matchesStatus = attStatus.equalsIgnoreCase(this.currentStatusFilter);
+            }
+
+            String fullName = a.getFullName() != null ? a.getFullName().toLowerCase(Locale.getDefault()) : "";
+            String email = a.getEmail() != null ? a.getEmail().toLowerCase(Locale.getDefault()) : "";
+            String className = a.getClassName() != null ? a.getClassName().toLowerCase(Locale.getDefault()) : "";
+            boolean matchesQuery = this.currentSearchQuery.isEmpty()
+                    || fullName.contains(this.currentSearchQuery)
+                    || email.contains(this.currentSearchQuery)
+                    || className.contains(this.currentSearchQuery);
+
             if (matchesStatus && matchesQuery) {
                 this.filteredList.add(a);
             }

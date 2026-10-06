@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin Broadcast Notification & Announcements API
- * GET  /api/admin/notifications/broadcast.php -> List sent announcement history
+ * GET  /api/admin/notifications/broadcast.php -> List sent announcement history OR get details with ?id=
  * POST /api/admin/notifications/broadcast.php -> Broadcast announcement to students/classes
  */
 
@@ -15,45 +15,152 @@ require_once __DIR__ . '/../../../helpers/activity_logger.php';
 $admin = RoleMiddleware::requireAdmin();
 $pdo = Database::getConnection();
 
-// --- GET: List sent announcements history ---
+// --- GET: List sent announcements history OR single announcement detail with recipient list ---
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $stmt = $pdo->prepare("
-        SELECT n.id, n.title, n.message, n.category, n.target_role, n.created_at,
-               COUNT(un.id) as recipients_count,
-               SUM(CASE WHEN un.is_read = 1 THEN 1 ELSE 0 END) as read_count
-        FROM notifications n
-        LEFT JOIN user_notifications un ON un.notification_id = n.id
-        WHERE n.created_by_admin_id = :admin_id 
-           OR n.category = 'ANNOUNCEMENT' 
-           OR n.target_role IN ('STUDENT', 'ALL')
-        GROUP BY n.id, n.title, n.message, n.category, n.target_role, n.created_at
-        ORDER BY n.created_at DESC
-        LIMIT 100
-    ");
-    $stmt->execute([':admin_id' => $admin['id']]);
-    $list = $stmt->fetchAll();
+    $announcementId = isset($_GET['id']) ? (int)$_GET['id'] : (isset($_GET['notification_id']) ? (int)$_GET['notification_id'] : 0);
 
-    $announcements = array_map(function($row) {
-        return [
-            'id'               => (int)$row['id'],
-            'title'            => $row['title'],
-            'message'          => $row['message'],
-            'content'          => $row['message'],
-            'category'         => $row['category'],
-            'target_role'      => $row['target_role'],
-            'recipients_count' => (int)$row['recipients_count'],
-            'read_count'       => (int)($row['read_count'] ?? 0),
-            'created_at'       => $row['created_at']
-        ];
-    }, $list ?: []);
+    // Detail view with actual recipients and read status
+    if ($announcementId > 0) {
+        try {
+            $notifStmt = $pdo->prepare("
+                SELECT id, title, message, category, target_role, created_at
+                FROM notifications
+                WHERE id = :id
+                LIMIT 1
+            ");
+            $notifStmt->execute([':id' => $announcementId]);
+            $notif = $notifStmt->fetch();
 
-    Response::success("Announcement history retrieved", [
-        'announcements' => $announcements,
-        'notifications' => $announcements
-    ]);
+            if (!$notif) {
+                Response::error("Announcement not found.", "NOT_FOUND", 404);
+            }
+
+            // Query verified recipients and actual read status from user_notifications
+            $recipientsStmt = $pdo->prepare("
+                SELECT un.id as recipient_entry_id, un.user_id, un.is_read, un.read_at, un.created_at as delivered_at,
+                       u.first_name, u.middle_name, u.last_name, u.email, u.status as student_status,
+                       c.class_name, c.academic_year
+                FROM user_notifications un
+                JOIN users u ON u.id = un.user_id
+                LEFT JOIN classes c ON c.id = u.class_id
+                WHERE un.notification_id = :id
+                ORDER BY un.is_read DESC, u.first_name ASC, u.last_name ASC
+            ");
+            $recipientsStmt->execute([':id' => $announcementId]);
+            $rawRecipients = $recipientsStmt->fetchAll();
+
+            $recipientsList = [];
+            $readCount = 0;
+            foreach ($rawRecipients as $r) {
+                $isRead = (int)$r['is_read'] === 1;
+                if ($isRead) {
+                    $readCount++;
+                }
+
+                $fullName = trim($r['first_name'] . ' ' . ($r['middle_name'] ? $r['middle_name'] . ' ' : '') . $r['last_name']);
+                $recipientsList[] = [
+                    'student_id'      => (int)$r['user_id'],
+                    'student_name'    => $fullName,
+                    'email'           => $r['email'],
+                    'class_name'      => $r['class_name'] ?? 'Not Assigned',
+                    'academic_year'   => $r['academic_year'] ?? 'N/A',
+                    'status'          => $isRead ? 'Seen' : 'Delivered',
+                    'is_read'         => $isRead,
+                    'read_at'         => $r['read_at'],
+                    'delivered_at'    => $r['delivered_at']
+                ];
+            }
+
+            Response::success("Announcement details retrieved", [
+                'announcement' => [
+                    'id'               => (int)$notif['id'],
+                    'title'            => $notif['title'],
+                    'message'          => $notif['message'],
+                    'category'         => $notif['category'],
+                    'target_role'      => $notif['target_role'],
+                    'recipients_count' => count($recipientsList),
+                    'read_count'       => $readCount,
+                    'created_at'       => $notif['created_at'],
+                    'recipients'       => $recipientsList
+                ]
+            ]);
+        } catch (Throwable $e) {
+            error_log("Announcement detail query error: " . $e->getMessage());
+            Response::error("Failed to load announcement details.", "ANNOUNCEMENT_DETAIL_FAILED", 500);
+        }
+    }
+
+    // List view: safe against ONLY_FULL_GROUP_BY and missing columns
+    try {
+        $stmt = $pdo->prepare("
+            SELECT n.id, n.title, n.message, n.category, n.target_role, n.created_at,
+                   (SELECT COUNT(un.id) FROM user_notifications un WHERE un.notification_id = n.id) as recipients_count,
+                   (SELECT COUNT(un.id) FROM user_notifications un WHERE un.notification_id = n.id AND un.is_read = 1) as read_count
+            FROM notifications n
+            WHERE n.category = 'ANNOUNCEMENT' 
+               OR n.target_role IN ('STUDENT', 'ALL')
+            ORDER BY n.id DESC
+            LIMIT 100
+        ");
+        $stmt->execute();
+        $list = $stmt->fetchAll();
+
+        $announcements = array_map(function($row) {
+            return [
+                'id'               => (int)$row['id'],
+                'title'            => $row['title'],
+                'message'          => $row['message'],
+                'content'          => $row['message'],
+                'category'         => $row['category'],
+                'target_role'      => $row['target_role'],
+                'recipients_count' => (int)($row['recipients_count'] ?? 0),
+                'read_count'       => (int)($row['read_count'] ?? 0),
+                'created_at'       => $row['created_at']
+            ];
+        }, $list ?: []);
+
+        Response::success("Announcement history retrieved", [
+            'announcements' => $announcements,
+            'notifications' => $announcements
+        ]);
+    } catch (Throwable $e) {
+        error_log("Announcement history query error: " . $e->getMessage());
+        // Fallback to simple notifications fetch if user_notifications table has issues
+        try {
+            $fallback = $pdo->query("
+                SELECT id, title, message, category, target_role, created_at
+                FROM notifications
+                WHERE category = 'ANNOUNCEMENT' OR target_role IN ('STUDENT', 'ALL')
+                ORDER BY id DESC
+                LIMIT 100
+            ");
+            $fallbackList = $fallback ? $fallback->fetchAll() : [];
+            $announcements = array_map(function($row) {
+                return [
+                    'id'               => (int)$row['id'],
+                    'title'            => $row['title'],
+                    'message'          => $row['message'],
+                    'content'          => $row['message'],
+                    'category'         => $row['category'],
+                    'target_role'      => $row['target_role'],
+                    'recipients_count' => 0,
+                    'read_count'       => 0,
+                    'created_at'       => $row['created_at']
+                ];
+            }, $fallbackList);
+
+            Response::success("Announcement history retrieved", [
+                'announcements' => $announcements,
+                'notifications' => $announcements
+            ]);
+        } catch (Throwable $e2) {
+            error_log("Announcement fallback failed: " . $e2->getMessage());
+            Response::error("Failed to load announcement history.", "ANNOUNCEMENTS_FETCH_FAILED", 500);
+        }
+    }
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $_SERVER['REQUEST_METHOD'] !== 'GET') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use GET or POST.", "METHOD_NOT_ALLOWED", 405);
 }
 
@@ -123,25 +230,52 @@ if ($classId > 0) {
     }
 }
 
+// Check if notifications table has created_by_admin_id column
+static $hasAdminCol = null;
+if ($hasAdminCol === null) {
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM notifications LIKE 'created_by_admin_id'");
+        $hasAdminCol = ($colCheck && $colCheck->rowCount() > 0);
+    } catch (Throwable $e) {
+        $hasAdminCol = false;
+    }
+}
+
 $pdo->beginTransaction();
 
 try {
-    $notifInsert = $pdo->prepare("
-        INSERT INTO notifications (title, message, category, target_role, created_by_admin_id)
-        VALUES (:title, :message, :category, :target_role, :admin_id)
-    ");
-    $notifInsert->execute([
-        ':title'       => $title,
-        ':message'     => $message,
-        ':category'    => $category,
-        ':target_role' => (!empty($studentIds) || $groupId > 0 || $classId > 0) ? 'STUDENT' : $targetRole,
-        ':admin_id'    => $admin['id']
-    ]);
+    $targetRoleFinal = (!empty($studentIds) || $groupId > 0 || $classId > 0) ? 'STUDENT' : $targetRole;
+
+    if ($hasAdminCol) {
+        $notifInsert = $pdo->prepare("
+            INSERT INTO notifications (title, message, category, target_role, created_by_admin_id)
+            VALUES (:title, :message, :category, :target_role, :admin_id)
+        ");
+        $notifInsert->execute([
+            ':title'       => $title,
+            ':message'     => $message,
+            ':category'    => $category,
+            ':target_role' => $targetRoleFinal,
+            ':admin_id'    => $admin['id']
+        ]);
+    } else {
+        $notifInsert = $pdo->prepare("
+            INSERT INTO notifications (title, message, category, target_role)
+            VALUES (:title, :message, :category, :target_role)
+        ");
+        $notifInsert->execute([
+            ':title'       => $title,
+            ':message'     => $message,
+            ':category'    => $category,
+            ':target_role' => $targetRoleFinal
+        ]);
+    }
     $notifId = (int)$pdo->lastInsertId();
 
     $recipientsCount = 0;
 
-        // Direct targeted delivery to active students only
+    if (!empty($studentIds)) {
+        // Direct targeted delivery to active students only (excludes inactive students)
         $userNotif = $pdo->prepare("
             INSERT IGNORE INTO user_notifications (user_id, notification_id, is_read)
             SELECT id, :nid, 0
@@ -153,7 +287,7 @@ try {
             $recipientsCount += $userNotif->rowCount();
         }
     } elseif ($classId > 0) {
-        // Targeted delivery to students of specified class
+        // Targeted delivery to students of specified class (excludes inactive students)
         $classNotif = $pdo->prepare("
             INSERT IGNORE INTO user_notifications (user_id, notification_id, is_read)
             SELECT u.id, :nid, 0
@@ -163,7 +297,7 @@ try {
         $classNotif->execute([':nid' => $notifId, ':cid' => $classId]);
         $recipientsCount = $classNotif->rowCount();
     } elseif ($groupId > 0) {
-        // Targeted delivery to members of selected student group
+        // Targeted delivery to members of selected student group (excludes inactive students)
         $groupNotif = $pdo->prepare("
             INSERT IGNORE INTO user_notifications (user_id, notification_id, is_read)
             SELECT sgm.student_id, :nid, 0
@@ -174,7 +308,7 @@ try {
         $groupNotif->execute([':nid' => $notifId, ':gid' => $groupId]);
         $recipientsCount = $groupNotif->rowCount();
     } else {
-        // Broadcast to all active users with target role
+        // Broadcast to all active users with target role (excludes inactive students)
         $roleFilter = ($targetRole === 'ALL') ? "role IN ('STUDENT', 'ADMIN')" : "role = :role";
         $broadcast = $pdo->prepare("
             INSERT IGNORE INTO user_notifications (user_id, notification_id, is_read)

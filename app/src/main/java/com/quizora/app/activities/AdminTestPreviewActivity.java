@@ -388,37 +388,43 @@ public class AdminTestPreviewActivity extends AppCompatActivity {
                 return;
             }
         }
-        new AlertDialog.Builder(this).setTitle("Confirm Publish").setMessage("Are you sure you want to publish this assessment? Once published, schedule and assignments are locked and students will receive access.").setPositiveButton("Publish Now", new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.AdminTestPreviewActivity$$ExternalSyntheticLambda0
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                AdminTestPreviewActivity.this.m7369xb4eab4e3(dialogInterface, i);
-            }
-        }).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).show();
+        new AlertDialog.Builder(this)
+                .setTitle("Confirm Publish")
+                .setMessage("Are you sure you want to publish this assessment? Once published, schedule and assignments are locked and students will receive access. This requires your 4-digit Security PIN.")
+                .setPositiveButton("Proceed with PIN", (dialogInterface, i) -> {
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            AdminTestPreviewActivity.this,
+                            "Publish Assessment",
+                            "Test ID: #" + testId,
+                            pin -> executePublishWithPin(pin)
+                    );
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7369xb4eab4e3(DialogInterface dialog, int which) {
+    private void executePublishWithPin(String pin) {
         this.binding.btnPublishFromPreview.setEnabled(false);
         this.binding.btnPublishFromPreview.setText("Publishing...");
-        this.adminRepository.publishTest(this.testId, new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.AdminTestPreviewActivity.3
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+        this.adminRepository.publishTest(this.testId, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 if (AdminTestPreviewActivity.this.isFinishing()) {
                     return;
                 }
-                Toast.makeText(AdminTestPreviewActivity.this, "Assessment published successfully!", 0).show();
+                Toast.makeText(AdminTestPreviewActivity.this, "Assessment published successfully!", Toast.LENGTH_SHORT).show();
                 AdminTestPreviewActivity.this.setResult(-1);
                 AdminTestPreviewActivity.this.finish();
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
                 if (AdminTestPreviewActivity.this.isFinishing()) {
                     return;
                 }
                 AdminTestPreviewActivity.this.binding.btnPublishFromPreview.setEnabled(true);
                 AdminTestPreviewActivity.this.binding.btnPublishFromPreview.setText("Publish Assessment Now");
-                Toast.makeText(AdminTestPreviewActivity.this, "Publish failed: " + message, 1).show();
+                Toast.makeText(AdminTestPreviewActivity.this, "Publish failed: " + message, Toast.LENGTH_LONG).show();
             }
         });
     }

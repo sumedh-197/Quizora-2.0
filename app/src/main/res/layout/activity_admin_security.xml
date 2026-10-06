@@ -68,16 +68,6 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_size_caption" />
 
-                    <TextView
-                        android:id="@+id/tvAdminRoleBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="ROLE: INSTITUTIONAL ADMINISTRATOR"
-                        android:textColor="@color/brand_primary"
-                        android:textSize="@dimen/text_size_caption"
-                        android:textStyle="bold" />
-
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
@@ -109,7 +99,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Current Session &amp; Device"
+                            android:text="Current Session"
                             android:textColor="@color/text_primary"
                             android:textSize="@dimen/text_size_body"
                             android:textStyle="bold" />
@@ -133,7 +123,26 @@
                         android:layout_marginTop="8dp"
                         android:text="Device: Loading..."
                         android:textColor="@color/text_primary"
-                        android:textSize="@dimen/text_size_body_small" />
+                        android:textSize="@dimen/text_size_body_small"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCurrentOs"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Operating System: Loading..."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_caption" />
+
+                    <TextView
+                        android:id="@+id/tvCurrentLoginTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Session Started: Loading..."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_caption" />
 
                     <TextView
                         android:id="@+id/tvCurrentIp"
@@ -145,44 +154,23 @@
                         android:textSize="@dimen/text_size_caption" />
 
                     <TextView
-                        android:id="@+id/tvCurrentLoginTime"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Login Time: Loading..."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_caption" />
-
-                    <TextView
                         android:id="@+id/tvCurrentLocation"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Location: Loading..."
+                        android:text="Location: Location unavailable"
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_size_caption" />
-
-                    <TextView
-                        android:id="@+id/tvLastLoginTimestamp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Last Login: Loading..."
-                        android:textColor="@color/brand_primary"
-                        android:textSize="@dimen/text_size_caption"
-                        android:textStyle="bold" />
 
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
 
-
-
-            <!-- Authentication Controls -->
+            <!-- Last Login Details Card (Exactly ONE previous-login entry) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_m"
+                android:layout_marginBottom="@dimen/spacing_l"
                 app:cardCornerRadius="@dimen/radius_medium"
                 app:cardElevation="1dp"
                 app:cardBackgroundColor="@color/bg_card"
@@ -198,110 +186,80 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Credential &amp; PIN Controls"
+                        android:text="Last Login Details"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_size_body"
                         android:textStyle="bold" />
 
+                    <LinearLayout
+                        android:id="@+id/layoutLastLoginInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="8dp">
+
+                        <TextView
+                            android:id="@+id/tvLastLoginDevice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Previous Device: -"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/text_size_body_small" />
+
+                        <TextView
+                            android:id="@+id/tvLastLoginTimestamp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Previous Login: -"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/text_size_caption" />
+
+                        <TextView
+                            android:id="@+id/tvLastLoginIp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Previous IP: -"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/text_size_caption" />
+
+                        <TextView
+                            android:id="@+id/tvLastLoginStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Session Status: -"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/text_size_caption" />
+
+                    </LinearLayout>
+
                     <TextView
+                        android:id="@+id/tvNoPreviousLogin"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Configure your 4-digit quick PIN or update administrative access."
+                        android:layout_marginTop="8dp"
+                        android:text="No previous login recorded"
                         android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_body_small" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAdminManagePin"
-                        style="@style/Widget.Quizora.Button.Outlined"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/button_height"
-                        android:layout_marginTop="@dimen/spacing_m"
-                        android:text="Set / Change 4-Digit Security PIN" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAdminChangePassword"
-                        style="@style/Widget.Quizora.Button.Outlined"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/button_height"
-                        android:layout_marginTop="@dimen/spacing_s"
-                        android:text="Reset Account Password" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAdminLogoutSession"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/button_height"
-                        android:layout_marginTop="@dimen/spacing_s"
-                        android:text="Sign Out of This Device"
-                        android:textColor="@color/status_danger"
-                        app:icon="@drawable/ic_logout"
-                        app:iconTint="@color/status_danger"
-                        app:strokeColor="@color/status_danger" />
+                        android:textSize="@dimen/text_size_body_small"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Security Enforcement Status -->
-            <com.google.android.material.card.MaterialCardView
+            <!-- Sign Out of This Device Action Only -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAdminLogoutSession"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardCornerRadius="@dimen/radius_medium"
-                app:cardElevation="1dp"
-                app:cardBackgroundColor="@color/bg_card"
-                app:strokeColor="@color/border_light"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_l">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="System Enforcement Status"
-                        android:textColor="@color/text_primary"
-                        android:textSize="@dimen/text_size_body"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_s"
-                        android:text="✔ Android Keystore Local Secure Session Storage: ACTIVE"
-                        android:textColor="@color/status_success"
-                        android:textSize="@dimen/text_size_caption" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="✔ Zero-Credential Logging Policy: STRICTLY ENFORCED"
-                        android:textColor="@color/status_success"
-                        android:textSize="@dimen/text_size_caption" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="✔ Rate Limiting &amp; Failed Attempt Lockout: ENABLED"
-                        android:textColor="@color/status_success"
-                        android:textSize="@dimen/text_size_caption" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="✔ Single-Device Active Session Policy: STRICTLY ENFORCED"
-                        android:textColor="@color/status_success"
-                        android:textSize="@dimen/text_size_caption" />
-
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
+                android:layout_height="@dimen/button_height"
+                android:text="Sign Out of This Device"
+                android:textColor="@color/status_danger"
+                app:icon="@drawable/ic_logout"
+                app:iconTint="@color/status_danger"
+                app:strokeColor="@color/status_danger" />
 
         </LinearLayout>
 

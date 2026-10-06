@@ -16,6 +16,7 @@ require_once __DIR__ . '/../../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../../helpers/pin_verifier.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
@@ -28,6 +29,9 @@ Validator::requireFields($input, ['test_id']);
 $testId = (int)$input['test_id'];
 
 $pdo = Database::getConnection();
+
+// Compulsory PIN verification to publish assessment
+PinVerifier::verifyAdminPin($pdo, (int)$admin['id'], $input['pin'] ?? null, 'PUBLISH_TEST');
 
 $testStmt = $pdo->prepare("SELECT * FROM tests WHERE id = :id");
 $testStmt->execute([':id' => $testId]);

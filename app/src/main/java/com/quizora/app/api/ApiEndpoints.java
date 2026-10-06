@@ -46,6 +46,9 @@ public interface ApiEndpoints {
     @GET("api/admin/notifications/broadcast.php")
     Call<ApiResponse<Map<String, Object>>> getBroadcastHistory();
 
+    @GET("api/admin/notifications/broadcast.php")
+    Call<ApiResponse<Map<String, Object>>> getAnnouncementDetails(@retrofit2.http.Query("id") int announcementId);
+
     @GET("api/admin/notifications.php")
     Call<ApiResponse<Map<String, Object>>> getAdminNotifications();
 
@@ -63,6 +66,9 @@ public interface ApiEndpoints {
 
     @POST("api/admin/classes.php")
     Call<ApiResponse<Map<String, Object>>> createClass(@Body Map<String, Object> request);
+
+    @POST("api/admin/classes/delete.php")
+    Call<ApiResponse<Map<String, Object>>> deleteClass(@Body Map<String, Object> request);
 
     @POST("api/admin/tests/create.php")
     Call<ApiResponse<Map<String, Object>>> createTest(@Body Map<String, Object> request);

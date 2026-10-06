@@ -507,45 +507,32 @@ public class TestDetailsActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle("Publish Assessment")
-                .setMessage("Are you sure you want to publish \"" + this.currentTest.getTitle() + "\"?\n\nStudents will be able to view and attempt the assessment according to the schedule.")
-                .setPositiveButton("Publish", (dialogInterface, i) -> {
-                    adminRepository.publishTest(testId, new AdminRepository.ApiCallback<Map<String, Object>>() {
-                        @Override
-                        public void onSuccess(Map<String, Object> data, String message) {
-                            if (isFinishing()) return;
-                            Toast.makeText(TestDetailsActivity.this, "Assessment published successfully!", Toast.LENGTH_SHORT).show();
-                            loadTestInfo();
-                        }
-
-                        @Override
-                        public void onError(String errorCode, String message) {
-                            if (isFinishing()) return;
-                            Toast.makeText(TestDetailsActivity.this, "Failed to publish: " + message, Toast.LENGTH_LONG).show();
-                        }
-                    });
+                .setMessage("Are you sure you want to publish \"" + this.currentTest.getTitle() + "\"?\n\nStudents will be able to view and attempt the assessment according to the schedule. This requires your 4-digit Security PIN.")
+                .setPositiveButton("Proceed with PIN", (dialogInterface, i) -> {
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            TestDetailsActivity.this,
+                            "Publish Assessment",
+                            "Test: " + (currentTest != null ? currentTest.getTitle() : "ID #" + testId),
+                            pin -> executePublishTest(pin)
+                    );
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7463x1fbabbcb(DialogInterface dialog, int which) {
-        this.adminRepository.publishTest(this.testId, new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.TestDetailsActivity.2
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+    private void executePublishTest(String pin) {
+        this.adminRepository.publishTest(this.testId, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
-                if (TestDetailsActivity.this.isFinishing()) {
-                    return;
-                }
-                Toast.makeText(TestDetailsActivity.this, message != null ? message : "Test published!", 0).show();
-                TestDetailsActivity.this.loadTestInfo();
+                if (isFinishing()) return;
+                Toast.makeText(TestDetailsActivity.this, "Assessment published successfully!", Toast.LENGTH_SHORT).show();
+                loadTestInfo();
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
-                if (TestDetailsActivity.this.isFinishing()) {
-                    return;
-                }
-                Toast.makeText(TestDetailsActivity.this, "Publish failed: " + message, 1).show();
+                if (isFinishing()) return;
+                Toast.makeText(TestDetailsActivity.this, "Failed to publish: " + message, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -553,25 +540,27 @@ public class TestDetailsActivity extends AppCompatActivity {
     private void confirmUnpublishResults() {
         new AlertDialog.Builder(this)
                 .setTitle("Unpublish Results")
-                .setMessage("Unpublish results for this test?\n\nStudent score reviews and answers will be hidden until re-published.")
-                .setPositiveButton("Unpublish", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        TestDetailsActivity.this.performUnpublishResults();
-                    }
+                .setMessage("Unpublish results for this test?\n\nStudent score reviews and answers will be hidden until re-published. This requires your 4-digit Security PIN.")
+                .setPositiveButton("Proceed with PIN", (dialogInterface, i) -> {
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            TestDetailsActivity.this,
+                            "Unpublish Results",
+                            "Test: " + (currentTest != null ? currentTest.getTitle() : "ID #" + testId),
+                            pin -> performUnpublishResults(pin)
+                    );
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void performUnpublishResults() {
+    private void performUnpublishResults(String pin) {
         if (this.pbSubmissionsPublish != null) {
             this.pbSubmissionsPublish.setVisibility(View.VISIBLE);
         }
         if (this.btnSubmissionsTogglePublish != null) {
             this.btnSubmissionsTogglePublish.setEnabled(false);
         }
-        this.adminRepository.publishResults(this.testId, false, new AdminRepository.ApiCallback<Map<String, Object>>() {
+        this.adminRepository.publishResults(this.testId, false, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 if (TestDetailsActivity.this.isFinishing()) {
@@ -640,25 +629,27 @@ public class TestDetailsActivity extends AppCompatActivity {
     private void confirmPublishResults() {
         new AlertDialog.Builder(this)
                 .setTitle("Publish Results")
-                .setMessage("Publish results for this completed test?\n\nOnce published, student result visibility will be enabled.")
-                .setPositiveButton("Publish", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialogInterface, int i) {
-                        TestDetailsActivity.this.performPublishResults();
-                    }
+                .setMessage("Publish results for this completed test?\n\nOnce published, student result visibility will be enabled. This requires your 4-digit Security PIN.")
+                .setPositiveButton("Proceed with PIN", (dialogInterface, i) -> {
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            TestDetailsActivity.this,
+                            "Publish Assessment Results",
+                            "Test: " + (currentTest != null ? currentTest.getTitle() : "ID #" + testId),
+                            pin -> performPublishResults(pin)
+                    );
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void performPublishResults() {
+    private void performPublishResults(String pin) {
         if (this.pbSubmissionsPublish != null) {
-            this.pbSubmissionsPublish.setVisibility(0);
+            this.pbSubmissionsPublish.setVisibility(View.VISIBLE);
         }
         if (this.btnSubmissionsTogglePublish != null) {
             this.btnSubmissionsTogglePublish.setEnabled(false);
         }
-        this.adminRepository.publishResults(this.testId, true, new AdminRepository.ApiCallback<Map<String, Object>>() {
+        this.adminRepository.publishResults(this.testId, true, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 if (TestDetailsActivity.this.isFinishing()) {
@@ -1572,6 +1563,8 @@ public class TestDetailsActivity extends AppCompatActivity {
     public /* synthetic */ void m7476xc4c7c10b(ChipGroup group, int checkedId) {
         if (checkedId == R.id.chipFilterSubmitted) {
             this.selectedStatusFilter = "SUBMITTED";
+        } else if (checkedId == R.id.chipFilterNotAttempted) {
+            this.selectedStatusFilter = "NOT_ATTEMPTED";
         } else if (checkedId == R.id.chipFilterInProgress) {
             this.selectedStatusFilter = "IN_PROGRESS";
         } else if (checkedId == R.id.chipFilterTimedOut) {

@@ -37,13 +37,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $currentSession['is_active'] = (bool)$currentSession['is_active'];
     }
 
-    $userLocation = (!empty($user['location']) && trim((string)$user['location']) !== '' && strtolower(trim((string)$user['location'])) !== 'null') 
+    $rawLoc = (!empty($user['location']) && trim((string)$user['location']) !== '' && strtolower(trim((string)$user['location'])) !== 'null') 
         ? trim((string)$user['location']) 
         : null;
+    // Discard untrusted/hardcoded labels like "HQ Operations"
+    $userLocation = ($rawLoc !== null && strcasecmp($rawLoc, 'HQ Operations') !== 0) ? $rawLoc : null;
 
     // 2. Fetch last login session (most recent session before current one)
     $lastLoginStmt = $pdo->prepare("
-        SELECT created_at, device_info, ip_address
+        SELECT id, created_at, device_info, ip_address, is_active, revoked_at
         FROM user_sessions
         WHERE user_id = :uid AND id != :cur_sid
         ORDER BY id DESC
@@ -51,9 +53,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     ");
     $lastLoginStmt->execute([':uid' => $userId, ':cur_sid' => $currentSessionId]);
     $prevSession = $lastLoginStmt->fetch();
+
     $lastLoginAt = $prevSession ? $prevSession['created_at'] : null;
     $lastLoginDevice = $prevSession ? ($prevSession['device_info'] ?: 'Recorded Device') : null;
     $lastLoginIp = $prevSession ? ($prevSession['ip_address'] ?: null) : null;
+    $lastLoginStatus = null;
+    if ($prevSession) {
+        $lastLoginStatus = !empty($prevSession['revoked_at']) ? 'Logged Out' : ((bool)$prevSession['is_active'] ? 'Active' : 'Session Expired');
+    }
 
     // 3. Fetch login history (up to 15 most recent sessions)
     $historyStmt = $pdo->prepare("
@@ -95,6 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'last_login_at'     => $lastLoginAt,
         'last_login_device' => $lastLoginDevice,
         'last_login_ip'     => $lastLoginIp,
+        'last_login_status' => $lastLoginStatus,
         'location'          => $userLocation,
         'history'           => $history
     ]);

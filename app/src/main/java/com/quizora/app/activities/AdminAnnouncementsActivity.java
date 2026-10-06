@@ -334,19 +334,14 @@ public class AdminAnnouncementsActivity extends AppCompatActivity {
             final String finalMessage = message;
             final String finalDate = date;
 
-            holder.itemView.setOnClickListener(v -> {
-                String readPercentStr = finalRecipients > 0 ? String.format(Locale.getDefault(), " (%.0f%%)", ((double) finalRead / finalRecipients) * 100.0) : "";
-                String details = "Audience: " + finalAudience + "\n"
-                        + "Sent At: " + finalDate + "\n"
-                        + "Delivery: Delivered to " + finalRecipients + " student account(s)\n"
-                        + "Read Status: " + finalRead + " of " + finalRecipients + " confirmed read" + readPercentStr + "\n\n"
-                        + "Announcement Message:\n" + finalMessage;
+            int announcementId = 0;
+            if (item.get("id") instanceof Number) {
+                announcementId = ((Number) item.get("id")).intValue();
+            }
+            final int finalId = announcementId;
 
-                new MaterialAlertDialogBuilder(AdminAnnouncementsActivity.this)
-                        .setTitle(finalTitle)
-                        .setMessage(details)
-                        .setPositiveButton("Close", null)
-                        .show();
+            holder.itemView.setOnClickListener(v -> {
+                showAnnouncementDetailDialog(finalId, finalTitle, finalMessage, finalDate, finalAudience, finalRecipients, finalRead);
             });
         }
 
@@ -363,5 +358,105 @@ public class AdminAnnouncementsActivity extends AppCompatActivity {
                 this.binding = binding;
             }
         }
+    }
+
+    private void showAnnouncementDetailDialog(int announcementId, String title, String message, String date, String audience, int recipientsCount, int readCount) {
+        if (announcementId <= 0) {
+            String readPercentStr = recipientsCount > 0 ? String.format(Locale.getDefault(), " (%.0f%%)", ((double) readCount / recipientsCount) * 100.0) : "";
+            String details = "Audience: " + audience + "\n"
+                    + "Sent At: " + date + "\n"
+                    + "Delivery: Delivered to " + recipientsCount + " student account(s)\n"
+                    + "Read Status: " + readCount + " of " + recipientsCount + " confirmed read" + readPercentStr + "\n\n"
+                    + "Announcement Message:\n" + message;
+
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(title)
+                    .setMessage(details)
+                    .setPositiveButton("Close", null)
+                    .show();
+            return;
+        }
+
+        androidx.appcompat.app.AlertDialog progressDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Loading Details...")
+                .setMessage("Retrieving recipient delivery and seen records...")
+                .setCancelable(true)
+                .show();
+
+        adminRepository.getAnnouncementDetails(announcementId, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String msg) {
+                if (isFinishing()) return;
+                progressDialog.dismiss();
+
+                StringBuilder sb = new StringBuilder();
+                sb.append("Title: ").append(title).append("\n");
+                sb.append("Sent: ").append(date).append("\n");
+                sb.append("Audience: ").append(audience).append("\n");
+                sb.append("Recorded Recipients: ").append(recipientsCount).append("\n");
+                String readPercent = recipientsCount > 0 ? String.format(Locale.getDefault(), " (%.0f%%)", ((double) readCount / recipientsCount) * 100.0) : "";
+                sb.append("Confirmed Seen: ").append(readCount).append(" of ").append(recipientsCount).append(readPercent).append("\n\n");
+                sb.append("Announcement Message:\n").append(message).append("\n\n");
+                sb.append("--- Student Recipient Records ---\n");
+
+                boolean hasRecipients = false;
+                if (data != null && data.get("announcement") instanceof Map) {
+                    Map<?, ?> ann = (Map<?, ?>) data.get("announcement");
+                    Object recList = ann.get("recipients");
+                    if (recList instanceof List) {
+                        List<?> list = (List<?>) recList;
+                        if (!list.isEmpty()) {
+                            hasRecipients = true;
+                            for (Object item : list) {
+                                if (item instanceof Map) {
+                                    Map<?, ?> r = (Map<?, ?>) item;
+                                    String sName = String.valueOf(r.get("student_name"));
+                                    String sEmail = String.valueOf(r.get("email"));
+                                    String sClass = r.get("class_name") != null ? String.valueOf(r.get("class_name")) : "N/A";
+                                    boolean isRead = Boolean.TRUE.equals(r.get("is_read"));
+                                    String readAt = r.get("read_at") != null ? String.valueOf(r.get("read_at")) : null;
+
+                                    sb.append("• ").append(sName).append(" (").append(sClass).append(")\n");
+                                    sb.append("  ").append(sEmail).append(" — ");
+                                    if (isRead && readAt != null && !readAt.isEmpty() && !"null".equalsIgnoreCase(readAt)) {
+                                        sb.append("Seen on ").append(readAt).append("\n");
+                                    } else {
+                                        sb.append("Delivered\n");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (!hasRecipients) {
+                    sb.append("No individual student delivery records found.\n");
+                }
+
+                new MaterialAlertDialogBuilder(AdminAnnouncementsActivity.this)
+                        .setTitle("Announcement Details")
+                        .setMessage(sb.toString())
+                        .setPositiveButton("Close", null)
+                        .show();
+            }
+
+            @Override
+            public void onError(String errorCode, String errorMsg) {
+                if (isFinishing()) return;
+                progressDialog.dismiss();
+
+                String fallbackDetails = "Audience: " + audience + "\n"
+                        + "Sent At: " + date + "\n"
+                        + "Delivery: Delivered to " + recipientsCount + " student account(s)\n"
+                        + "Read Status: " + readCount + " of " + recipientsCount + " confirmed read\n\n"
+                        + "Announcement Message:\n" + message;
+
+                new MaterialAlertDialogBuilder(AdminAnnouncementsActivity.this)
+                        .setTitle(title)
+                        .setMessage(fallbackDetails)
+                        .setPositiveButton("Close", null)
+                        .show();
+            }
+        });
     }
 }

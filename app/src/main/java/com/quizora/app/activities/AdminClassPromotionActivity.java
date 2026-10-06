@@ -237,21 +237,40 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
                 ? (selectedStudentIds.size() + " selected student(s)")
                 : "all active students";
 
+        String srcYear = source.getAcademicYear() != null ? source.getAcademicYear() : "";
+        String tgtYear = target.getAcademicYear() != null ? target.getAcademicYear() : "";
+        String yearTransition = (!srcYear.isEmpty() && !tgtYear.isEmpty())
+                ? "\nAcademic Year Transition: " + srcYear + " → " + tgtYear
+                : "";
+
+        String summaryMsg = "Source Class: " + source.getName() + (srcYear.isEmpty() ? "" : " (" + srcYear + ")")
+                + "\nDestination Class: " + target.getName() + (tgtYear.isEmpty() ? "" : " (" + tgtYear + ")")
+                + "\nAffected Students: " + targetDescription
+                + yearTransition
+                + "\n\nThis sensitive action requires your 4-digit Security PIN.";
+
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Confirm Class Promotion")
-                .setMessage("Are you sure you want to promote " + targetDescription + " from " + source.getName() + " to " + target.getName() + "?")
-                .setPositiveButton("Confirm Promotion", (dialogInterface, i) -> executePromotion(source, target, note))
+                .setMessage(summaryMsg)
+                .setPositiveButton("Proceed with PIN", (dialogInterface, i) -> {
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            AdminClassPromotionActivity.this,
+                            "Authorize Class Promotion",
+                            "Promoting " + targetDescription + " from " + source.getName() + " to " + target.getName(),
+                            pin -> executePromotion(source, target, note, pin)
+                    );
+                })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void executePromotion(ClassModel source, ClassModel target, String note) {
+    private void executePromotion(ClassModel source, ClassModel target, String note, String pin) {
         // Prevent accidental duplicate submission
         this.binding.pbPromotionLoading.setVisibility(View.VISIBLE);
         this.binding.btnExecutePromotion.setEnabled(false);
         this.binding.btnSelectStudentsForPromotion.setEnabled(false);
 
-        this.adminRepository.promoteStudents(source.getId(), target.getId(), selectedStudentIds, note, new AdminRepository.ApiCallback<Map<String, Object>>() {
+        this.adminRepository.promoteStudents(source.getId(), target.getId(), selectedStudentIds, note, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 if (isFinishing()) return;
@@ -293,6 +312,19 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
             String toClass = item.get("to_class_name") != null ? String.valueOf(item.get("to_class_name"))
                     : (item.get("new_class") != null ? String.valueOf(item.get("new_class")) : "Class");
 
+            String oldYear = item.get("old_academic_year") != null ? String.valueOf(item.get("old_academic_year")) : "";
+            String newYear = item.get("new_academic_year") != null ? String.valueOf(item.get("new_academic_year")) : "";
+
+            String fromDisplay = fromClass;
+            if (!oldYear.isEmpty() && !"null".equalsIgnoreCase(oldYear) && !fromClass.contains(oldYear)) {
+                fromDisplay += " (" + oldYear + ")";
+            }
+
+            String toDisplay = toClass;
+            if (!newYear.isEmpty() && !"null".equalsIgnoreCase(newYear) && !toClass.contains(newYear)) {
+                toDisplay += " (" + newYear + ")";
+            }
+
             int count = 1;
             if (item.get("student_count") instanceof Number) {
                 count = ((Number) item.get("student_count")).intValue();
@@ -303,9 +335,9 @@ public class AdminClassPromotionActivity extends AppCompatActivity {
             String note = item.get("remarks") != null ? String.valueOf(item.get("remarks"))
                     : (item.get("academic_year_note") != null ? String.valueOf(item.get("academic_year_note")) : "");
 
-            holder.tvTransition.setText("Previous Class: " + fromClass + "\nTo: " + toClass);
+            holder.tvTransition.setText("Previous: " + fromDisplay + "\nCurrent: " + toDisplay);
             holder.tvCount.setText(count > 1 ? count + " Students" : (count == 1 ? "1 Student" : "Promoted"));
-            String subtitle = date;
+            String subtitle = "Promotion Date: " + date;
             if (!note.isEmpty() && !"null".equalsIgnoreCase(note)) {
                 subtitle = subtitle + " • " + note;
             }

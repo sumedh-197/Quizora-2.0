@@ -53,7 +53,7 @@ if ($classFilter && $classFilter > 0) {
 }
 
 if ($search !== null && $search !== '') {
-    $query .= " AND (u.first_name LIKE :search OR u.last_name LIKE :search OR u.email LIKE :search OR u.mobile_number LIKE :search OR u.location LIKE :search OR c.class_name LIKE :search)";
+    $query .= " AND CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name, u.email, u.mobile_number, u.location, c.class_name) LIKE :search";
     $params[':search'] = '%' . $search . '%';
 }
 
@@ -64,32 +64,37 @@ $sortMap = [
     'class'      => 'c.class_name ' . $order,
     'created_at' => 'u.created_at ' . $order
 ];
-$query .= " ORDER BY " . ($sortMap[$sortBy] ?? $sortMap['created_at']);
+$query .= " ORDER BY " . ($sortMap[$sortBy] ?? $sortMap['created_at']) . " LIMIT 500";
 
-$stmt = $pdo->prepare($query);
-$stmt->execute($params);
-$students = $stmt->fetchAll();
+try {
+    $stmt = $pdo->prepare($query);
+    $stmt->execute($params);
+    $students = $stmt->fetchAll();
 
-$formattedStudents = array_map(function ($s) {
-    return [
-        'id'                => (int)$s['id'],
-        'first_name'        => $s['first_name'],
-        'middle_name'       => $s['middle_name'],
-        'last_name'         => $s['last_name'],
-        'full_name'         => trim($s['first_name'] . ' ' . ($s['middle_name'] ? $s['middle_name'] . ' ' : '') . $s['last_name']),
-        'email'             => $s['email'],
-        'mobile_number'     => $s['mobile_number'],
-        'location'          => $s['location'],
-        'is_email_verified' => (int)$s['is_email_verified'] === 1,
-        'approval_status'   => $s['approval_status'],
-        'rejection_reason'  => $s['rejection_reason'],
-        'status'            => $s['status'], // ACTIVE or INACTIVE
-        'class_id'          => $s['class_id'] ? (int)$s['class_id'] : null,
-        'class_name'        => $s['class_name'] ?? 'Not Assigned',
-        'academic_year'     => $s['academic_year'] ?? 'N/A',
-        'created_at'        => $s['created_at'],
-        'approved_at'       => $s['approved_at']
-    ];
-}, $students ?: []);
+    $formattedStudents = array_map(function ($s) {
+        return [
+            'id'                => (int)$s['id'],
+            'first_name'        => $s['first_name'],
+            'middle_name'       => $s['middle_name'],
+            'last_name'         => $s['last_name'],
+            'full_name'         => trim($s['first_name'] . ' ' . ($s['middle_name'] ? $s['middle_name'] . ' ' : '') . $s['last_name']),
+            'email'             => $s['email'],
+            'mobile_number'     => $s['mobile_number'],
+            'location'          => $s['location'],
+            'is_email_verified' => (int)$s['is_email_verified'] === 1,
+            'approval_status'   => $s['approval_status'],
+            'rejection_reason'  => $s['rejection_reason'],
+            'status'            => $s['status'], // ACTIVE or INACTIVE
+            'class_id'          => $s['class_id'] ? (int)$s['class_id'] : null,
+            'class_name'        => $s['class_name'] ?? 'Not Assigned',
+            'academic_year'     => $s['academic_year'] ?? 'N/A',
+            'created_at'        => $s['created_at'],
+            'approved_at'       => $s['approved_at']
+        ];
+    }, $students ?: []);
 
-Response::success("Students list retrieved", ['students' => $formattedStudents]);
+    Response::success("Students list retrieved", ['students' => $formattedStudents]);
+} catch (Throwable $e) {
+    error_log("Admin students query failed: " . $e->getMessage());
+    Response::error("Unable to load students at this time. Please retry.", "STUDENTS_FETCH_FAILED", 500);
+}

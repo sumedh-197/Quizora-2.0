@@ -24,6 +24,7 @@ require_once __DIR__ . '/../../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../../helpers/pin_verifier.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
@@ -32,23 +33,96 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $admin = RoleMiddleware::requireAdmin();
 $input = Response::getJsonInput();
 
-Validator::requireFields($input, ['target_class_id']);
-
-$targetClassId = (int)$input['target_class_id'];
 $sourceClassId = isset($input['source_class_id']) ? (int)$input['source_class_id'] : (isset($input['from_class_id']) ? (int)$input['from_class_id'] : 0);
+$targetClassId = isset($input['target_class_id']) ? (int)$input['target_class_id'] : (isset($input['to_class_id']) ? (int)$input['to_class_id'] : 0);
+$targetClassName = isset($input['target_class_name']) ? trim((string)$input['target_class_name']) : (isset($input['destination_class_name']) ? trim((string)$input['destination_class_name']) : '');
 $studentIds = isset($input['student_ids']) && is_array($input['student_ids']) ? $input['student_ids'] : [];
 $remarks = isset($input['remarks']) ? trim((string)$input['remarks']) : (isset($input['academic_year_note']) ? trim((string)$input['academic_year_note']) : (isset($input['note']) ? trim((string)$input['note']) : null));
 
-if ($sourceClassId > 0 && $sourceClassId === $targetClassId) {
-    Response::error("Source and target class cannot be the same.", "IDENTICAL_CLASSES", 422);
-}
-
 $pdo = Database::getConnection();
 
+// Compulsory PIN verification for class promotion
+PinVerifier::verifyAdminPin($pdo, (int)$admin['id'], $input['pin'] ?? null, 'CLASS_PROMOTION');
+
+function advanceAcademicYear(string $year): string {
+    $year = trim($year);
+    // Format YYYY-YY (e.g. 2025-26 -> 2026-27)
+    if (preg_match('/^(\d{4})-(\d{2})$/', $year, $m)) {
+        $start = (int)$m[1] + 1;
+        $end = ((int)$m[2] + 1) % 100;
+        return sprintf("%04d-%02d", $start, $end);
+    }
+    // Format YYYY-YYYY (e.g. 2025-2026 -> 2026-2027)
+    if (preg_match('/^(\d{4})-(\d{4})$/', $year, $m)) {
+        $start = (int)$m[1] + 1;
+        $end = (int)$m[2] + 1;
+        return sprintf("%04d-%04d", $start, $end);
+    }
+    // Format YYYY (e.g. 2025 -> 2026)
+    if (preg_match('/^(\d{4})$/', $year, $m)) {
+        return (string)((int)$m[1] + 1);
+    }
+    $cur = (int)date('Y');
+    return sprintf("%04d-%02d", $cur, ($cur + 1) % 100);
+}
+
+// Fetch source class if specified
+$sourceClass = null;
+if ($sourceClassId > 0) {
+    $srcStmt = $pdo->prepare("SELECT id, class_name, academic_year, department FROM classes WHERE id = :id");
+    $srcStmt->execute([':id' => $sourceClassId]);
+    $sourceClass = $srcStmt->fetch();
+}
+
+// If destination class name is given instead of ID, resolve or auto-create destination class
+if ($targetClassId <= 0 && !empty($targetClassName)) {
+    $computedYear = ($sourceClass && !empty($sourceClass['academic_year']))
+        ? advanceAcademicYear((string)$sourceClass['academic_year'])
+        : advanceAcademicYear(date('Y') . '-' . substr((string)(date('Y') + 1), -2));
+
+    // Check if target class already exists with targetClassName and computedYear
+    $checkTgt = $pdo->prepare("SELECT id, class_name, academic_year, is_active FROM classes WHERE class_name = :cname AND academic_year = :year LIMIT 1");
+    $checkTgt->execute([':cname' => $targetClassName, ':year' => $computedYear]);
+    $existingTgt = $checkTgt->fetch();
+
+    if ($existingTgt) {
+        $targetClassId = (int)$existingTgt['id'];
+        $targetClass = $existingTgt;
+    } else {
+        // Auto-create destination class with advanced academic year
+        $createTgt = $pdo->prepare("
+            INSERT INTO classes (class_name, academic_year, department, is_active)
+            VALUES (:cname, :year, :dept, 1)
+        ");
+        $createTgt->execute([
+            ':cname' => $targetClassName,
+            ':year'  => $computedYear,
+            ':dept'  => $sourceClass['department'] ?? null
+        ]);
+        $targetClassId = (int)$pdo->lastInsertId();
+        $targetClass = [
+            'id'            => $targetClassId,
+            'class_name'    => $targetClassName,
+            'academic_year' => $computedYear,
+            'is_active'     => 1
+        ];
+    }
+}
+
+if ($targetClassId <= 0) {
+    Response::error("Target destination class is required.", "MISSING_TARGET_CLASS", 422);
+}
+
+if ($sourceClassId > 0 && $sourceClassId === $targetClassId) {
+    Response::error("Source and destination class cannot be identical.", "IDENTICAL_CLASSES", 422);
+}
+
 // Validate target class exists and is active
-$classStmt = $pdo->prepare("SELECT id, class_name, academic_year, is_active FROM classes WHERE id = :id");
-$classStmt->execute([':id' => $targetClassId]);
-$targetClass = $classStmt->fetch();
+if (!isset($targetClass) || empty($targetClass)) {
+    $classStmt = $pdo->prepare("SELECT id, class_name, academic_year, is_active FROM classes WHERE id = :id");
+    $classStmt->execute([':id' => $targetClassId]);
+    $targetClass = $classStmt->fetch();
+}
 
 if (!$targetClass) {
     Response::error("Target class not found.", "CLASS_NOT_FOUND", 404);

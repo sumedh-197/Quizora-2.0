@@ -42,8 +42,16 @@ public class AdminClassesFragment extends Fragment {
 
         adminRepository = new AdminRepository(requireContext());
 
-        adapter = new AdminClassAdapter(classModel -> {
-            Toast.makeText(requireContext(), classModel.getClassName() + " (" + classModel.getAcademicYear() + ") - " + classModel.getStudentCount() + " students enrolled", Toast.LENGTH_SHORT).show();
+        adapter = new AdminClassAdapter(new AdminClassAdapter.OnClassClickListener() {
+            @Override
+            public void onClassClick(ClassModel classModel) {
+                Toast.makeText(requireContext(), classModel.getClassName() + " (" + classModel.getAcademicYear() + ") - " + classModel.getStudentCount() + " students enrolled", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onDeleteClick(ClassModel classModel) {
+                confirmDeleteClass(classModel);
+            }
         });
 
         binding.rvClassesList.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -53,6 +61,51 @@ public class AdminClassesFragment extends Fragment {
         binding.btnRetryClasses.setOnClickListener(v -> loadClasses());
 
         loadClasses();
+    }
+
+    private void confirmDeleteClass(ClassModel classModel) {
+        if (classModel == null) return;
+
+        int count = classModel.getStudentCount() != null ? classModel.getStudentCount().intValue() : 0;
+        String warningMsg = "Are you sure you want to delete class \"" + classModel.getClassName() + "\" (" + classModel.getAcademicYear() + ")?";
+        if (count > 0) {
+            warningMsg += "\n\nWarning: This class has " + count + " enrolled student(s). Deleting will only be allowed if there are no student, attempt, or promotion dependencies.";
+        }
+        warningMsg += "\n\nThis action requires your 4-digit Security PIN.";
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Delete Class")
+                .setMessage(warningMsg)
+                .setPositiveButton("Proceed with PIN", (dialog, which) -> {
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            requireContext(),
+                            "Delete Academic Class",
+                            "Class: " + classModel.getClassName() + " (" + classModel.getAcademicYear() + ")",
+                            pin -> executeDeleteClass(classModel.getId(), pin)
+                    );
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void executeDeleteClass(int classId, String pin) {
+        binding.pbClassesLoading.setVisibility(View.VISIBLE);
+        adminRepository.deleteClass(classId, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                if (!isAdded()) return;
+                binding.pbClassesLoading.setVisibility(View.GONE);
+                Toast.makeText(requireContext(), message != null ? message : "Class deleted successfully.", Toast.LENGTH_SHORT).show();
+                loadClasses();
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (!isAdded()) return;
+                binding.pbClassesLoading.setVisibility(View.GONE);
+                Toast.makeText(requireContext(), "Delete failed: " + message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void loadClasses() {
@@ -104,6 +157,7 @@ public class AdminClassesFragment extends Fragment {
                 String className = dialogBinding.etNewClassName.getText().toString().trim();
                 String academicYear = dialogBinding.etNewAcademicYear.getText().toString().trim();
                 String dept = dialogBinding.etNewDepartment.getText().toString().trim();
+                String pin = dialogBinding.etNewClassPin.getText().toString().trim();
 
                 boolean valid = true;
                 if (className.isEmpty()) {
@@ -120,10 +174,17 @@ public class AdminClassesFragment extends Fragment {
                     dialogBinding.tilNewAcademicYear.setError(null);
                 }
 
+                if (pin.length() != 4) {
+                    dialogBinding.tilNewClassPin.setError("4-digit security PIN is required");
+                    valid = false;
+                } else {
+                    dialogBinding.tilNewClassPin.setError(null);
+                }
+
                 if (!valid) return;
 
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-                adminRepository.createClass(className, academicYear, dept, true, new AdminRepository.ApiCallback<Map<String, Object>>() {
+                adminRepository.createClass(className, academicYear, dept, true, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
                     @Override
                     public void onSuccess(Map<String, Object> data, String message) {
                         if (!isAdded()) return;

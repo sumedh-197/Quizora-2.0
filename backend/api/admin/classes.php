@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validator.php';
 require_once __DIR__ . '/../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../helpers/pin_verifier.php';
 
 $admin = RoleMiddleware::requireAdmin();
 $pdo = Database::getConnection();
@@ -51,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         }
 
         if ($search !== null && $search !== '') {
-            $studentSql .= " AND (u.first_name LIKE :search OR u.last_name LIKE :search OR u.email LIKE :search OR u.mobile_number LIKE :search)";
+            $studentSql .= " AND CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name, u.email, u.mobile_number) LIKE :search";
             $params[':search'] = '%' . $search . '%';
         }
 
@@ -118,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 
     if ($search !== null && $search !== '') {
-        $query .= " AND (c.class_name LIKE :search OR c.department LIKE :search)";
+        $query .= " AND CONCAT_WS(' ', c.class_name, c.department, c.academic_year) LIKE :search";
         $params[':search'] = '%' . $search . '%';
     }
 
@@ -208,6 +209,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Response::error("A class with this name and academic year already exists.", "DUPLICATE_CLASS", 409);
     }
 
+    // Compulsory PIN verification for class creation
+    PinVerifier::verifyAdminPin($pdo, (int)$admin['id'], $input['pin'] ?? null, 'CREATE_CLASS');
+
     $insert = $pdo->prepare("
         INSERT INTO classes (class_name, academic_year, department, is_active)
         VALUES (:cname, :year, :dept, :active)
@@ -229,4 +233,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     Response::success("Class created successfully", ['class_id' => $newId], 201);
 }
 
-Response::error("Method not allowed. Use GET or POST.", "METHOD_NOT_ALLOWED", 405);
+if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    require_once __DIR__ . '/classes/delete.php';
+    exit;
+}
+
+Response::error("Method not allowed. Use GET, POST or DELETE.", "METHOD_NOT_ALLOWED", 405);

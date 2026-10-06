@@ -279,49 +279,53 @@ public class StudentDetailsActivity extends AppCompatActivity {
     }
 
     private void showToggleStatusDialog() {
-        String msg;
         if (this.currentStudent == null) {
             return;
         }
         boolean isCurrentlyActive = "ACTIVE".equalsIgnoreCase(this.currentStudent.getStatus());
         final String newStatus = isCurrentlyActive ? "INACTIVE" : "ACTIVE";
-        if (isCurrentlyActive) {
-            msg = "Are you sure you want to deactivate " + this.currentStudent.getFullName() + "? Any active sessions will be terminated immediately and the student cannot sign in.";
-        } else {
-            msg = "Are you sure you want to reactivate " + this.currentStudent.getFullName() + "? They will be allowed to sign in again.";
-        }
-        new MaterialAlertDialogBuilder(this).setTitle((CharSequence) (isCurrentlyActive ? "Deactivate Account" : "Activate Account")).setMessage((CharSequence) msg).setPositiveButton((CharSequence) (isCurrentlyActive ? "Deactivate" : "Activate"), new DialogInterface.OnClickListener() { // from class: com.quizora.app.activities.StudentDetailsActivity$$ExternalSyntheticLambda5
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                StudentDetailsActivity.this.m7411x73ab0b7(newStatus, dialogInterface, i);
-            }
-        }).setNegativeButton((CharSequence) "Cancel", (DialogInterface.OnClickListener) null).show();
+        String msg = isCurrentlyActive
+                ? "Are you sure you want to deactivate " + this.currentStudent.getFullName() + "? Any active sessions will be terminated immediately and the student cannot sign in. This requires your 4-digit Security PIN."
+                : "Are you sure you want to reactivate " + this.currentStudent.getFullName() + "? They will be allowed to sign in again.";
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(isCurrentlyActive ? "Deactivate Account" : "Activate Account")
+                .setMessage(msg)
+                .setPositiveButton(isCurrentlyActive ? "Proceed with PIN" : "Activate", (dialog, which) -> {
+                    if (isCurrentlyActive) {
+                        com.quizora.app.utils.PinAuthDialog.show(
+                                StudentDetailsActivity.this,
+                                "Deactivate Student Account",
+                                "Target: " + currentStudent.getFullName() + " (" + currentStudent.getEmail() + ")",
+                                pin -> executeStatusChange(newStatus, pin)
+                        );
+                    } else {
+                        executeStatusChange(newStatus, null);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7411x73ab0b7(String newStatus, DialogInterface dialog, int which) {
-        executeStatusChange(newStatus);
-    }
-
-    private void executeStatusChange(String newStatus) {
-        this.binding.pbStudentDetailsLoading.setVisibility(0);
-        this.adminRepository.setStudentStatus(this.studentId, newStatus, new AdminRepository.ApiCallback<Map<String, Object>>() { // from class: com.quizora.app.activities.StudentDetailsActivity.4
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+    private void executeStatusChange(String newStatus, String pin) {
+        this.binding.pbStudentDetailsLoading.setVisibility(View.VISIBLE);
+        this.adminRepository.setStudentStatus(this.studentId, newStatus, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 if (StudentDetailsActivity.this.isFinishing()) {
                     return;
                 }
-                Toast.makeText(StudentDetailsActivity.this, message != null ? message : "Status updated.", 0).show();
+                Toast.makeText(StudentDetailsActivity.this, message != null ? message : "Status updated.", Toast.LENGTH_SHORT).show();
                 StudentDetailsActivity.this.loadStudentDetails();
             }
 
-            @Override // com.quizora.app.repository.AdminRepository.ApiCallback
+            @Override
             public void onError(String errorCode, String message) {
                 if (StudentDetailsActivity.this.isFinishing()) {
                     return;
                 }
-                StudentDetailsActivity.this.binding.pbStudentDetailsLoading.setVisibility(8);
-                Toast.makeText(StudentDetailsActivity.this, "Status update failed: " + message, 1).show();
+                StudentDetailsActivity.this.binding.pbStudentDetailsLoading.setVisibility(View.GONE);
+                Toast.makeText(StudentDetailsActivity.this, "Status update failed: " + message, Toast.LENGTH_LONG).show();
             }
         });
     }

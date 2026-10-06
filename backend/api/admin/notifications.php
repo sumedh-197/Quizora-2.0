@@ -31,17 +31,21 @@ $profStmt = $pdo->prepare("SELECT COUNT(id) FROM profile_change_requests WHERE s
 $profStmt->execute();
 $pendingProfileRequests = (int)$profStmt->fetchColumn();
 
-// 3. Administrative notifications and alerts
+// 3. Pending feedback count
+$feedStmt = $pdo->prepare("SELECT COUNT(id) FROM feedbacks WHERE status = 'PENDING'");
+$feedStmt->execute();
+$pendingFeedback = (int)$feedStmt->fetchColumn();
+
+// 4. Administrative operational alerts (strictly separated from student announcements)
 $notifStmt = $pdo->prepare("
     SELECT id, title, message, category, target_role, created_at
     FROM notifications
-    WHERE target_role IN ('ADMIN', 'ALL')
-       OR category IN ('SYSTEM', 'ACCOUNT')
-       OR created_by_admin_id = :admin_id
+    WHERE (target_role = 'ADMIN' OR category IN ('SYSTEM', 'ACCOUNT'))
+      AND category != 'ANNOUNCEMENT'
     ORDER BY id DESC
     LIMIT 50
 ");
-$notifStmt->execute([':admin_id' => $admin['id']]);
+$notifStmt->execute();
 $notifications = $notifStmt->fetchAll();
 
 $formatted = [];
@@ -60,5 +64,6 @@ foreach ($notifications as $n) {
 Response::success("Admin notifications loaded successfully.", [
     'pending_approvals_count'        => $pendingApprovals,
     'pending_profile_requests_count' => $pendingProfileRequests,
+    'pending_feedback_count'         => $pendingFeedback,
     'notifications'                  => $formatted
 ]);

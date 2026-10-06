@@ -89,13 +89,29 @@ public class AdminRepository {
     }
 
     public void createClass(String name, String academicYear, String department, boolean isActive, ApiCallback<Map<String, Object>> callback) {
+        createClass(name, academicYear, department, isActive, null, callback);
+    }
+
+    public void createClass(String name, String academicYear, String department, boolean isActive, String pin, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("class_name", name);
         req.put("name", name);
         req.put("academic_year", academicYear);
         req.put("department", department != null && !department.trim().isEmpty() ? department.trim() : null);
         req.put("is_active", isActive ? 1 : 0);
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
+        }
         mApi.createClass(req).enqueue(new MapCallback(callback));
+    }
+
+    public void deleteClass(int classId, String pin, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("class_id", classId);
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
+        }
+        mApi.deleteClass(req).enqueue(new MapCallback(callback));
     }
 
     // --- Students ---
@@ -137,9 +153,16 @@ public class AdminRepository {
     }
 
     public void setStudentStatus(int studentId, String status, ApiCallback<Map<String, Object>> callback) {
+        setStudentStatus(studentId, status, null, callback);
+    }
+
+    public void setStudentStatus(int studentId, String status, String pin, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("student_id", studentId);
         req.put("status", status);
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
+        }
         mApi.setStudentStatus(req).enqueue(new MapCallback(callback));
     }
 
@@ -250,15 +273,30 @@ public class AdminRepository {
     }
 
     public void publishTest(int testId, ApiCallback<Map<String, Object>> callback) {
+        publishTest(testId, null, callback);
+    }
+
+    public void publishTest(int testId, String pin, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("test_id", testId);
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
+        }
         mApi.publishTest(req).enqueue(new MapCallback(callback));
     }
 
     public void publishResults(int testId, boolean publish, ApiCallback<Map<String, Object>> callback) {
+        publishResults(testId, publish, null, callback);
+    }
+
+    public void publishResults(int testId, boolean publish, String pin, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("test_id", testId);
         req.put("publish", publish);
+        req.put("publish_results", publish ? 1 : 0);
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
+        }
         mApi.publishResults(req).enqueue(new MapCallback(callback));
     }
 
@@ -430,10 +468,17 @@ public class AdminRepository {
     }
 
     public void createGroup(String name, String description, ApiCallback<Map<String, Object>> callback) {
+        createGroup(name, description, null, callback);
+    }
+
+    public void createGroup(String name, String description, String pin, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("name", name);
         req.put("group_name", name);
         req.put("description", description);
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
+        }
         mApi.createAdminGroup(req).enqueue(new MapCallback(callback));
     }
 
@@ -510,12 +555,20 @@ public class AdminRepository {
         mApi.getBroadcastHistory().enqueue(new MapCallback(callback));
     }
 
+    public void getAnnouncementDetails(int announcementId, ApiCallback<Map<String, Object>> callback) {
+        mApi.getAnnouncementDetails(announcementId).enqueue(new MapCallback(callback));
+    }
+
     public void getAdminNotifications(ApiCallback<Map<String, Object>> callback) {
         mApi.getAdminNotifications().enqueue(new MapCallback(callback));
     }
 
     // --- Class Promotion ---
     public void promoteStudents(int sourceClassId, int targetClassId, List<Integer> studentIds, String note, ApiCallback<Map<String, Object>> callback) {
+        promoteStudents(sourceClassId, targetClassId, studentIds, note, null, callback);
+    }
+
+    public void promoteStudents(int sourceClassId, int targetClassId, List<Integer> studentIds, String note, String pin, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("source_class_id", sourceClassId);
         req.put("target_class_id", targetClassId);
@@ -526,6 +579,9 @@ public class AdminRepository {
             req.put("note", note);
             req.put("remarks", note);
             req.put("academic_year_note", note);
+        }
+        if (pin != null && !pin.trim().isEmpty()) {
+            req.put("pin", pin.trim());
         }
         mApi.promoteStudents(req).enqueue(new MapCallback(callback));
     }

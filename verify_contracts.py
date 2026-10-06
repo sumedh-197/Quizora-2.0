@@ -10,17 +10,13 @@ def parse_php_endpoint(filepath):
     # Determine allowed HTTP methods
     methods = []
     if "REQUEST_METHOD" in src:
-        if ("!== 'GET'" in src or '!= "GET"' in src) and ("!== 'POST'" in src or '!= "POST"' in src):
+        has_get_check = "=== 'GET'" in src or '=== "GET"' in src or "!== 'GET'" in src or '!= "GET"' in src
+        has_post_check = "=== 'POST'" in src or '=== "POST"' in src or "!== 'POST'" in src or '!= "POST"' in src
+        if has_get_check and has_post_check:
             methods = ['GET', 'POST']
-        elif ("=== 'GET'" in src) and ("=== 'POST'" in src):
-            methods = ['GET', 'POST']
-        elif "!== 'GET'" in src or '!= "GET"' in src:
+        elif "!== 'GET'" in src or '!= "GET"' in src or "=== 'GET'" in src or '=== "GET"' in src:
             methods = ['GET']
-        elif "!== 'POST'" in src or '!= "POST"' in src:
-            methods = ['POST']
-        elif "=== 'GET'" in src:
-            methods = ['GET']
-        elif "=== 'POST'" in src:
+        elif "!== 'POST'" in src or '!= "POST"' in src or "=== 'POST'" in src or '=== "POST"' in src:
             methods = ['POST']
     if not methods:
         methods = ['ANY']

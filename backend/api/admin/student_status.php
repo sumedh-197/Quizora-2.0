@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validator.php';
 require_once __DIR__ . '/../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../helpers/pin_verifier.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
@@ -32,6 +33,11 @@ if (!in_array($status, ['ACTIVE', 'INACTIVE'], true)) {
 }
 
 $pdo = Database::getConnection();
+
+// Compulsory PIN verification when deactivating a student
+if ($status === 'INACTIVE') {
+    PinVerifier::verifyAdminPin($pdo, (int)$admin['id'], $input['pin'] ?? null, 'DEACTIVATE_STUDENT');
+}
 
 $stmt = $pdo->prepare("SELECT id, email FROM users WHERE id = :id AND role = 'STUDENT'");
 $stmt->execute([':id' => $studentId]);

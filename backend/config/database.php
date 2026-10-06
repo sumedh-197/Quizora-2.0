@@ -77,9 +77,11 @@ class Database
             // Keep connection persistent only for current PHP request.
             PDO::ATTR_PERSISTENT => false,
 
-            // MySQL connection initialization: set charset and Asia/Kolkata time zone (+05:30)
-            PDO::MYSQL_ATTR_INIT_COMMAND =>
-                "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+05:30'"
+            // Connection timeout (seconds) to prevent gateway 502/504 hangs on shared hosting
+            PDO::ATTR_TIMEOUT => 7,
+
+            // MySQL connection initialization: set charset
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
         ];
 
         try {
@@ -90,14 +92,12 @@ class Database
                 $options
             );
 
-            /*
-             * Explicitly configure UTC for this connection.
-             *
-             * Quizora backend uses UTC timestamps.
-             */
-            self::$instance->exec(
-                "SET time_zone = '+00:00'"
-            );
+            // Best-effort UTC timezone configuration
+            try {
+                self::$instance->exec("SET time_zone = '+00:00'");
+            } catch (Throwable $ignored) {
+                // Timezone table or permission restricted on shared hosting, continue
+            }
 
             return self::$instance;
 

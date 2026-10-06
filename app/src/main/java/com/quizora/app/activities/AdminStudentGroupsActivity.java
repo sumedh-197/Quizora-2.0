@@ -106,32 +106,41 @@ public class AdminStudentGroupsActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Create New Group")
                 .setView(layout)
-                .setPositiveButton("Create", (dialog, which) -> {
+                .setPositiveButton("Proceed with PIN", (dialog, which) -> {
                     String name = etName.getText().toString().trim();
                     String desc = etDesc.getText().toString().trim();
                     if (name.isEmpty()) {
                         Toast.makeText(this, "Group name is required", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    binding.pbGroupsLoading.setVisibility(View.VISIBLE);
-                    adminRepository.createGroup(name, desc.isEmpty() ? null : desc, new AdminRepository.ApiCallback<Map<String, Object>>() {
-                        @Override
-                        public void onSuccess(Map<String, Object> data, String message) {
-                            if (isFinishing()) return;
-                            Toast.makeText(AdminStudentGroupsActivity.this, "Group created successfully.", Toast.LENGTH_SHORT).show();
-                            loadGroups();
-                        }
-
-                        @Override
-                        public void onError(String errorCode, String message) {
-                            if (isFinishing()) return;
-                            binding.pbGroupsLoading.setVisibility(View.GONE);
-                            Toast.makeText(AdminStudentGroupsActivity.this, "Error: " + message, Toast.LENGTH_LONG).show();
-                        }
-                    });
+                    com.quizora.app.utils.PinAuthDialog.show(
+                            AdminStudentGroupsActivity.this,
+                            "Create Student Group",
+                            "Group Name: " + name,
+                            pin -> executeCreateGroup(name, desc.isEmpty() ? null : desc, pin)
+                    );
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void executeCreateGroup(String name, String desc, String pin) {
+        binding.pbGroupsLoading.setVisibility(View.VISIBLE);
+        adminRepository.createGroup(name, desc, pin, new AdminRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                if (isFinishing()) return;
+                Toast.makeText(AdminStudentGroupsActivity.this, "Group created successfully.", Toast.LENGTH_SHORT).show();
+                loadGroups();
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (isFinishing()) return;
+                binding.pbGroupsLoading.setVisibility(View.GONE);
+                Toast.makeText(AdminStudentGroupsActivity.this, "Error: " + message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void showEditGroupDialog(final int groupId, String currentName, String currentDesc) {

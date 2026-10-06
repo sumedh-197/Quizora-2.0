@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../../helpers/pin_verifier.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
@@ -25,6 +26,11 @@ $testId = (int)$input['test_id'];
 $publish = isset($input['publish']) ? (filter_var($input['publish'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false) : true;
 
 $pdo = Database::getConnection();
+
+// Compulsory PIN verification to publish results
+if ($publish) {
+    PinVerifier::verifyAdminPin($pdo, (int)$admin['id'], $input['pin'] ?? null, 'PUBLISH_RESULTS');
+}
 
 $testStmt = $pdo->prepare("SELECT id, title, subject, is_result_published FROM tests WHERE id = :id");
 $testStmt->execute([':id' => $testId]);

@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validator.php';
 require_once __DIR__ . '/../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../helpers/pin_verifier.php';
 
 $admin = RoleMiddleware::requireAdmin();
 $pdo = Database::getConnection();
@@ -52,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $params = [':gid' => $groupId];
 
         if ($search !== null && $search !== '') {
-            $memberSql .= " AND (u.first_name LIKE :search OR u.last_name LIKE :search OR u.email LIKE :search OR c.class_name LIKE :search)";
+            $memberSql .= " AND CONCAT_WS(' ', u.first_name, u.middle_name, u.last_name, u.email, c.class_name) LIKE :search";
             $params[':search'] = '%' . $search . '%';
         }
 
@@ -116,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 
     if ($search !== null && $search !== '') {
-        $query .= " AND (g.group_name LIKE :search OR g.description LIKE :search)";
+        $query .= " AND CONCAT_WS(' ', g.group_name, g.description) LIKE :search";
         $params[':search'] = '%' . $search . '%';
     }
 
@@ -239,6 +240,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($dupCheck->fetch()) {
         Response::error("A student group with this name already exists.", "DUPLICATE_GROUP_NAME", 409);
     }
+
+    // Compulsory PIN verification for student group creation
+    PinVerifier::verifyAdminPin($pdo, (int)$admin['id'], $input['pin'] ?? null, 'CREATE_GROUP');
 
     $pdo->beginTransaction();
     try {
