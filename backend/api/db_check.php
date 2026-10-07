@@ -38,7 +38,7 @@ $errorMessage = null;
 $classesCount = 0;
 
 try {
-    $pdo = Database::getConnection();
+    $pdo = Database::getConnection(false);
     $dbStatus = 'CONNECTED';
 
     $stmt = $pdo->query("SELECT COUNT(*) FROM classes");
@@ -66,7 +66,7 @@ $response = [
 ];
 
 if ($errorMessage !== null) {
-    $response['error_detail'] = $errorMessage;
+    $response['error_detail'] = "Database connection could not be established.";
 }
 
 echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

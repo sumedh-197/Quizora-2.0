@@ -24,8 +24,8 @@ $stmt = $pdo->prepare("
 $stmt->execute();
 $classes = $stmt->fetchAll();
 
-// Ensure clean integer casting for id
-$formattedClasses = array_map(function ($row) {
+// Ensure clean integer casting and indexed array
+$formattedClasses = array_values(array_map(function ($row) {
     return [
         'id'            => (int)$row['id'],
         'class_name'    => (string)$row['class_name'],
@@ -33,6 +33,6 @@ $formattedClasses = array_map(function ($row) {
         'department'    => $row['department'] !== null ? (string)$row['department'] : null,
         'is_active'     => true
     ];
-}, $classes ?: []);
+}, $classes ?: []));
 
 Response::success("Active classes retrieved", ['classes' => $formattedClasses]);

@@ -19,11 +19,17 @@ import okhttp3.Response;
 public class AuthInterceptor implements Interceptor {
     private final Context context;
     private final SessionManager sessionManager;
+    private final AppCookieJar cookieJar;
     private static final AtomicBoolean sSessionExpiredTriggered = new AtomicBoolean(false);
 
     public AuthInterceptor(Context context, SessionManager sessionManager) {
+        this(context, sessionManager, null);
+    }
+
+    public AuthInterceptor(Context context, SessionManager sessionManager, AppCookieJar cookieJar) {
         this.context = context != null ? context.getApplicationContext() : null;
         this.sessionManager = sessionManager;
+        this.cookieJar = cookieJar;
     }
 
     public static void resetSessionExpiredFlag() {
@@ -33,6 +39,12 @@ public class AuthInterceptor implements Interceptor {
     private static volatile String sInfinityTestCookie = null;
 
     private String getTestCookie() {
+        if (cookieJar != null) {
+            String jarCookie = cookieJar.getTestCookie();
+            if (jarCookie != null && !jarCookie.isEmpty()) {
+                return jarCookie;
+            }
+        }
         if (sInfinityTestCookie != null && !sInfinityTestCookie.isEmpty()) {
             return sInfinityTestCookie;
         }
@@ -43,8 +55,11 @@ public class AuthInterceptor implements Interceptor {
         return sInfinityTestCookie;
     }
 
-    private void saveTestCookie(String cookie) {
+    private void saveTestCookie(String host, String cookie) {
         sInfinityTestCookie = cookie;
+        if (cookieJar != null && host != null && !host.isEmpty()) {
+            cookieJar.setTestCookie(host, cookie);
+        }
         if (context != null && cookie != null) {
             android.content.SharedPreferences sp = context.getSharedPreferences("quizora_net", Context.MODE_PRIVATE);
             sp.edit().putString("infinity_test_cookie", cookie).apply();
@@ -81,73 +96,84 @@ public class AuthInterceptor implements Interceptor {
         Response response = chain.proceed(request);
         android.util.Log.d("QuizoraNet", "<-- HTTP " + response.code() + " " + response.message() + " for " + request.url());
 
-        // Check if response is an InfinityFree anti-bot challenge page (aes.js / __test cookie)
-        String contentType = response.header("Content-Type");
-        String peekBody = null;
+        // Bounded multi-step challenge resolver (handles multi-step anti-bot flows, e.g. ?i=1, ?i=2)
+        int challengeAttempt = 0;
+        final int MAX_CHALLENGE_ATTEMPTS = 3;
+
+        while (challengeAttempt < MAX_CHALLENGE_ATTEMPTS) {
+            String contentType = response.header("Content-Type");
+            String peekBody = null;
+            try {
+                okhttp3.ResponseBody body = response.peekBody(1024 * 32);
+                peekBody = body.string();
+            } catch (Exception ignored) {}
+
+            boolean isChallenge = peekBody != null && (peekBody.contains("slowAES") || peekBody.contains("toNumbers") || peekBody.contains("aes.js"));
+            if (!isChallenge) {
+                break;
+            }
+
+            challengeAttempt++;
+            android.util.Log.i("QuizoraNet", "Detected InfinityFree anti-bot challenge (stage " + challengeAttempt + "). Solving...");
+            String cookieVal = solveInfinityChallenge(peekBody);
+            if (cookieVal == null || cookieVal.isEmpty()) {
+                android.util.Log.w("QuizoraNet", "Could not solve challenge at stage " + challengeAttempt);
+                break;
+            }
+
+            String targetHost = response.request().url().host();
+            saveTestCookie(targetHost, cookieVal);
+            android.util.Log.i("QuizoraNet", "Solved __test cookie: " + cookieVal.substring(0, Math.min(8, cookieVal.length())) + "...");
+
+            String redirectUrl = extractRedirectUrl(peekBody, response.request().url().toString());
+            if (redirectUrl != null && redirectUrl.startsWith("http://")) {
+                redirectUrl = "https://" + redirectUrl.substring(7);
+            }
+
+            Request.Builder retryBuilder = original.newBuilder()
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "Quizora-Android/2.0.0")
+                    .header("Cookie", "__test=" + cookieVal);
+
+            if (!isPublicEndpoint && this.sessionManager != null && (token = this.sessionManager.getSessionToken()) != null && !token.trim().isEmpty()) {
+                retryBuilder.header("Authorization", "Bearer " + token.trim());
+            }
+            if (redirectUrl != null && !redirectUrl.isEmpty()) {
+                retryBuilder.url(redirectUrl);
+            }
+
+            response.close();
+            response = chain.proceed(retryBuilder.build());
+            android.util.Log.i("QuizoraNet", "<-- Post-challenge stage " + challengeAttempt + " HTTP " + response.code() + " for " + response.request().url());
+        }
+
+        // Diagnostic log and check on final response
+        String finalContentType = response.header("Content-Type");
+        String finalPeekBody = null;
         try {
             okhttp3.ResponseBody body = response.peekBody(1024 * 32);
-            peekBody = body.string();
+            finalPeekBody = body.string();
         } catch (Exception ignored) {}
 
-        boolean hasHtmlTag = peekBody != null && (peekBody.trim().startsWith("<") || peekBody.contains("<html") || peekBody.contains("<script"));
-        boolean isHtml = (contentType != null && contentType.toLowerCase().contains("text/html")) || hasHtmlTag;
-        boolean isChallenge = peekBody != null && (peekBody.contains("slowAES") || peekBody.contains("toNumbers") || peekBody.contains("aes.js"));
-
-        if (isChallenge) {
-            android.util.Log.i("QuizoraNet", "Detected InfinityFree anti-bot challenge page. Solving challenge...");
-            String cookieVal = solveInfinityChallenge(peekBody);
-            if (cookieVal != null && !cookieVal.isEmpty()) {
-                saveTestCookie(cookieVal);
-                android.util.Log.i("QuizoraNet", "Solved __test cookie: " + cookieVal.substring(0, Math.min(8, cookieVal.length())) + "...");
-
-                String redirectUrl = extractRedirectUrl(peekBody, request.url().toString());
-                if (redirectUrl != null && redirectUrl.startsWith("http://")) {
-                    redirectUrl = "https://" + redirectUrl.substring(7);
-                }
-
-                Request.Builder retryBuilder = original.newBuilder()
-                        .header("Accept", "application/json")
-                        .header("User-Agent", "Quizora-Android/2.0.0")
-                        .header("Cookie", "__test=" + cookieVal);
-
-                if (!isPublicEndpoint && this.sessionManager != null && (token = this.sessionManager.getSessionToken()) != null && !token.trim().isEmpty()) {
-                    retryBuilder.header("Authorization", "Bearer " + token.trim());
-                }
-                if (redirectUrl != null && !redirectUrl.isEmpty()) {
-                    retryBuilder.url(redirectUrl);
-                }
-
-                response.close();
-                Response retryResponse = chain.proceed(retryBuilder.build());
-                android.util.Log.i("QuizoraNet", "<-- Post-challenge HTTP " + retryResponse.code() + " for " + retryResponse.request().url());
-                response = retryResponse;
-                contentType = response.header("Content-Type");
-                try {
-                    peekBody = response.peekBody(1024 * 32).string();
-                } catch (Exception ignored) {
-                    peekBody = null;
-                }
-                hasHtmlTag = peekBody != null && (peekBody.trim().startsWith("<") || peekBody.contains("<html") || peekBody.contains("<script"));
-                isHtml = (contentType != null && contentType.toLowerCase().contains("text/html")) || hasHtmlTag;
-            }
-        }
+        boolean finalHasHtmlTag = finalPeekBody != null && (finalPeekBody.trim().startsWith("<") || finalPeekBody.contains("<html") || finalPeekBody.contains("<script"));
+        boolean finalIsHtml = (finalContentType != null && finalContentType.toLowerCase().contains("text/html")) || finalHasHtmlTag;
 
         // Diagnostic log for academic classes
         if (path.contains("classes.php")) {
-            String snippet = peekBody != null ? peekBody.replaceAll("\\s+", " ").trim() : "empty";
+            String snippet = finalPeekBody != null ? finalPeekBody.replaceAll("\\s+", " ").trim() : "empty";
             if (snippet.length() > 100) snippet = snippet.substring(0, 100) + "...";
-            android.util.Log.i("QuizoraNet", "Academic Classes API [HTTP " + response.code() + "] Content-Type: " + contentType + ", Body: " + snippet);
+            android.util.Log.i("QuizoraNet", "Academic Classes API [HTTP " + response.code() + "] Content-Type: " + finalContentType + ", Body: " + snippet);
         }
 
         // If it is still HTML on an API endpoint expecting JSON, don't pass HTML to Gson
-        if (response.isSuccessful() && (isHtml || (peekBody != null && !peekBody.trim().startsWith("{") && !peekBody.trim().startsWith("[")))) {
+        if (response.isSuccessful() && (finalIsHtml || (finalPeekBody != null && !finalPeekBody.trim().startsWith("{") && !finalPeekBody.trim().startsWith("[")))) {
             String snippet = "";
-            if (peekBody != null) {
-                snippet = peekBody.replaceAll("\\s+", " ").trim();
+            if (finalPeekBody != null) {
+                snippet = finalPeekBody.replaceAll("\\s+", " ").trim();
                 if (snippet.length() > 80) snippet = snippet.substring(0, 80) + "...";
             }
-            android.util.Log.e("QuizoraNet", "Server returned unexpected non-JSON response (" + contentType + "): " + snippet);
-            throw new java.io.IOException("Server returned unexpected non-JSON response (" + (contentType != null ? contentType : "unknown") + "): " + snippet);
+            android.util.Log.e("QuizoraNet", "Server returned unexpected non-JSON response (" + finalContentType + "): " + snippet);
+            throw new java.io.IOException("Server returned unexpected non-JSON response (" + (finalContentType != null ? finalContentType : "unknown") + "): " + snippet);
         }
 
         if (!response.isSuccessful()) {

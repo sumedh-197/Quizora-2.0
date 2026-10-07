@@ -139,13 +139,15 @@ public class ApiClient {
         synchronized (ApiClient.class) {
             if (sRetrofit == null) {
                 SessionManager sessionManager = SessionManager.getInstance(context);
+                AppCookieJar cookieJar = new AppCookieJar(context);
                 OkHttpClient.Builder okBuilder = new OkHttpClient.Builder()
                         .connectTimeout(30L, TimeUnit.SECONDS)
                         .readTimeout(30L, TimeUnit.SECONDS)
                         .writeTimeout(30L, TimeUnit.SECONDS)
                         .followRedirects(true)
                         .followSslRedirects(true)
-                        .addInterceptor(new AuthInterceptor(context, sessionManager));
+                        .cookieJar(cookieJar)
+                        .addInterceptor(new AuthInterceptor(context, sessionManager, cookieJar));
                 if (BuildConfig.DEBUG) {
                     HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
                     logging.setLevel(HttpLoggingInterceptor.Level.BASIC);

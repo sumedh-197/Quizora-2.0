@@ -26,11 +26,19 @@ class Database
             }
         }
 
-        $host = (string)($config['host'] ?? (getenv('DB_HOST') ?: 'sql109.epizy.com'));
-        $port = (int)($config['port'] ?? (getenv('DB_PORT') ?: 3306));
-        $dbname = (string)($config['dbname'] ?? (getenv('DB_NAME') ?: 'if0_43036101_quizora_db'));
-        $username = (string)($config['username'] ?? (getenv('DB_USER') ?: 'if0_43036101'));
-        $password = (string)($config['password'] ?? (getenv('DB_PASS') !== false ? getenv('DB_PASS') : ''));
+        $host = !empty($config['host']) ? (string)$config['host'] : (getenv('DB_HOST') ?: 'sql109.epizy.com');
+        $port = !empty($config['port']) ? (int)$config['port'] : (int)(getenv('DB_PORT') ?: 3306);
+        $dbname = !empty($config['dbname']) ? (string)$config['dbname'] : (getenv('DB_NAME') ?: 'if0_43036101_quizora_db');
+        $username = !empty($config['username']) ? (string)$config['username'] : (getenv('DB_USER') ?: 'if0_43036101');
+
+        $password = '';
+        if (isset($config['password']) && (string)$config['password'] !== '') {
+            $password = (string)$config['password'];
+        } elseif (getenv('DB_PASS') !== false && getenv('DB_PASS') !== '') {
+            $password = (string)getenv('DB_PASS');
+        } elseif (getenv('DB_PASSWORD') !== false && getenv('DB_PASSWORD') !== '') {
+            $password = (string)getenv('DB_PASSWORD');
+        }
 
         return [
             'host'     => $host,
@@ -45,7 +53,7 @@ class Database
     /**
      * Get the shared PDO database connection.
      */
-    public static function getConnection(): PDO
+    public static function getConnection(bool $exitOnError = true): PDO
     {
         if (self::$instance instanceof PDO) {
             return self::$instance;
@@ -61,7 +69,7 @@ class Database
 
         // Build list of candidate hosts to attempt (primary plus cluster aliases if on InfinityFree)
         $candidateHosts = [$primaryHost];
-        if (str_contains($primaryHost, 'sql109.')) {
+        if (strpos($primaryHost, 'sql109.') !== false) {
             foreach (['sql109.epizy.com', 'sql109.byetcluster.com'] as $alias) {
                 if (!in_array($alias, $candidateHosts, true)) {
                     $candidateHosts[] = $alias;
@@ -74,44 +82,59 @@ class Database
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_PERSISTENT => false,
-            PDO::ATTR_TIMEOUT => 7,
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
         ];
+
+        // Safe MySQL driver connection timeout if supported by PHP runtime
+        if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
+            $options[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 10;
+        }
 
         $lastException = null;
 
         foreach ($candidateHosts as $host) {
-            $dsn = sprintf(
-                'mysql:host=%s;port=%d;dbname=%s;charset=%s',
-                $host,
-                $port,
-                $dbName,
-                $charset
-            );
-
-            try {
-                self::$instance = new PDO(
-                    $dsn,
-                    $username,
-                    $password,
-                    $options
-                );
-
-                // Best-effort UTC timezone configuration
-                try {
-                    self::$instance->exec("SET time_zone = '+00:00'");
-                } catch (Throwable $ignored) {
-                }
-
-                return self::$instance;
-
-            } catch (PDOException $e) {
-                $lastException = $e;
-                error_log(
-                    "Quizora DB connection failed to {$host}:{$port}/{$dbName} (user: {$username}): " .
-                    $e->getMessage()
-                );
+            // Build DSN variations: with port and default port fallback
+            $dsns = [];
+            if ($port > 0) {
+                $dsns[] = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $host, $port, $dbName, $charset);
             }
+            $dsns[] = sprintf('mysql:host=%s;dbname=%s;charset=%s', $host, $dbName, $charset);
+
+            foreach ($dsns as $dsn) {
+                try {
+                    self::$instance = new PDO(
+                        $dsn,
+                        $username,
+                        $password,
+                        $options
+                    );
+
+                    // Safely ensure utf8mb4 encoding on the active session
+                    try {
+                        self::$instance->exec("SET NAMES utf8mb4");
+                    } catch (Throwable $ignored) {
+                    }
+
+                    // Best-effort UTC timezone configuration
+                    try {
+                        self::$instance->exec("SET time_zone = '+00:00'");
+                    } catch (Throwable $ignored) {
+                    }
+
+                    return self::$instance;
+
+                } catch (PDOException $e) {
+                    $lastException = $e;
+                    error_log(
+                        "Quizora DB connection failed to {$host}:{$port}/{$dbName} (user: {$username}): " .
+                        $e->getMessage()
+                    );
+                }
+            }
+        }
+
+        // If caller requested exception handling (e.g., diagnostics script)
+        if (!$exitOnError && $lastException !== null) {
+            throw $lastException;
         }
 
         // All candidate hosts failed
