@@ -1,5 +1,6 @@
 package com.quizora.app.fragments.admin;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -45,7 +46,15 @@ public class AdminClassesFragment extends Fragment {
         adapter = new AdminClassAdapter(new AdminClassAdapter.OnClassClickListener() {
             @Override
             public void onClassClick(ClassModel classModel) {
-                Toast.makeText(requireContext(), classModel.getClassName() + " (" + classModel.getAcademicYear() + ") - " + classModel.getStudentCount() + " students enrolled", Toast.LENGTH_SHORT).show();
+                if (classModel != null) {
+                    Intent intent = new Intent(requireContext(), com.quizora.app.activities.AdminClassStudentsActivity.class);
+                    intent.putExtra(com.quizora.app.activities.AdminClassStudentsActivity.EXTRA_CLASS_ID, classModel.getId());
+                    intent.putExtra(com.quizora.app.activities.AdminClassStudentsActivity.EXTRA_CLASS_NAME, classModel.getClassName());
+                    intent.putExtra(com.quizora.app.activities.AdminClassStudentsActivity.EXTRA_ACADEMIC_YEAR, classModel.getAcademicYear());
+                    intent.putExtra(com.quizora.app.activities.AdminClassStudentsActivity.EXTRA_DEPARTMENT, classModel.getDepartment());
+                    intent.putExtra(com.quizora.app.activities.AdminClassStudentsActivity.EXTRA_STUDENT_COUNT, classModel.getStudentCount() != null ? classModel.getStudentCount().intValue() : 0);
+                    startActivity(intent);
+                }
             }
 
             @Override

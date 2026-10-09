@@ -9,13 +9,13 @@
         android:icon="@drawable/ic_person"
         android:title="@string/nav_students" />
     <item
-        android:id="@+id/nav_admin_classes"
-        android:icon="@drawable/ic_school"
-        android:title="@string/nav_classes" />
-    <item
         android:id="@+id/nav_admin_tests"
         android:icon="@drawable/ic_quiz"
         android:title="@string/nav_tests" />
+    <item
+        android:id="@+id/nav_admin_results"
+        android:icon="@drawable/ic_history"
+        android:title="@string/nav_history" />
     <item
         android:id="@+id/nav_admin_more"
         android:icon="@drawable/ic_more"

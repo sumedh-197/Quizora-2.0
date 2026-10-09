@@ -65,14 +65,14 @@ public class AdminMainActivity extends AppCompatActivity {
             switchFragment(AdminStudentsFragment.newInstance("ALL"));
             return true;
         }
-        if (itemId == R.id.nav_admin_classes) {
-            updateHeader("Academic Classes", "Batches & Course Management");
-            switchFragment(new AdminClassesFragment());
-            return true;
-        }
         if (itemId == R.id.nav_admin_tests) {
             updateHeader("Assessments", "Exam & Evaluation Management");
             switchFragment(new AdminTestsFragment());
+            return true;
+        }
+        if (itemId == R.id.nav_admin_results) {
+            updateHeader("Results", "Assessment Performance & Attempt Reviews");
+            switchFragment(new com.quizora.app.fragments.admin.AdminResultsFragment());
             return true;
         }
         if (itemId == R.id.nav_admin_more) {
@@ -99,6 +99,16 @@ public class AdminMainActivity extends AppCompatActivity {
         updateHeader("Assessments", "Exam & Evaluation Management");
         this.binding.bottomNavAdmin.setSelectedItemId(R.id.nav_admin_tests);
         switchFragment(new AdminTestsFragment());
+    }
+
+    public void navigateToResultsTab() {
+        updateHeader("Results", "Assessment Performance & Attempt Reviews");
+        this.binding.bottomNavAdmin.setSelectedItemId(R.id.nav_admin_results);
+        switchFragment(new com.quizora.app.fragments.admin.AdminResultsFragment());
+    }
+
+    public void navigateToClassesTab() {
+        startActivity(new Intent(this, com.quizora.app.activities.AdminClassesActivity.class));
     }
 
     private void switchFragment(Fragment fragment) {

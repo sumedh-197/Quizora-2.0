@@ -61,6 +61,10 @@ public class AdminStudentAdapter extends RecyclerView.Adapter<AdminStudentAdapte
     }
 
     public void applyFilter(String query, String statusFilter) {
+        applyFilter(query, statusFilter, null);
+    }
+
+    public void applyFilter(String query, String statusFilter, Integer classIdFilter) {
         this.filteredList.clear();
         String q = query != null ? query.toLowerCase().trim() : "";
         for (UserModel user : this.originalList) {
@@ -86,7 +90,11 @@ public class AdminStudentAdapter extends RecyclerView.Adapter<AdminStudentAdapte
                     matchesStatus = "APPROVED".equals(approval);
                 }
             }
-            if (matchesQuery && matchesStatus) {
+            boolean matchesClass = true;
+            if (classIdFilter != null && classIdFilter > 0) {
+                matchesClass = user.getClassId() != null && user.getClassId().intValue() == classIdFilter.intValue();
+            }
+            if (matchesQuery && matchesStatus && matchesClass) {
                 this.filteredList.add(user);
             }
         }

@@ -143,7 +143,7 @@ if (!empty($input['email'])) {
 
     if (!password_verify($pinCandidate, $userRow['pin_hash'])) {
         ActivityLogger::log($userId, 'PIN_VERIFICATION_FAILED', 'USER', $userId);
-        Response::error("Invalid security PIN. Please check and try again.", "INVALID_PIN", 401);
+        Response::error("Invalid security PIN. Please check and try again.", "INVALID_PIN", 403);
     }
 
     ActivityLogger::log($userId, 'PIN_VERIFIED', 'USER', $userId);

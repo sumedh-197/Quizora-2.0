@@ -118,8 +118,14 @@ public interface ApiEndpoints {
     @GET("api/student/profile_request.php")
     Call<ApiResponse<Map<String, Object>>> getProfileRequests();
 
+    @GET("api/admin/requests.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminRequests(@Query("status") String status, @Query("type") String type);
+
     @GET("api/admin/students/promotion_history.php")
     Call<ApiResponse<Map<String, Object>>> getPromotionHistory();
+
+    @GET("api/admin/students/promotion_history.php")
+    Call<ApiResponse<Map<String, Object>>> getPromotionDetails(@Query("id") int promotionId);
 
     @GET("api/classes.php")
     Call<ApiResponse<Map<String, List<ClassModel>>>> getPublicClasses();
@@ -192,6 +198,9 @@ public interface ApiEndpoints {
 
     @POST("api/admin/profile_requests/review.php")
     Call<ApiResponse<Map<String, Object>>> reviewProfileRequest(@Body Map<String, Object> request);
+
+    @POST("api/admin/requests/review.php")
+    Call<ApiResponse<Map<String, Object>>> reviewAdminRequest(@Body Map<String, Object> request);
 
     @POST("api/attempts/save_answer.php")
     Call<ApiResponse<Void>> saveAnswer(@Body Map<String, Object> request);

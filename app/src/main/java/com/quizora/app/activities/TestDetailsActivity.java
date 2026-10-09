@@ -382,8 +382,14 @@ public class TestDetailsActivity extends AppCompatActivity {
         tvQuestions.setText(String.valueOf(this.currentTest.getQuestionCount()));
         tvMarks.setText(String.valueOf(this.currentTest.getTotalMarks()));
         tvAssigned.setText(String.valueOf(this.currentTest.getAssignedStudentCount()));
-        tvAttempts.setText(String.valueOf(this.currentTest.getAttemptCount()));
-        tvMode.setText("Schedule Mode: " + this.currentTest.getScheduleMode());
+        String schedInfo = "Schedule Mode: " + this.currentTest.getScheduleMode();
+        if (this.currentTest.getStartTime() != null && !this.currentTest.getStartTime().trim().isEmpty()) {
+            schedInfo += "\nSchedule Window: " + this.currentTest.getStartTime();
+            if (this.currentTest.getEndTime() != null && !this.currentTest.getEndTime().trim().isEmpty()) {
+                schedInfo += " to " + this.currentTest.getEndTime();
+            }
+        }
+        tvMode.setText(schedInfo);
         tvDur.setText("Duration: " + this.currentTest.getDurationMinutes() + " Minutes");
         tvNeg.setText("Negative Marking: -" + this.currentTest.getNegativeMarkPerQuestion() + " mark per wrong answer");
         TextView tvResultMode = (TextView) this.overviewView.findViewById(R.id.tvOverviewResultMode);
@@ -438,7 +444,12 @@ public class TestDetailsActivity extends AppCompatActivity {
 
         View btnConfigureSched = this.overviewView.findViewById(R.id.btnOverviewConfigureSchedule);
         if (btnConfigureSched != null) {
-            btnConfigureSched.setOnClickListener(v -> switchTab(TAB_SCHEDULE));
+            if ("COMPLETED".equalsIgnoreCase(status)) {
+                btnConfigureSched.setVisibility(View.GONE);
+            } else {
+                btnConfigureSched.setVisibility(View.VISIBLE);
+                btnConfigureSched.setOnClickListener(v -> switchTab(TAB_SCHEDULE));
+            }
         }
     }
 

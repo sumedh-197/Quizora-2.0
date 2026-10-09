@@ -53,9 +53,9 @@ public class AdminNotificationsActivity extends AppCompatActivity {
             finish();
         });
 
-        // Quick action: Profile requests
+        // Quick action: Requests
         binding.cardProfileRequestsAction.setOnClickListener(v -> {
-            startActivity(new Intent(AdminNotificationsActivity.this, AdminProfileRequestsActivity.class));
+            startActivity(new Intent(AdminNotificationsActivity.this, AdminRequestsActivity.class));
         });
 
         adapter = new AdminNotifAdapter();

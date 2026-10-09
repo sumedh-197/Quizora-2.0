@@ -96,16 +96,13 @@ public class AdminHomeFragment extends Fragment {
 
         binding.cardTotalAttempts.setOnClickListener(v -> {
             if (getActivity() instanceof AdminMainActivity) {
-                ((AdminMainActivity) getActivity()).navigateToTestsTab();
+                ((AdminMainActivity) getActivity()).navigateToResultsTab();
             }
         });
 
         binding.cardFeedback.setOnClickListener(v -> {
-            if (getActivity() instanceof AdminMainActivity) {
-                // More tab has feedback & announcements
-                Intent intent = new Intent(requireContext(), AdminNotificationsActivity.class);
-                startActivity(intent);
-            }
+            Intent intent = new Intent(requireContext(), com.quizora.app.activities.AdminFeedbackActivity.class);
+            startActivity(intent);
         });
 
         binding.btnAttentionAction.setOnClickListener(v -> {

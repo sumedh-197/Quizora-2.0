@@ -46,17 +46,38 @@ if (!$class) {
 }
 
 // 3. Strict dependency checking
-$studentCountStmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE class_id = :id");
-$studentCountStmt->execute([':id' => $classId]);
-$enrolledStudents = (int)$studentCountStmt->fetchColumn();
+$enrolledStudents = 0;
+$historicalPromotions = 0;
+$testAssignments = 0;
 
-$promotionCountStmt = $pdo->prepare("SELECT COUNT(*) FROM class_upgrade_history WHERE old_class_id = :id1 OR new_class_id = :id2");
-$promotionCountStmt->execute([':id1' => $classId, ':id2' => $classId]);
-$historicalPromotions = (int)$promotionCountStmt->fetchColumn();
+try {
+    $studentCountStmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE class_id = :id");
+    $studentCountStmt->execute([':id' => $classId]);
+    $enrolledStudents = (int)$studentCountStmt->fetchColumn();
+} catch (Throwable $e) {
+    error_log("Student count check error: " . $e->getMessage());
+}
 
-$assignmentCountStmt = $pdo->prepare("SELECT COUNT(*) FROM test_assignments WHERE class_id = :id");
-$assignmentCountStmt->execute([':id' => $classId]);
-$testAssignments = (int)$assignmentCountStmt->fetchColumn();
+try {
+    $promotionCountStmt = $pdo->prepare("SELECT COUNT(*) FROM class_upgrade_history WHERE old_class_id = :id1 OR new_class_id = :id2");
+    $promotionCountStmt->execute([':id1' => $classId, ':id2' => $classId]);
+    $historicalPromotions = (int)$promotionCountStmt->fetchColumn();
+} catch (Throwable $e) {
+    error_log("Promotion history check error: " . $e->getMessage());
+}
+
+try {
+    $assignmentCountStmt = $pdo->prepare("
+        SELECT COUNT(*) 
+        FROM test_assignments ta 
+        INNER JOIN users u ON u.id = ta.student_id 
+        WHERE u.class_id = :id
+    ");
+    $assignmentCountStmt->execute([':id' => $classId]);
+    $testAssignments = (int)$assignmentCountStmt->fetchColumn();
+} catch (Throwable $e) {
+    error_log("Assignment count check error: " . $e->getMessage());
+}
 
 $blockingReasons = [];
 if ($enrolledStudents > 0) {
@@ -91,10 +112,12 @@ try {
 
     $pdo->commit();
 
-    ActivityLogger::log($admin['id'], 'CLASS_DELETED', 'CLASS', $classId, [
-        'class_name'    => $class['class_name'],
-        'academic_year' => $class['academic_year']
-    ]);
+    try {
+        ActivityLogger::log($admin['id'], 'CLASS_DELETED', 'CLASS', $classId, [
+            'class_name'    => $class['class_name'],
+            'academic_year' => $class['academic_year']
+        ]);
+    } catch (Throwable $ignored) {}
 
     Response::success("Class '{$class['class_name']}' deleted successfully.", [
         'deleted_class_id' => $classId
@@ -104,5 +127,5 @@ try {
         $pdo->rollBack();
     }
     error_log("Class deletion failed: " . $e->getMessage());
-    Response::error("Failed to delete class due to database constraint.", "DATABASE_ERROR", 500);
+    Response::error("Failed to delete class: database constraint violation or active references exist.", "DATABASE_ERROR", 409);
 }

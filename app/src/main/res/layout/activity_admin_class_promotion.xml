@@ -77,17 +77,6 @@
                         android:layout_marginTop="4dp"
                         android:background="@color/bg_input" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSelectStudentsForPromotion"
-                        style="@style/Widget.Quizora.Button.Outlined"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="All Active Students in Class (Tap to select)"
-                        android:textSize="12sp"
-                        app:icon="@drawable/ic_groups"
-                        app:iconSize="16dp" />
-
                     <!-- Target Class Selector -->
                     <TextView
                         android:layout_width="wrap_content"

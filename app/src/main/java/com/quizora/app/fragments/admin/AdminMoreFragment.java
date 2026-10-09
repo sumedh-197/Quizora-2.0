@@ -14,11 +14,15 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.quizora.app.activities.AdminAnnouncementsActivity;
 import com.quizora.app.activities.AdminClassPromotionActivity;
+import com.quizora.app.activities.AdminFeedbackActivity;
 import com.quizora.app.activities.AdminMainActivity;
 import com.quizora.app.activities.AdminNotificationsActivity;
 import com.quizora.app.activities.AdminProfileRequestsActivity;
+import com.quizora.app.activities.AdminRequestsActivity;
 import com.quizora.app.activities.AdminSecurityActivity;
 import com.quizora.app.activities.AdminStudentGroupsActivity;
+import com.quizora.app.activities.AboutQuizoraActivity;
+import com.quizora.app.activities.AppVersionActivity;
 import com.quizora.app.activities.ManagePinActivity;
 import com.quizora.app.api.ApiClient;
 import com.quizora.app.api.ApiEndpoints;
@@ -65,7 +69,7 @@ public class AdminMoreFragment extends Fragment {
 
         // Section 1: MANAGEMENT
         binding.rowProfileRequests.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), AdminProfileRequestsActivity.class));
+            startActivity(new Intent(requireContext(), AdminRequestsActivity.class));
         });
 
         binding.rowStudentGroups.setOnClickListener(v -> {
@@ -76,9 +80,17 @@ public class AdminMoreFragment extends Fragment {
             startActivity(new Intent(requireContext(), AdminClassPromotionActivity.class));
         });
 
+        binding.rowAcademicClasses.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), com.quizora.app.activities.AdminClassesActivity.class));
+        });
+
         // Section 2: COMMUNICATION
         binding.rowAnnouncements.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), AdminAnnouncementsActivity.class));
+        });
+
+        binding.rowFeedback.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), AdminFeedbackActivity.class));
         });
 
         binding.rowNotifications.setOnClickListener(v -> {
@@ -96,11 +108,11 @@ public class AdminMoreFragment extends Fragment {
 
         // Section 4: SYSTEM
         binding.rowAppVersion.setOnClickListener(v -> {
-            showVersionDialog();
+            startActivity(new Intent(requireContext(), AppVersionActivity.class));
         });
 
         binding.rowAboutQuizora.setOnClickListener(v -> {
-            showAboutDialog();
+            startActivity(new Intent(requireContext(), AboutQuizoraActivity.class));
         });
 
         // Section 5: SIGN OUT

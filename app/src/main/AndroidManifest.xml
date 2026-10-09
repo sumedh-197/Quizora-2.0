@@ -148,5 +148,40 @@
             android:exported="false"
             android:theme="@style/Theme.Quizora" />
 
+        <activity
+            android:name="com.quizora.app.activities.AdminClassesActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.AdminClassStudentsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.AdminRequestsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.AdminFeedbackActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.AppVersionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.AboutQuizoraActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.PromotionDetailsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
     </application>
 </manifest>

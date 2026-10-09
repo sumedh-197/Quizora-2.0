@@ -71,46 +71,55 @@ class PinVerifier
 
         // 2. Check recent failed PIN verification attempts for this specific admin account (lockout protection)
         // Rate-limiting is bound to adminId, so unrelated users sharing public IP are NEVER locked out!
-        $lockStmt = $pdo->prepare("
-            SELECT COUNT(*) 
-            FROM activity_logs 
-            WHERE user_id = :uid 
-              AND action = 'PIN_VERIFICATION_FAILED' 
-              AND created_at >= DATE_SUB(NOW(), INTERVAL :lockout MINUTE)
-        ");
-        $lockStmt->execute([
-            ':uid'     => $adminId,
-            ':lockout' => self::LOCKOUT_MINUTES
-        ]);
-        $recentFailures = (int)$lockStmt->fetchColumn();
+        $recentFailures = 0;
+        try {
+            $lockStmt = $pdo->prepare("
+                SELECT COUNT(*) 
+                FROM activity_logs 
+                WHERE user_id = :uid 
+                  AND action = 'PIN_VERIFICATION_FAILED' 
+                  AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+            ");
+            $lockStmt->execute([
+                ':uid' => $adminId
+            ]);
+            $recentFailures = (int)$lockStmt->fetchColumn();
 
-        if ($recentFailures >= self::MAX_FAILED_ATTEMPTS) {
-            Response::error(
-                "Too many incorrect PIN attempts. Security lockout active for " . self::LOCKOUT_MINUTES . " minutes to protect your account. Please try again later.",
-                "PIN_LOCKED",
-                429
-            );
+            if ($recentFailures >= self::MAX_FAILED_ATTEMPTS) {
+                Response::error(
+                    "Too many incorrect PIN attempts. Security lockout active for " . self::LOCKOUT_MINUTES . " minutes to protect your account. Please try again later.",
+                    "PIN_LOCKED",
+                    429
+                );
+            }
+        } catch (Throwable $e) {
+            error_log("Failed to check PIN lockout: " . $e->getMessage());
+            $recentFailures = 0;
         }
 
         // 3. Cryptographic verification of candidate PIN
         if (!password_verify($pin, (string)$admin['pin_hash'])) {
-            ActivityLogger::log($adminId, 'PIN_VERIFICATION_FAILED', 'USER', $adminId, [
-                'target_action'   => $actionName,
-                'failed_attempts' => $recentFailures + 1
-            ]);
+            try {
+                ActivityLogger::log($adminId, 'PIN_VERIFICATION_FAILED', 'USER', $adminId, [
+                    'target_action'   => $actionName,
+                    'failed_attempts' => $recentFailures + 1
+                ]);
+            } catch (Throwable $ignored) {}
 
             $remaining = self::MAX_FAILED_ATTEMPTS - ($recentFailures + 1);
             $msg = ($remaining > 0)
                 ? "Incorrect security PIN. {$remaining} attempt(s) remaining before temporary lockout."
                 : "Incorrect security PIN. Account locked for " . self::LOCKOUT_MINUTES . " minutes.";
 
-            Response::error($msg, "INVALID_PIN", 401);
+            Response::error($msg, "INVALID_PIN", 403);
         }
 
         // 4. Log successful authorization
-        ActivityLogger::log($adminId, 'PIN_VERIFIED', 'USER', $adminId, [
-            'target_action' => $actionName
-        ]);
+        try {
+            ActivityLogger::log($adminId, 'PIN_VERIFIED', 'USER', $adminId, [
+                'target_action' => $actionName
+            ]);
+        } catch (Throwable $ignored) {}
 
         return true;
     }

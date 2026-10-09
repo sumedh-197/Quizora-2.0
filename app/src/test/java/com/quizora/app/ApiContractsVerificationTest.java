@@ -388,4 +388,80 @@ public class ApiContractsVerificationTest {
         Assert.assertEquals("Semester Final Exam Schedule", item.get("title"));
         Assert.assertEquals("Exams commence on Monday 9 AM sharp.", item.get("message"));
     }
+
+    @Test
+    public void testClassDeleteSuccessResponseParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Class 'Class 12-C' deleted successfully.\",\n" +
+                "  \"data\": {\n" +
+                "    \"deleted_class_id\": 5\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, Object>>>() {}.getType();
+        ApiResponse<Map<String, Object>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertEquals("Class 'Class 12-C' deleted successfully.", response.getMessage());
+        Assert.assertNotNull(response.getData());
+        Assert.assertEquals(5, ((Number) response.getData().get("deleted_class_id")).intValue());
+    }
+
+    @Test
+    public void testAdminTestAttemptsResponseParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Attempts retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"test\": {\n" +
+                "      \"id\": 10,\n" +
+                "      \"title\": \"Physics Mechanics Midterm\",\n" +
+                "      \"subject\": \"Physics\",\n" +
+                "      \"total_marks\": 100.0,\n" +
+                "      \"is_result_published\": true,\n" +
+                "      \"result_mode\": \"MANUAL\",\n" +
+                "      \"status\": \"PUBLISHED\"\n" +
+                "    },\n" +
+                "    \"attempts\": [\n" +
+                "      {\n" +
+                "        \"attempt_id\": 42,\n" +
+                "        \"status\": \"SUBMITTED\",\n" +
+                "        \"score\": 88.5,\n" +
+                "        \"percentage\": 88.5,\n" +
+                "        \"total_marks\": 100.0,\n" +
+                "        \"correct_count\": 18,\n" +
+                "        \"wrong_count\": 2,\n" +
+                "        \"first_name\": \"Amit\",\n" +
+                "        \"last_name\": \"Sharma\",\n" +
+                "        \"email\": \"amit@quizora.com\",\n" +
+                "        \"class_name\": \"Class 12-A\",\n" +
+                "        \"rank\": 1\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<AdminTestAttemptsResponse>>() {}.getType();
+        ApiResponse<AdminTestAttemptsResponse> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        AdminTestAttemptsResponse data = response.getData();
+        Assert.assertNotNull(data);
+        Assert.assertNotNull(data.getTest());
+        Assert.assertEquals(10, data.getTest().getId());
+        Assert.assertEquals("Physics Mechanics Midterm", data.getTest().getTitle());
+        Assert.assertTrue(data.getTest().isResultPublished());
+
+        List<AdminAttemptModel> attempts = data.getAttempts();
+        Assert.assertEquals(1, attempts.size());
+        AdminAttemptModel att = attempts.get(0);
+        Assert.assertEquals(42, att.getAttemptId());
+        Assert.assertEquals("SUBMITTED", att.getStatus());
+        Assert.assertEquals(Double.valueOf(88.5), att.getScore());
+        Assert.assertEquals("Amit Sharma", att.getFullName());
+        Assert.assertEquals(Integer.valueOf(1), att.getRank());
+    }
 }

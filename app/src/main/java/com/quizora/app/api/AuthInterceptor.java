@@ -190,7 +190,14 @@ public class AuthInterceptor implements Interceptor {
         }
 
         if (response.code() == 401) {
-            if (!path.contains("/auth/login.php") && !path.contains("/auth/verify_otp.php")) {
+            boolean isPinAction = path.contains("/auth/pin_") || path.contains("pin_verify.php");
+            boolean hasPinErrorCode = finalPeekBody != null && (
+                    finalPeekBody.contains("INVALID_PIN") ||
+                    finalPeekBody.contains("PIN_REQUIRED") ||
+                    finalPeekBody.contains("PIN_LOCKED") ||
+                    finalPeekBody.contains("PIN_NOT_SET")
+            );
+            if (!isPinAction && !hasPinErrorCode && !path.contains("/auth/login.php") && !path.contains("/auth/verify_otp.php")) {
                 if (sessionManager != null && sessionManager.isLoggedIn()) {
                     if (sSessionExpiredTriggered.compareAndSet(false, true)) {
                         sessionManager.clearSession();

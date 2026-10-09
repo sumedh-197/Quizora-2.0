@@ -37,6 +37,9 @@ public class AdminStudentsFragment extends Fragment {
     private String currentStatusFilter = "ALL";
     private String currentSearchQuery = "";
 
+    private Integer currentClassFilterId = null;
+    private final List<com.quizora.app.models.ClassModel> classList = new java.util.ArrayList<>();
+
     public static AdminStudentsFragment newInstance(String initialFilter) {
         AdminStudentsFragment fragment = new AdminStudentsFragment();
         Bundle args = new Bundle();
@@ -106,10 +109,57 @@ public class AdminStudentsFragment extends Fragment {
         binding.btnFilterPending.setOnClickListener(v -> setFilter("PENDING"));
 
         binding.btnSortStudents.setOnClickListener(v -> showSortDialog());
-        binding.btnRetryStudents.setOnClickListener(v -> loadStudents());
+        binding.btnRetryStudents.setOnClickListener(v -> {
+            loadClassesForFilter();
+            loadStudents();
+        });
 
         updateFilterButtonsUI();
+        loadClassesForFilter();
         loadStudents();
+    }
+
+    private void loadClassesForFilter() {
+        adminRepository.getClasses(new AdminRepository.ApiCallback<List<com.quizora.app.models.ClassModel>>() {
+            @Override
+            public void onSuccess(List<com.quizora.app.models.ClassModel> data, String message) {
+                if (!isAdded()) return;
+                classList.clear();
+                List<String> classNames = new java.util.ArrayList<>();
+                classNames.add("All Classes");
+                if (data != null && !data.isEmpty()) {
+                    classList.addAll(data);
+                    for (com.quizora.app.models.ClassModel c : classList) {
+                        classNames.add(c.getClassName() + " (" + c.getAcademicYear() + ")");
+                    }
+                }
+                android.widget.ArrayAdapter<String> spinnerAdapter = new android.widget.ArrayAdapter<>(
+                        requireContext(),
+                        android.R.layout.simple_spinner_dropdown_item,
+                        classNames
+                );
+                binding.spinnerStudentClassFilter.setAdapter(spinnerAdapter);
+                binding.spinnerStudentClassFilter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                        if (position == 0) {
+                            currentClassFilterId = null;
+                        } else if (position - 1 < classList.size()) {
+                            currentClassFilterId = classList.get(position - 1).getId();
+                        }
+                        filterAndRender();
+                    }
+
+                    @Override
+                    public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+                });
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                // Non-fatal: if classes fail to load, default to All Classes
+            }
+        });
     }
 
     private void showSortDialog() {
@@ -186,7 +236,7 @@ public class AdminStudentsFragment extends Fragment {
     }
 
     private void filterAndRender() {
-        adapter.applyFilter(currentSearchQuery, currentStatusFilter);
+        adapter.applyFilter(currentSearchQuery, currentStatusFilter, currentClassFilterId);
         if (adapter.getFilteredCount() == 0) {
             binding.tvEmptyStudents.setVisibility(View.VISIBLE);
             binding.rvStudentsList.setVisibility(View.GONE);

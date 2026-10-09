@@ -590,6 +590,27 @@ public class AdminRepository {
         mApi.getPromotionHistory().enqueue(new MapCallback(callback));
     }
 
+    public void getPromotionDetails(int promotionId, ApiCallback<Map<String, Object>> callback) {
+        mApi.getPromotionDetails(promotionId).enqueue(new MapCallback(callback));
+    }
+
+    // --- Student Requests ---
+    public void getAdminRequests(String status, String type, ApiCallback<Map<String, Object>> callback) {
+        mApi.getAdminRequests(status, type).enqueue(new MapCallback(callback));
+    }
+
+    public void reviewAdminRequest(int requestId, String requestType, String action, String remarks, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("request_id", requestId);
+        req.put("request_type", requestType);
+        req.put("action", action);
+        if (remarks != null && !remarks.trim().isEmpty()) {
+            req.put("remarks", remarks.trim());
+            req.put("reason", remarks.trim());
+        }
+        mApi.reviewAdminRequest(req).enqueue(new MapCallback(callback));
+    }
+
     // --- Feedback ---
     public void getFeedback(String status, ApiCallback<Map<String, Object>> callback) {
         mApi.getAdminFeedback(status).enqueue(new MapCallback(callback));
@@ -598,7 +619,9 @@ public class AdminRepository {
     public void resolveFeedback(int feedbackId, String resolutionNotes, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> req = new HashMap<>();
         req.put("feedback_id", feedbackId);
+        req.put("admin_reply", resolutionNotes);
         req.put("resolution_notes", resolutionNotes);
+        req.put("status", "RESOLVED");
         mApi.resolveFeedback(req).enqueue(new MapCallback(callback));
     }
 
