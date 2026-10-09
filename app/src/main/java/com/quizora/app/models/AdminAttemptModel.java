@@ -175,4 +175,44 @@ public class AdminAttemptModel {
         String s = getStatus();
         return "SUBMITTED".equalsIgnoreCase(s) || "TIMED_OUT".equalsIgnoreCase(s);
     }
+
+    public void setAttemptId(int attemptId) {
+        this.attemptId = attemptId;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    public void setScore(Double score) {
+        this.score = score;
+    }
+
+    public void setSubmissionTime(String submissionTime) {
+        this.submissionTime = submissionTime;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public void setClassName(String className) {
+        this.className = className;
+    }
+
+    public void setTotalMarks(Double totalMarks) {
+        this.totalMarks = totalMarks;
+    }
+
+    public void setPercentage(Double percentage) {
+        this.percentage = percentage;
+    }
 }

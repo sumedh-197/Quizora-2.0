@@ -23,7 +23,9 @@ $stmt = $pdo->query("
            t.created_at,
            COUNT(DISTINCT tq.id) as question_count,
            COUNT(DISTINCT ta.student_id) as assigned_student_count,
-           COUNT(DISTINCT att.id) as attempt_count
+           COUNT(DISTINCT att.id) as attempt_count,
+           COUNT(DISTINCT CASE WHEN att.status IN ('SUBMITTED', 'TIMED_OUT') THEN att.id END) as completed_count,
+           COUNT(DISTINCT CASE WHEN att.status = 'IN_PROGRESS' THEN att.id END) as in_progress_count
     FROM tests t
     LEFT JOIN test_questions tq ON tq.test_id = t.id
     LEFT JOIN test_assignments ta ON ta.test_id = t.id
@@ -52,6 +54,11 @@ foreach ($rows as $row) {
         $status = 'DRAFT';
     }
 
+    $assigned = max((int)$row['assigned_student_count'], (int)$row['attempt_count']);
+    $completed = (int)$row['completed_count'];
+    $inProgress = (int)$row['in_progress_count'];
+    $notAttempted = max(0, $assigned - ($completed + $inProgress));
+
     $tests[] = [
         'id'                         => (int)$row['id'],
         'title'                      => $row['title'],
@@ -69,8 +76,11 @@ foreach ($rows as $row) {
         'raw_status'                 => $rawStatus,
         'created_at'                 => $row['created_at'],
         'question_count'             => (int)$row['question_count'],
-        'assigned_student_count'     => (int)$row['assigned_student_count'],
-        'attempt_count'              => (int)$row['attempt_count']
+        'assigned_student_count'     => $assigned,
+        'attempt_count'              => (int)$row['attempt_count'],
+        'completed_count'            => $completed,
+        'in_progress_count'          => $inProgress,
+        'not_attempted_count'        => $notAttempted
     ];
 }
 

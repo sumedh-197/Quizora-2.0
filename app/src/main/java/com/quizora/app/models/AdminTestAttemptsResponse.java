@@ -9,6 +9,9 @@ public class AdminTestAttemptsResponse {
     @SerializedName("test")
     private TestMetadata test;
 
+    @SerializedName("stats")
+    private TestStats stats;
+
     @SerializedName("attempts")
     private List<AdminAttemptModel> attempts;
 
@@ -16,8 +19,77 @@ public class AdminTestAttemptsResponse {
         return test;
     }
 
+    public TestStats getStats() {
+        return stats;
+    }
+
     public List<AdminAttemptModel> getAttempts() {
         return attempts != null ? attempts : new ArrayList<>();
+    }
+
+    public static class TestStats {
+        @SerializedName("assigned_students")
+        private int assignedStudents;
+
+        @SerializedName("attempted_students")
+        private int attemptedStudents;
+
+        @SerializedName("completed_students")
+        private int completedStudents;
+
+        @SerializedName("in_progress_students")
+        private int inProgressStudents;
+
+        @SerializedName("not_attempted_students")
+        private int notAttemptedStudents;
+
+        @SerializedName("highest_score")
+        private double highestScore;
+
+        @SerializedName("lowest_score")
+        private double lowestScore;
+
+        @SerializedName("average_score")
+        private double averageScore;
+
+        @SerializedName("completion_rate")
+        private double completionRate;
+
+        public int getAssignedStudents() {
+            return assignedStudents;
+        }
+
+        public int getAttemptedStudents() {
+            return attemptedStudents;
+        }
+
+        public int getCompletedStudents() {
+            return completedStudents;
+        }
+
+        public int getInProgressStudents() {
+            return inProgressStudents;
+        }
+
+        public int getNotAttemptedStudents() {
+            return notAttemptedStudents;
+        }
+
+        public double getHighestScore() {
+            return highestScore;
+        }
+
+        public double getLowestScore() {
+            return lowestScore;
+        }
+
+        public double getAverageScore() {
+            return averageScore;
+        }
+
+        public double getCompletionRate() {
+            return completionRate;
+        }
     }
 
     public static class TestMetadata {

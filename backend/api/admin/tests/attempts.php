@@ -78,18 +78,32 @@ $attempts = $attStmt->fetchAll();
 $totalAssigned = count($attempts);
 $attemptedCount = 0;
 $completedCount = 0;
+$inProgressCount = 0;
 $notAttemptedCount = 0;
 
+$completedScores = [];
+
 foreach ($attempts as $att) {
-    if (($att['status'] ?? '') === 'NOT_ATTEMPTED') {
+    $st = $att['status'] ?? '';
+    if ($st === 'NOT_ATTEMPTED') {
         $notAttemptedCount++;
     } else {
         $attemptedCount++;
-        if (in_array($att['status'], ['SUBMITTED', 'TIMED_OUT'], true)) {
+        if ($st === 'IN_PROGRESS') {
+            $inProgressCount++;
+        } else if (in_array($st, ['SUBMITTED', 'TIMED_OUT'], true)) {
             $completedCount++;
+            if ($att['score'] !== null) {
+                $completedScores[] = (float)$att['score'];
+            }
         }
     }
 }
+
+$highestScore = !empty($completedScores) ? max($completedScores) : 0.0;
+$lowestScore = !empty($completedScores) ? min($completedScores) : 0.0;
+$avgScore = !empty($completedScores) ? round(array_sum($completedScores) / count($completedScores), 2) : 0.0;
+$completionRate = $totalAssigned > 0 ? round(($completedCount / $totalAssigned) * 100, 1) : 0.0;
 
 // Compute competition ranking for completed attempts ("1224" tied ranking)
 $scoreMap = [];
@@ -162,7 +176,12 @@ Response::success("Test attempts retrieved", [
         'assigned_students'      => $totalAssigned,
         'attempted_students'     => $attemptedCount,
         'completed_students'     => $completedCount,
-        'not_attempted_students' => $notAttemptedCount
+        'in_progress_students'   => $inProgressCount,
+        'not_attempted_students' => $notAttemptedCount,
+        'highest_score'          => (float)$highestScore,
+        'lowest_score'           => (float)$lowestScore,
+        'average_score'          => (float)$avgScore,
+        'completion_rate'        => (float)$completionRate
     ],
     'attempts' => $formattedAttempts
 ]);

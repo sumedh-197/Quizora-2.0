@@ -55,6 +55,39 @@ public class AdminTestModel {
     @SerializedName("attempt_count")
     private int attemptCount;
 
+    @SerializedName("completed_count")
+    private int completedCount;
+
+    @SerializedName("in_progress_count")
+    private int inProgressCount;
+
+    @SerializedName("not_attempted_count")
+    private int notAttemptedCount;
+
+    public int getCompletedCount() {
+        return completedCount;
+    }
+
+    public void setCompletedCount(int completedCount) {
+        this.completedCount = completedCount;
+    }
+
+    public int getInProgressCount() {
+        return inProgressCount;
+    }
+
+    public void setInProgressCount(int inProgressCount) {
+        this.inProgressCount = inProgressCount;
+    }
+
+    public int getNotAttemptedCount() {
+        return notAttemptedCount;
+    }
+
+    public void setNotAttemptedCount(int notAttemptedCount) {
+        this.notAttemptedCount = notAttemptedCount;
+    }
+
     public int getId() {
         return id;
     }
