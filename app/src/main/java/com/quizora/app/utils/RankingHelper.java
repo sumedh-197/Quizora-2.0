@@ -43,16 +43,14 @@ public final class RankingHelper {
 
         // Separate eligible completed attempts from others
         List<AdminAttemptModel> eligible = new ArrayList<>();
+        List<AdminAttemptModel> nonEligible = new ArrayList<>();
         for (AdminAttemptModel a : attempts) {
             if (isEligibleForRanking(a)) {
                 eligible.add(a);
             } else {
                 a.setRank(null);
+                nonEligible.add(a);
             }
-        }
-
-        if (eligible.isEmpty()) {
-            return;
         }
 
         // Sort eligible attempts descending by score, tie-break by submission time or name
@@ -89,5 +87,20 @@ public final class RankingHelper {
             tiedCount++;
             previousScore = currentScore;
         }
+
+        // Sort non-eligible: IN_PROGRESS first, then NOT_ATTEMPTED alphabetically
+        Collections.sort(nonEligible, (n1, n2) -> {
+            boolean p1 = "IN_PROGRESS".equalsIgnoreCase(n1.getStatus());
+            boolean p2 = "IN_PROGRESS".equalsIgnoreCase(n2.getStatus());
+            if (p1 && !p2) return -1;
+            if (!p1 && p2) return 1;
+            String name1 = n1.getFullName() != null ? n1.getFullName() : "";
+            String name2 = n2.getFullName() != null ? n2.getFullName() : "";
+            return name1.compareToIgnoreCase(name2);
+        });
+
+        attempts.clear();
+        attempts.addAll(eligible);
+        attempts.addAll(nonEligible);
     }
 }

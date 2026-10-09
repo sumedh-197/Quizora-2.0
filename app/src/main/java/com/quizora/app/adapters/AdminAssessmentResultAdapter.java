@@ -147,26 +147,6 @@ public class AdminAssessmentResultAdapter extends RecyclerView.Adapter<AdminAsse
                 binding.layoutTestCardSchedule.setVisibility(View.GONE);
             }
 
-            // Metrics
-            int assigned = test.getAssignedStudentCount();
-            int completed = test.getCompletedCount();
-            int inProgress = test.getInProgressCount();
-            int notAttempted = test.getNotAttemptedCount();
-            if (notAttempted == 0 && assigned > (completed + inProgress)) {
-                notAttempted = assigned - (completed + inProgress);
-            }
-
-            binding.tvTestCardAssignedCount.setText(String.valueOf(assigned));
-            binding.tvTestCardCompletedCount.setText(String.valueOf(completed));
-            binding.tvTestCardInProgressCount.setText(String.valueOf(inProgress));
-            binding.tvTestCardNotAttemptedCount.setText(String.valueOf(notAttempted));
-
-            int qCount = test.getQuestionCount();
-            double totalMarks = test.getTotalMarks();
-            binding.tvTestCardQuestionsMarks.setText(
-                    qCount + (qCount == 1 ? " Question" : " Questions") + " • " + (int) totalMarks + " Marks"
-            );
-
             itemView.setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onTestClick(test);

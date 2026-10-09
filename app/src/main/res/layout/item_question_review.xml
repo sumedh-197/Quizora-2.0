@@ -32,6 +32,21 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvReviewQuestionTypeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_badge_info"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:textColor="@color/brand_primary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvReviewQuestionStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

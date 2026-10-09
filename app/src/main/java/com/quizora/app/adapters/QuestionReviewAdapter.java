@@ -44,6 +44,16 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         holder.tvNumber.setText("Question " + (position + 1));
         holder.tvText.setText(q.getQuestionText());
 
+        if (holder.tvTypeBadge != null) {
+            String type = q.getQuestionType();
+            if (type != null && !type.isEmpty()) {
+                holder.tvTypeBadge.setText(type.toUpperCase(java.util.Locale.US));
+                holder.tvTypeBadge.setVisibility(View.VISIBLE);
+            } else {
+                holder.tvTypeBadge.setVisibility(View.GONE);
+            }
+        }
+
         if (q.isAnswered()) {
             if (q.isCorrect()) {
                 holder.tvStatus.setText("✓ Correct (+" + String.format(java.util.Locale.US, "%.1f", q.getMarksAwarded()) + " Marks)");
@@ -123,6 +133,7 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         TextView tvExplanation;
         TextView tvNumber;
         TextView tvStatus;
+        TextView tvTypeBadge;
         TextView tvText;
         TextView tvMarksInfo;
 
@@ -130,6 +141,7 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
             super(itemView);
             this.tvNumber = itemView.findViewById(R.id.tvReviewQuestionNumber);
             this.tvStatus = itemView.findViewById(R.id.tvReviewQuestionStatus);
+            this.tvTypeBadge = itemView.findViewById(R.id.tvReviewQuestionTypeBadge);
             this.tvMarksInfo = itemView.findViewById(R.id.tvReviewMarksInfo);
             this.tvText = itemView.findViewById(R.id.tvReviewQuestionText);
             this.optionsContainer = itemView.findViewById(R.id.reviewOptionsContainer);

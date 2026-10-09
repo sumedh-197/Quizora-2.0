@@ -243,6 +243,9 @@ public class TestResultModel {
         @SerializedName("question_id")
         private int questionId;
 
+        @SerializedName("question_type")
+        private String questionType;
+
         @SerializedName("question_text")
         private String questionText;
 
@@ -276,6 +279,14 @@ public class TestResultModel {
 
         public void setQuestionId(int questionId) {
             this.questionId = questionId;
+        }
+
+        public String getQuestionType() {
+            return questionType != null ? questionType : "MCQ";
+        }
+
+        public void setQuestionType(String questionType) {
+            this.questionType = questionType;
         }
 
         public String getQuestionText() {

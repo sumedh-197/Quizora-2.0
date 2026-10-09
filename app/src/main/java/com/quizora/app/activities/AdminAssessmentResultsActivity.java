@@ -75,6 +75,11 @@ public class AdminAssessmentResultsActivity extends AppCompatActivity {
         setupSearch();
 
         binding.btnRetryAssessmentResults.setOnClickListener(v -> loadResults());
+        binding.btnViewTestDetails.setOnClickListener(v -> {
+            Intent intent = new Intent(this, AdminTestPreviewActivity.class);
+            intent.putExtra(AdminTestPreviewActivity.EXTRA_TEST_ID, testId);
+            startActivity(intent);
+        });
 
         loadResults();
     }
@@ -201,58 +206,31 @@ public class AdminAssessmentResultsActivity extends AppCompatActivity {
         int completed = 0;
         int inProgress = 0;
         int notAttempted = 0;
-        double highest = 0.0;
-        double lowest = 0.0;
-        double avg = 0.0;
-        double compRate = 0.0;
 
         if (stats != null) {
             assigned = stats.getAssignedStudents();
             completed = stats.getCompletedStudents();
             inProgress = stats.getInProgressStudents();
             notAttempted = stats.getNotAttemptedStudents();
-            highest = stats.getHighestScore();
-            lowest = stats.getLowestScore();
-            avg = stats.getAverageScore();
-            compRate = stats.getCompletionRate();
         } else {
             // Safe fallback calculated client-side from raw attempts
             assigned = rawAttempts.size();
-            List<Double> scores = new ArrayList<>();
             for (AdminAttemptModel a : rawAttempts) {
                 String st = a.getStatus();
                 if ("IN_PROGRESS".equalsIgnoreCase(st)) {
                     inProgress++;
                 } else if ("SUBMITTED".equalsIgnoreCase(st) || "TIMED_OUT".equalsIgnoreCase(st) || "COMPLETED".equalsIgnoreCase(st)) {
                     completed++;
-                    if (a.getScore() != null) scores.add(a.getScore());
                 } else {
                     notAttempted++;
                 }
             }
-            if (!scores.isEmpty()) {
-                double sum = 0.0;
-                highest = scores.get(0);
-                lowest = scores.get(0);
-                for (double s : scores) {
-                    sum += s;
-                    if (s > highest) highest = s;
-                    if (s < lowest) lowest = s;
-                }
-                avg = sum / scores.size();
-            }
-            compRate = assigned > 0 ? ((double) completed / assigned) * 100.0 : 0.0;
         }
 
         binding.tvStatAssigned.setText(String.valueOf(assigned));
         binding.tvStatCompleted.setText(String.valueOf(completed));
         binding.tvStatInProgress.setText(String.valueOf(inProgress));
         binding.tvStatNotAttempted.setText(String.valueOf(notAttempted));
-
-        binding.tvStatHighestScore.setText(String.format(Locale.getDefault(), "%.1f", highest));
-        binding.tvStatLowestScore.setText(String.format(Locale.getDefault(), "%.1f", lowest));
-        binding.tvStatAverageScore.setText(String.format(Locale.getDefault(), "%.1f", avg));
-        binding.tvStatCompletionRate.setText(String.format(Locale.getDefault(), "%.1f%%", compRate));
 
         int totalQ = 0;
         if (!rawAttempts.isEmpty() && rawAttempts.get(0).getTotalQuestions() != null) {
