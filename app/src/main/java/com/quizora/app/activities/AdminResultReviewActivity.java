@@ -99,6 +99,26 @@ public class AdminResultReviewActivity extends AppCompatActivity {
                 if (AdminResultReviewActivity.this.binding.tvReviewStudentClass != null) {
                     AdminResultReviewActivity.this.binding.tvReviewStudentClass.setText("Class: " + (sClass != null ? sClass : "-"));
                 }
+                int officialRank = AdminResultReviewActivity.this.getIntent().getIntExtra("official_rank", 0);
+                if (officialRank > 0 && AdminResultReviewActivity.this.binding.tvReviewOfficialRankBadge != null) {
+                    AdminResultReviewActivity.this.binding.tvReviewOfficialRankBadge.setText("Official Rank #" + officialRank);
+                    AdminResultReviewActivity.this.binding.tvReviewOfficialRankBadge.setVisibility(View.VISIBLE);
+                } else if (AdminResultReviewActivity.this.binding.tvReviewOfficialRankBadge != null) {
+                    AdminResultReviewActivity.this.binding.tvReviewOfficialRankBadge.setVisibility(View.GONE);
+                }
+
+                if (AdminResultReviewActivity.this.binding.tvReviewPublicationBadge != null) {
+                    if (data.isPublished()) {
+                        AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setText("Results Released");
+                        AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setBackgroundResource(R.drawable.bg_badge_success);
+                        AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setTextColor(AdminResultReviewActivity.this.getResources().getColor(R.color.status_success));
+                    } else {
+                        AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setText("Results Hidden");
+                        AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setBackgroundResource(R.drawable.bg_badge_info);
+                        AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setTextColor(AdminResultReviewActivity.this.getResources().getColor(R.color.brand_primary));
+                    }
+                    AdminResultReviewActivity.this.binding.tvReviewPublicationBadge.setVisibility(View.VISIBLE);
+                }
                 String attemptTime = data.getSubmissionTime() != null && !data.getSubmissionTime().isEmpty()
                         ? data.getSubmissionTime() : data.getServerStartTime();
                 if (attemptTime != null && !attemptTime.isEmpty()) {

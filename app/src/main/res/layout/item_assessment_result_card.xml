@@ -19,7 +19,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Title, Subject & Status Badges -->
+        <!-- Header: Title, Subject & Statuses -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -83,7 +83,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="2dp"
-                    android:text="Published"
+                    android:text="Results Released"
                     android:textColor="@color/status_success"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -92,7 +92,7 @@
 
         </LinearLayout>
 
-        <!-- Schedule / Date info if available -->
+        <!-- Schedule / Date info -->
         <LinearLayout
             android:id="@+id/layoutTestCardSchedule"
             android:layout_width="match_parent"
@@ -125,7 +125,7 @@
             android:layout_marginBottom="12dp"
             android:background="@color/border_light" />
 
-        <!-- Key Metrics Grid -->
+        <!-- Key Metrics Row (Assigned, Completed, In Progress, Not Attempted) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -233,11 +233,11 @@
 
         </LinearLayout>
 
-        <!-- Total Questions and Total Marks Footer -->
+        <!-- Total Questions, Marks & View Results Action -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -246,17 +246,38 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="20 Questions • 100 Marks"
+                android:text="4 Questions • 4 Marks"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="View Results →"
-                android:textColor="@color/brand_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_info"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="View Results"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_arrow_forward"
+                    app:tint="@color/brand_primary" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

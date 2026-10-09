@@ -66,17 +66,7 @@ public class AdminAssessmentResultsActivity extends AppCompatActivity {
             binding.tvHeaderAssessmentSubject.setText("Subject: General");
         }
 
-        rankedStudentAdapter = new AdminRankedStudentAdapter(attempt -> {
-            if (attempt != null && attempt.getAttemptId() > 0) {
-                Intent intent = new Intent(AdminAssessmentResultsActivity.this, AdminResultReviewActivity.class);
-                intent.putExtra(AdminResultReviewActivity.EXTRA_ATTEMPT_ID, attempt.getAttemptId());
-                intent.putExtra("student_name", attempt.getFullName());
-                intent.putExtra("class_name", attempt.getClassName());
-                startActivity(intent);
-            } else {
-                Toast.makeText(AdminAssessmentResultsActivity.this, "This student has not submitted an attempt yet.", Toast.LENGTH_SHORT).show();
-            }
-        });
+        rankedStudentAdapter = new AdminRankedStudentAdapter(this::openStudentReview);
 
         binding.rvRankedStudentsList.setLayoutManager(new LinearLayoutManager(this));
         binding.rvRankedStudentsList.setAdapter(rankedStudentAdapter);
@@ -329,7 +319,44 @@ public class AdminAssessmentResultsActivity extends AppCompatActivity {
             intent.putExtra(AdminResultReviewActivity.EXTRA_ATTEMPT_ID, attempt.getAttemptId());
             intent.putExtra("student_name", attempt.getFullName());
             intent.putExtra("class_name", attempt.getClassName());
+            if (attempt.getRank() != null && attempt.getRank() > 0) {
+                intent.putExtra("official_rank", attempt.getRank());
+            }
             startActivity(intent);
+        } else if (attempt != null) {
+            showStudentStatusDialog(attempt);
         }
+    }
+
+    private void showStudentStatusDialog(AdminAttemptModel attempt) {
+        String name = attempt.getFullName();
+        String email = attempt.getEmail();
+        String className = attempt.getClassName();
+        String status = attempt.getStatus();
+
+        String statusTitle;
+        String statusDesc;
+
+        if ("IN_PROGRESS".equalsIgnoreCase(status)) {
+            statusTitle = "Exam In Progress";
+            statusDesc = "This student has started this assessment and their attempt is currently ongoing.\n\n"
+                    + "Once submitted or upon timer expiration, evaluated scores, answers, and ranks will be available.";
+        } else {
+            statusTitle = "No Attempt Submitted";
+            statusDesc = "This student is assigned to \"" + (testTitle != null && !testTitle.isEmpty() ? testTitle : "this assessment") + "\" but has not started or submitted an attempt yet.\n\n"
+                    + "Results and answers will be recorded as soon as an attempt is completed and submitted.";
+        }
+
+        String message = "Student: " + name + "\n"
+                + (email != null && !email.isEmpty() ? "Email: " + email + "\n" : "")
+                + "Class: " + className + "\n\n"
+                + statusDesc;
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(statusTitle)
+                .setMessage(message)
+                .setIcon(R.drawable.ic_info)
+                .setPositiveButton("Close", null)
+                .show();
     }
 }

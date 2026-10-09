@@ -194,26 +194,28 @@ public class AdminRankedStudentAdapter extends RecyclerView.Adapter<AdminRankedS
                 double maxMarks = (attempt.getTotalMarks() != null && attempt.getTotalMarks() > 0)
                         ? attempt.getTotalMarks() : testTotalMarks;
                 binding.tvStudentRankScore.setText(String.format(Locale.getDefault(), "%.1f / %.0f", score, maxMarks));
+                binding.tvStudentRankScore.setTextColor(context.getResources().getColor(R.color.brand_primary));
 
                 Double pct = attempt.getPercentage();
                 if (pct == null && maxMarks > 0) {
                     pct = (score / maxMarks) * 100.0;
                 }
                 if (pct != null) {
-                    binding.tvStudentRankPercentage.setText(String.format(Locale.getDefault(), "%.1f%%", pct));
+                    binding.tvStudentRankPercentage.setVisibility(View.VISIBLE);
+                    binding.tvStudentRankPercentage.setText(String.format(Locale.getDefault(), "(%.1f%%)", pct));
                 } else {
-                    binding.tvStudentRankPercentage.setText("—");
+                    binding.tvStudentRankPercentage.setVisibility(View.GONE);
                 }
             } else if ("IN_PROGRESS".equalsIgnoreCase(status)) {
                 binding.layoutScoreColumn.setVisibility(View.VISIBLE);
-                binding.tvStudentRankScore.setText("Exam Active");
+                binding.tvStudentRankScore.setText("Exam In Progress");
                 binding.tvStudentRankScore.setTextColor(context.getResources().getColor(R.color.status_warning));
-                binding.tvStudentRankPercentage.setText("In Progress");
+                binding.tvStudentRankPercentage.setVisibility(View.GONE);
             } else {
                 binding.layoutScoreColumn.setVisibility(View.VISIBLE);
-                binding.tvStudentRankScore.setText("No Submission");
+                binding.tvStudentRankScore.setText("No attempt submitted");
                 binding.tvStudentRankScore.setTextColor(context.getResources().getColor(R.color.text_tertiary));
-                binding.tvStudentRankPercentage.setText("Not attempted");
+                binding.tvStudentRankPercentage.setVisibility(View.GONE);
             }
 
             itemView.setOnClickListener(v -> {
