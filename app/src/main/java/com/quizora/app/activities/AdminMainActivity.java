@@ -36,6 +36,22 @@ public class AdminMainActivity extends AppCompatActivity {
             startActivity(new Intent(AdminMainActivity.this, AdminNotificationsActivity.class));
         });
         this.binding.bottomNavAdmin.setOnItemSelectedListener(this::handleNavigationItemSelected);
+
+        // Handle Android Back Navigation:
+        // Students, Tests, Results, More -> Return to Home tab
+        // Home -> Exit application
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (binding.bottomNavAdmin.getSelectedItemId() != R.id.nav_admin_home) {
+                    binding.bottomNavAdmin.setSelectedItemId(R.id.nav_admin_home);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+
         if (getIntent() != null && "PENDING_STUDENTS".equals(getIntent().getStringExtra("NAVIGATE_TO"))) {
             navigateToStudentsTab("PENDING");
         } else if (savedInstanceState == null) {

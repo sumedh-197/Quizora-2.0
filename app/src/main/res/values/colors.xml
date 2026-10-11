@@ -54,6 +54,28 @@
     <color name="rank_bronze">#D97706</color>
     <color name="rank_bronze_bg">#FFEDD5</color>
 
+    <!-- Feedback Categories & Ratings -->
+    <color name="star_gold">#F59E0B</color>
+    <color name="star_gold_light">#FEF3C7</color>
+    <color name="cat_test_bg">#EEF2FF</color>
+    <color name="cat_test_text">#4F46E5</color>
+    <color name="cat_app_bg">#ECFDF5</color>
+    <color name="cat_app_text">#059669</color>
+    <color name="cat_question_bg">#FEF2F2</color>
+    <color name="cat_question_text">#DC2626</color>
+    <color name="cat_general_bg">#F3E8FF</color>
+    <color name="cat_general_text">#7E22CE</color>
+
+    <!-- Avatar Initials Palette -->
+    <color name="avatar_bg_1">#E0E7FF</color>
+    <color name="avatar_text_1">#3730A3</color>
+    <color name="avatar_bg_2">#CCFBF1</color>
+    <color name="avatar_text_2">#115E59</color>
+    <color name="avatar_bg_3">#FCE7F3</color>
+    <color name="avatar_text_3">#9D174D</color>
+    <color name="avatar_bg_4">#FEF3C7</color>
+    <color name="avatar_text_4">#92400E</color>
+
     <!-- Legacy / Compatibility colors -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>

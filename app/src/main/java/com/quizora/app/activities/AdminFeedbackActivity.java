@@ -1,36 +1,56 @@
 package com.quizora.app.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.LayoutInflater;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.button.MaterialButton;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 import com.quizora.app.R;
+import com.quizora.app.adapters.AdminFeedbackAdapter;
 import com.quizora.app.databinding.ActivityAdminFeedbackBinding;
-import com.quizora.app.databinding.ItemAdminFeedbackBinding;
+import com.quizora.app.models.AdminFeedbackModel;
+import com.quizora.app.models.AdminFeedbackSummaryModel;
 import com.quizora.app.repository.AdminRepository;
 
+import java.lang.reflect.Type;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+/**
+ * AdminFeedbackActivity
+ *
+ * Dedicated admin view for inspecting student feedback, platform ratings, and reviews.
+ * Complaint/ticket resolution workflows (status, admin reply, resolve actions) have been
+ * completely removed in favor of clean feedback inspection and student insights.
+ */
 public class AdminFeedbackActivity extends AppCompatActivity {
 
     private ActivityAdminFeedbackBinding binding;
     private AdminRepository adminRepository;
-    private final List<Map<String, Object>> feedbackList = new ArrayList<>();
-    private FeedbackAdapter adapter;
-    private String currentFilter = null; // null for All
+    private final Gson gson = new Gson();
+
+    private final List<AdminFeedbackModel> allFeedbacks = new ArrayList<>();
+    private final List<AdminFeedbackModel> filteredFeedbacks = new ArrayList<>();
+    private AdminFeedbackAdapter adapter;
+
+    // Filters
+    private String selectedCategory = null; // null for All
+    private Integer selectedRating = null;    // null for All
+    private String searchQuery = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,260 +60,264 @@ public class AdminFeedbackActivity extends AppCompatActivity {
 
         adminRepository = new AdminRepository(this);
 
-        binding.toolbarFeedback.setNavigationOnClickListener(v -> finish());
+        setupToolbar();
+        setupRecyclerView();
+        setupSearch();
+        setupFilterButtons();
+        setupStateListeners();
 
-        adapter = new FeedbackAdapter();
+        loadFeedbackData();
+    }
+
+    private void setupToolbar() {
+        binding.toolbarFeedback.setNavigationOnClickListener(v -> finish());
+    }
+
+    private void setupRecyclerView() {
+        adapter = new AdminFeedbackAdapter();
+        adapter.setListener(this::openFeedbackDetailsActivity);
         binding.rvFeedback.setLayoutManager(new LinearLayoutManager(this));
         binding.rvFeedback.setAdapter(adapter);
-
-        binding.btnFeedbackFilterAll.setOnClickListener(v -> setFilter(null));
-        binding.btnFeedbackFilterNew.setOnClickListener(v -> setFilter("NEW"));
-        binding.btnFeedbackFilterReviewed.setOnClickListener(v -> setFilter("REVIEWED"));
-        binding.btnFeedbackFilterResolved.setOnClickListener(v -> setFilter("RESOLVED"));
-
-        updateFilterButtons();
-        loadFeedback();
     }
 
-    private void setFilter(String filter) {
-        currentFilter = filter;
-        updateFilterButtons();
-        loadFeedback();
+    private void setupSearch() {
+        binding.etFeedbackSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                searchQuery = s != null ? s.toString().trim() : "";
+                binding.btnClearSearch.setVisibility(searchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                applyFilters();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        binding.btnClearSearch.setOnClickListener(v -> {
+            binding.etFeedbackSearch.setText("");
+            searchQuery = "";
+            applyFilters();
+        });
     }
 
-    private void updateFilterButtons() {
-        binding.btnFeedbackFilterAll.setStrokeColorResource(currentFilter == null ? R.color.brand_primary : R.color.border_light);
-        binding.btnFeedbackFilterNew.setStrokeColorResource("NEW".equals(currentFilter) ? R.color.brand_primary : R.color.border_light);
-        binding.btnFeedbackFilterReviewed.setStrokeColorResource("REVIEWED".equals(currentFilter) ? R.color.brand_primary : R.color.border_light);
-        binding.btnFeedbackFilterResolved.setStrokeColorResource("RESOLVED".equals(currentFilter) ? R.color.brand_primary : R.color.border_light);
+    private void setupFilterButtons() {
+        // Category filters
+        binding.btnFeedbackFilterAll.setOnClickListener(v -> setCategoryFilter(null));
+        binding.btnFeedbackFilterTest.setOnClickListener(v -> setCategoryFilter("TEST_EXPERIENCE"));
+        binding.btnFeedbackFilterApp.setOnClickListener(v -> setCategoryFilter("APP_PERFORMANCE"));
+        binding.btnFeedbackFilterQuestion.setOnClickListener(v -> setCategoryFilter("QUESTION_ERROR"));
+        binding.btnFeedbackFilterGeneral.setOnClickListener(v -> setCategoryFilter("GENERAL"));
+
+        // Rating filters
+        binding.btnFeedbackRatingAll.setOnClickListener(v -> setRatingFilter(null));
+        binding.btnFeedbackRating5.setOnClickListener(v -> setRatingFilter(5));
+        binding.btnFeedbackRating4.setOnClickListener(v -> setRatingFilter(4));
+        binding.btnFeedbackRating3.setOnClickListener(v -> setRatingFilter(3));
+        binding.btnFeedbackRating2.setOnClickListener(v -> setRatingFilter(2));
+        binding.btnFeedbackRating1.setOnClickListener(v -> setRatingFilter(1));
+
+        // Reset actions
+        binding.btnResetActiveFilters.setOnClickListener(v -> resetAllFilters());
+        binding.btnEmptyResetFilters.setOnClickListener(v -> resetAllFilters());
+
+        updateFilterButtonStyles();
     }
 
-    private void loadFeedback() {
+    private void setupStateListeners() {
+        binding.btnRetryFeedback.setOnClickListener(v -> loadFeedbackData());
+    }
+
+    private void setCategoryFilter(String category) {
+        this.selectedCategory = category;
+        updateFilterButtonStyles();
+        applyFilters();
+    }
+
+    private void setRatingFilter(Integer rating) {
+        this.selectedRating = rating;
+        updateFilterButtonStyles();
+        applyFilters();
+    }
+
+    private void resetAllFilters() {
+        selectedCategory = null;
+        selectedRating = null;
+        searchQuery = "";
+        binding.etFeedbackSearch.setText("");
+        updateFilterButtonStyles();
+        applyFilters();
+    }
+
+    private void updateFilterButtonStyles() {
+        // Category buttons
+        styleChip(binding.btnFeedbackFilterAll, selectedCategory == null);
+        styleChip(binding.btnFeedbackFilterTest, "TEST_EXPERIENCE".equalsIgnoreCase(selectedCategory));
+        styleChip(binding.btnFeedbackFilterApp, "APP_PERFORMANCE".equalsIgnoreCase(selectedCategory));
+        styleChip(binding.btnFeedbackFilterQuestion, "QUESTION_ERROR".equalsIgnoreCase(selectedCategory));
+        styleChip(binding.btnFeedbackFilterGeneral, "GENERAL".equalsIgnoreCase(selectedCategory));
+
+        // Rating buttons
+        styleChip(binding.btnFeedbackRatingAll, selectedRating == null);
+        styleChip(binding.btnFeedbackRating5, selectedRating != null && selectedRating == 5);
+        styleChip(binding.btnFeedbackRating4, selectedRating != null && selectedRating == 4);
+        styleChip(binding.btnFeedbackRating3, selectedRating != null && selectedRating == 3);
+        styleChip(binding.btnFeedbackRating2, selectedRating != null && selectedRating == 2);
+        styleChip(binding.btnFeedbackRating1, selectedRating != null && selectedRating == 1);
+    }
+
+    private void styleChip(MaterialButton button, boolean isSelected) {
+        if (isSelected) {
+            button.setBackgroundColor(ContextCompat.getColor(this, R.color.brand_primary));
+            button.setTextColor(ContextCompat.getColor(this, R.color.white));
+            button.setStrokeColorResource(R.color.brand_primary);
+        } else {
+            button.setBackgroundColor(ContextCompat.getColor(this, R.color.bg_card));
+            button.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            button.setStrokeColorResource(R.color.border_light);
+        }
+    }
+
+    private void loadFeedbackData() {
         binding.pbFeedbackLoading.setVisibility(View.VISIBLE);
         binding.layoutEmptyFeedback.setVisibility(View.GONE);
+        binding.layoutErrorFeedback.setVisibility(View.GONE);
         binding.rvFeedback.setVisibility(View.GONE);
 
-        adminRepository.getFeedback(currentFilter, new AdminRepository.ApiCallback<Map<String, Object>>() {
+        // Fetch all student feedback without filtering by complaint status
+        adminRepository.getFeedback(null, new AdminRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 binding.pbFeedbackLoading.setVisibility(View.GONE);
-                feedbackList.clear();
+                allFeedbacks.clear();
 
                 if (data != null && data.containsKey("feedbacks")) {
-                    Object obj = data.get("feedbacks");
-                    if (obj instanceof List) {
-                        for (Object o : (List<?>) obj) {
-                            if (o instanceof Map) {
-                                feedbackList.add((Map<String, Object>) o);
-                            }
-                        }
+                    Object fbObj = data.get("feedbacks");
+                    String json = gson.toJson(fbObj);
+                    Type listType = new TypeToken<List<AdminFeedbackModel>>() {}.getType();
+                    List<AdminFeedbackModel> parsedList = gson.fromJson(json, listType);
+                    if (parsedList != null) {
+                        allFeedbacks.addAll(parsedList);
                     }
                 }
 
-                adapter.notifyDataSetChanged();
-
-                if (feedbackList.isEmpty()) {
-                    binding.layoutEmptyFeedback.setVisibility(View.VISIBLE);
-                    binding.rvFeedback.setVisibility(View.GONE);
-                } else {
-                    binding.layoutEmptyFeedback.setVisibility(View.GONE);
-                    binding.rvFeedback.setVisibility(View.VISIBLE);
+                // Check for server-side summary or compute locally
+                AdminFeedbackSummaryModel summary = null;
+                if (data != null && data.containsKey("summary")) {
+                    try {
+                        String summaryJson = gson.toJson(data.get("summary"));
+                        summary = gson.fromJson(summaryJson, AdminFeedbackSummaryModel.class);
+                    } catch (Exception ignored) {}
                 }
+
+                updateMetricsBanner(summary);
+                applyFilters();
             }
 
             @Override
             public void onError(String errorCode, String message) {
                 binding.pbFeedbackLoading.setVisibility(View.GONE);
-                if (feedbackList.isEmpty()) {
-                    binding.layoutEmptyFeedback.setVisibility(View.VISIBLE);
-                    binding.tvEmptyFeedbackSubtitle.setText(message != null ? message : "Failed to load feedback.");
-                }
+                binding.layoutEmptyFeedback.setVisibility(View.GONE);
+                binding.rvFeedback.setVisibility(View.GONE);
+                binding.layoutErrorFeedback.setVisibility(View.VISIBLE);
+                binding.tvErrorFeedbackSubtitle.setText(message != null ? message : "Failed to load student feedback.");
                 Toast.makeText(AdminFeedbackActivity.this, "Error: " + message, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void showFeedbackDetail(Map<String, Object> item) {
-        String firstName = item.get("first_name") != null ? String.valueOf(item.get("first_name")) : "";
-        String lastName = item.get("last_name") != null ? String.valueOf(item.get("last_name")) : "";
-        String name = (firstName + " " + lastName).trim();
-        if (name.isEmpty()) name = "Student";
+    private void updateMetricsBanner(AdminFeedbackSummaryModel serverSummary) {
+        if (serverSummary != null && serverSummary.getTotalCount() > 0) {
+            binding.tvOverviewAvgRating.setText(String.format(Locale.US, "%.1f", serverSummary.getAverageRating()));
+            binding.tvOverviewTotalCount.setText(String.valueOf(serverSummary.getTotalCount()));
 
-        String email = item.get("email") != null ? String.valueOf(item.get("email")) : "N/A";
-        String className = item.get("class_name") != null ? String.valueOf(item.get("class_name")) : "Unassigned Class";
-        String category = item.get("category") != null ? String.valueOf(item.get("category")) : "General";
-        String message = item.get("message") != null ? String.valueOf(item.get("message")) : "";
-        String status = item.get("status") != null ? String.valueOf(item.get("status")) : "NEW";
-        String date = item.get("created_at") != null ? String.valueOf(item.get("created_at")) : "";
-        String resolvedDate = item.get("resolved_at") != null ? String.valueOf(item.get("resolved_at")) : "";
-        String reply = item.get("admin_reply") != null ? String.valueOf(item.get("admin_reply")) : "";
+            int highStars = serverSummary.getStars5() + serverSummary.getStars4();
+            int satisfactionPct = Math.round((highStars * 100f) / serverSummary.getTotalCount());
+            binding.tvOverviewSatisfaction.setText(satisfactionPct + "%");
+        } else if (!allFeedbacks.isEmpty()) {
+            double sum = 0;
+            int highCount = 0;
+            for (AdminFeedbackModel m : allFeedbacks) {
+                int r = m.getRating();
+                sum += r;
+                if (r >= 4) {
+                    highCount++;
+                }
+            }
+            double avg = sum / allFeedbacks.size();
+            int satisfactionPct = Math.round((highCount * 100f) / allFeedbacks.size());
 
-        int rating = 0;
-        if (item.get("rating") instanceof Number) {
-            rating = ((Number) item.get("rating")).intValue();
+            binding.tvOverviewAvgRating.setText(String.format(Locale.US, "%.1f", avg));
+            binding.tvOverviewTotalCount.setText(String.valueOf(allFeedbacks.size()));
+            binding.tvOverviewSatisfaction.setText(satisfactionPct + "%");
+        } else {
+            binding.tvOverviewAvgRating.setText("0.0");
+            binding.tvOverviewTotalCount.setText("0");
+            binding.tvOverviewSatisfaction.setText("100%");
         }
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("Student: ").append(name).append("\n");
-        sb.append("Email: ").append(email).append("\n");
-        sb.append("Class: ").append(className).append("\n");
-        sb.append("Category: ").append(category).append("\n");
-        if (rating > 0) {
-            sb.append("Rating: ").append(rating).append("/5 ★\n");
-        }
-        sb.append("Status: ").append(status).append("\n");
-        sb.append("Submitted: ").append(date).append("\n");
-        if (!resolvedDate.isEmpty() && !"null".equalsIgnoreCase(resolvedDate)) {
-            sb.append("Resolved: ").append(resolvedDate).append("\n");
-        }
-        sb.append("\nFeedback Message:\n").append(message).append("\n");
-
-        if (!reply.isEmpty() && !"null".equalsIgnoreCase(reply)) {
-            sb.append("\nAdmin Reply:\n").append(reply).append("\n");
-        }
-
-        boolean isResolved = "RESOLVED".equalsIgnoreCase(status);
-
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle("Feedback Details")
-                .setMessage(sb.toString().trim())
-                .setNegativeButton("Close", null);
-
-        if (!isResolved) {
-            builder.setPositiveButton("Reply & Resolve", (dialog, which) -> promptResolve(item));
-        }
-
-        builder.show();
     }
 
-    private void promptResolve(Map<String, Object> item) {
-        int feedbackId = 0;
-        if (item.get("id") instanceof Number) {
-            feedbackId = ((Number) item.get("id")).intValue();
+    private void applyFilters() {
+        filteredFeedbacks.clear();
+        String queryLower = searchQuery.toLowerCase(Locale.US);
+
+        for (AdminFeedbackModel item : allFeedbacks) {
+            // Category check
+            if (selectedCategory != null && !selectedCategory.equalsIgnoreCase(item.getCategory())) {
+                continue;
+            }
+
+            // Rating check
+            if (selectedRating != null && item.getRating() != selectedRating) {
+                continue;
+            }
+
+            // Search query check
+            if (!queryLower.isEmpty()) {
+                String name = item.getFullName().toLowerCase(Locale.US);
+                String email = item.getEmail().toLowerCase(Locale.US);
+                String className = item.getClassName().toLowerCase(Locale.US);
+                String msg = item.getMessage().toLowerCase(Locale.US);
+
+                if (!name.contains(queryLower) &&
+                        !email.contains(queryLower) &&
+                        !className.contains(queryLower) &&
+                        !msg.contains(queryLower)) {
+                    continue;
+                }
+            }
+
+            filteredFeedbacks.add(item);
         }
 
-        final EditText etReply = new EditText(this);
-        etReply.setHint("Admin response / resolution notes (optional)");
-        etReply.setMinLines(3);
+        adapter.setItems(filteredFeedbacks);
 
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(padding, padding / 2, padding, 0);
-        container.addView(etReply);
+        boolean isFilteringActive = selectedCategory != null || selectedRating != null || !searchQuery.isEmpty();
+        binding.btnResetActiveFilters.setVisibility(isFilteringActive ? View.VISIBLE : View.GONE);
 
-        final int finalFeedbackId = feedbackId;
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Resolve Feedback")
-                .setMessage("Mark this feedback as resolved and optionally send a response:")
-                .setView(container)
-                .setPositiveButton("Resolve", (dialog, which) -> {
-                    String reply = etReply.getText() != null ? etReply.getText().toString().trim() : "";
-                    executeResolve(finalFeedbackId, reply);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        if (filteredFeedbacks.isEmpty()) {
+            binding.layoutEmptyFeedback.setVisibility(View.VISIBLE);
+            binding.rvFeedback.setVisibility(View.GONE);
+            if (isFilteringActive) {
+                binding.tvEmptyFeedbackSubtitle.setText("No student feedback matches your selected filters or search query.");
+                binding.btnEmptyResetFilters.setVisibility(View.VISIBLE);
+            } else {
+                binding.tvEmptyFeedbackSubtitle.setText("No student feedback has been submitted yet.");
+                binding.btnEmptyResetFilters.setVisibility(View.GONE);
+            }
+            binding.tvFeedbackCountSummary.setText("Showing 0 feedbacks");
+        } else {
+            binding.layoutEmptyFeedback.setVisibility(View.GONE);
+            binding.rvFeedback.setVisibility(View.VISIBLE);
+            binding.tvFeedbackCountSummary.setText("Showing " + filteredFeedbacks.size() + " of " + allFeedbacks.size() + " feedbacks");
+        }
     }
 
-    private void executeResolve(int feedbackId, String reply) {
-        binding.pbFeedbackLoading.setVisibility(View.VISIBLE);
-        adminRepository.resolveFeedback(feedbackId, reply, new AdminRepository.ApiCallback<Map<String, Object>>() {
-            @Override
-            public void onSuccess(Map<String, Object> data, String message) {
-                binding.pbFeedbackLoading.setVisibility(View.GONE);
-                Toast.makeText(AdminFeedbackActivity.this, "Feedback resolved successfully.", Toast.LENGTH_SHORT).show();
-                loadFeedback();
-            }
-
-            @Override
-            public void onError(String errorCode, String message) {
-                binding.pbFeedbackLoading.setVisibility(View.GONE);
-                Toast.makeText(AdminFeedbackActivity.this, "Failed to resolve: " + message, Toast.LENGTH_LONG).show();
-            }
-        });
-    }
-
-    private class FeedbackAdapter extends RecyclerView.Adapter<FeedbackAdapter.ViewHolder> {
-
-        @NonNull
-        @Override
-        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            ItemAdminFeedbackBinding itemBinding = ItemAdminFeedbackBinding.inflate(
-                    LayoutInflater.from(parent.getContext()), parent, false);
-            return new ViewHolder(itemBinding);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            Map<String, Object> item = feedbackList.get(position);
-
-            String firstName = item.get("first_name") != null ? String.valueOf(item.get("first_name")) : "";
-            String lastName = item.get("last_name") != null ? String.valueOf(item.get("last_name")) : "";
-            String name = (firstName + " " + lastName).trim();
-            if (name.isEmpty()) name = "Student";
-
-            String email = item.get("email") != null ? String.valueOf(item.get("email")) : "";
-            String className = item.get("class_name") != null ? String.valueOf(item.get("class_name")) : "";
-            String category = item.get("category") != null ? String.valueOf(item.get("category")) : "General";
-            String message = item.get("message") != null ? String.valueOf(item.get("message")) : "";
-            String status = item.get("status") != null ? String.valueOf(item.get("status")) : "NEW";
-            String date = item.get("created_at") != null ? String.valueOf(item.get("created_at")) : "";
-            String reply = item.get("admin_reply") != null ? String.valueOf(item.get("admin_reply")) : "";
-
-            int rating = 0;
-            if (item.get("rating") instanceof Number) {
-                rating = ((Number) item.get("rating")).intValue();
-            }
-
-            holder.binding.tvFeedbackStudentName.setText(name);
-            holder.binding.tvFeedbackStudentEmail.setText(email + (!className.isEmpty() ? " • " + className : ""));
-            holder.binding.tvFeedbackCategory.setText(category);
-
-            if (rating > 0) {
-                holder.binding.tvFeedbackRating.setText(rating + "/5 ★");
-                holder.binding.tvFeedbackRating.setVisibility(View.VISIBLE);
-            } else {
-                holder.binding.tvFeedbackRating.setVisibility(View.GONE);
-            }
-
-            holder.binding.tvFeedbackDate.setText(date);
-            holder.binding.tvFeedbackMessagePreview.setText(message);
-
-            // Status badge
-            holder.binding.tvFeedbackStatusBadge.setText(status);
-            if ("RESOLVED".equalsIgnoreCase(status)) {
-                holder.binding.tvFeedbackStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
-                holder.binding.tvFeedbackStatusBadge.setTextColor(getResources().getColor(R.color.status_success));
-            } else if ("REVIEWED".equalsIgnoreCase(status)) {
-                holder.binding.tvFeedbackStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
-                holder.binding.tvFeedbackStatusBadge.setTextColor(getResources().getColor(R.color.brand_primary));
-            } else {
-                holder.binding.tvFeedbackStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
-                holder.binding.tvFeedbackStatusBadge.setTextColor(getResources().getColor(R.color.status_warning));
-            }
-
-            if (!reply.isEmpty() && !"null".equalsIgnoreCase(reply)) {
-                holder.binding.tvFeedbackAdminReply.setVisibility(View.VISIBLE);
-                holder.binding.tvFeedbackAdminReply.setText("Reply: " + reply);
-            } else {
-                holder.binding.tvFeedbackAdminReply.setVisibility(View.GONE);
-            }
-
-            holder.itemView.setOnClickListener(v -> showFeedbackDetail(item));
-        }
-
-        @Override
-        public int getItemCount() {
-            return feedbackList.size();
-        }
-
-        class ViewHolder extends RecyclerView.ViewHolder {
-            final ItemAdminFeedbackBinding binding;
-
-            ViewHolder(ItemAdminFeedbackBinding binding) {
-                super(binding.getRoot());
-                this.binding = binding;
-            }
-        }
+    private void openFeedbackDetailsActivity(AdminFeedbackModel item) {
+        if (item == null) return;
+        Intent intent = AdminFeedbackDetailsActivity.createIntent(this, item);
+        startActivity(intent);
     }
 }

@@ -169,6 +169,11 @@
             android:theme="@style/Theme.Quizora" />
 
         <activity
+            android:name="com.quizora.app.activities.AdminFeedbackDetailsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
             android:name="com.quizora.app.activities.AppVersionActivity"
             android:exported="false"
             android:theme="@style/Theme.Quizora" />

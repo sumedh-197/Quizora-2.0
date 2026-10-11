@@ -173,6 +173,15 @@ public class PromotionDetailsActivity extends AppCompatActivity {
                 holder.binding.tvStudentStatusBadge.setBackgroundResource(R.drawable.bg_badge_danger);
                 holder.binding.tvStudentStatusBadge.setTextColor(getResources().getColor(R.color.status_danger));
             }
+
+            final int sid = studentId;
+            holder.itemView.setOnClickListener(v -> {
+                if (sid > 0) {
+                    android.content.Intent intent = new android.content.Intent(PromotionDetailsActivity.this, StudentDetailsActivity.class);
+                    intent.putExtra(StudentDetailsActivity.EXTRA_STUDENT_ID, sid);
+                    startActivity(intent);
+                }
+            });
         }
 
         @Override
