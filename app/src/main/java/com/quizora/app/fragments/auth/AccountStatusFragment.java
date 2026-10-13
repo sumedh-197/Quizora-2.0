@@ -264,6 +264,20 @@ public class AccountStatusFragment extends Fragment {
         });
     }
 
+    private boolean isFirstResume = true;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (isFirstResume) {
+            isFirstResume = false;
+        } else {
+            if (!isCheckingStatus && (sessionManager.isLoggedIn() || (email != null && !email.trim().isEmpty() && password != null && !password.trim().isEmpty()))) {
+                checkAuthoritativeStatus();
+            }
+        }
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();

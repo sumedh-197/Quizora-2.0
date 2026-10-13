@@ -11,6 +11,8 @@ import com.quizora.app.api.ApiResponse;
 import com.quizora.app.databinding.ActivitySplashBinding;
 import com.quizora.app.models.AppVersionModel;
 import com.quizora.app.session.SessionManager;
+import com.quizora.app.models.UserModel;
+import com.quizora.app.repository.AuthRepository;
 import java.util.Map;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -95,12 +97,51 @@ public class SplashActivity extends AppCompatActivity {
                 finish();
                 return;
             } else {
-                navigateToAuth(approval, null);
+                verifyAuthoritativeSessionOrAuth(approval);
                 return;
             }
         }
         startActivity(new Intent(this, (Class<?>) AuthActivity.class));
         finish();
+    }
+
+    private void verifyAuthoritativeSessionOrAuth(final String fallbackApproval) {
+        AuthRepository authRepository = new AuthRepository(this);
+        authRepository.verifySession(new AuthRepository.ApiCallback<UserModel>() {
+            @Override
+            public void onSuccess(UserModel user, String message) {
+                if (isFinishing() || isDestroyed()) return;
+                if (user != null) {
+                    if ("INACTIVE".equalsIgnoreCase(user.getStatus())) {
+                        sessionManager.saveUser(user);
+                        sessionManager.clearSession();
+                        navigateToAuth("ACCOUNT_INACTIVE", "Your account has been deactivated.");
+                        return;
+                    }
+                    if ("APPROVED".equalsIgnoreCase(user.getApprovalStatus())) {
+                        sessionManager.saveUser(user);
+                        startActivity(new Intent(SplashActivity.this, (Class<?>) StudentMainActivity.class));
+                        finish();
+                        return;
+                    }
+                    sessionManager.saveUser(user);
+                    navigateToAuth(user.getApprovalStatus(), user.getRejectionReason());
+                    return;
+                }
+                navigateToAuth(fallbackApproval, null);
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                if (isFinishing() || isDestroyed()) return;
+                if ("SESSION_REVOKED".equals(errorCode) || (errorCode != null && errorCode.contains("401"))) {
+                    sessionManager.clearSession();
+                    navigateToAuth("SESSION_EXPIRED", "Your session has expired. Please sign in again.");
+                    return;
+                }
+                navigateToAuth(fallbackApproval, null);
+            }
+        });
     }
 
     private void navigateToAuth(String statusReason, String message) {
