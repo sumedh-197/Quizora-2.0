@@ -61,6 +61,14 @@
                 android:textSize="14sp"
                 android:lineSpacingExtra="3dp" />
 
+            <ProgressBar
+                android:id="@+id/pbStatusChecking"
+                style="?android:attr/progressBarStyle"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginTop="16dp"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRefreshStatus"
                 style="@style/Widget.Quizora.Button.Primary"

@@ -4,6 +4,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.quizora.app.R;
 import com.quizora.app.models.HistoryAttemptModel;
@@ -50,15 +51,15 @@ public class StudentHistoryAdapter extends RecyclerView.Adapter<StudentHistoryAd
             } else {
                 holder.tvScore.setText("Score: Evaluated");
             }
-            holder.tvScore.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.brand_primary));
+            holder.tvScore.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_primary));
             holder.tvStatusBadge.setText("Published");
-            holder.tvStatusBadge.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.status_success));
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_success));
             holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
         } else {
             holder.tvScore.setText("Results Pending Release");
-            holder.tvScore.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.text_secondary));
+            holder.tvScore.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
             holder.tvStatusBadge.setText("Unpublished");
-            holder.tvStatusBadge.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.text_hint));
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_hint));
             holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
         }
         holder.itemView.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.StudentHistoryAdapter$$ExternalSyntheticLambda0

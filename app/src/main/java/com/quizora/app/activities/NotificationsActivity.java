@@ -30,7 +30,8 @@ public class NotificationsActivity extends AppCompatActivity {
         this.binding.toolbarNotifications.setNavigationOnClickListener(v -> finish());
 
         this.adapter = new NotificationsAdapter(notification -> {
-            if (!notification.isRead()) {
+            boolean wasUnread = !notification.isRead();
+            if (wasUnread) {
                 notification.setRead(true);
                 adapter.notifyDataSetChanged();
                 studentRepository.markNotificationRead(notification.getNotificationId(), new StudentRepository.ApiCallback<Void>() {
@@ -43,6 +44,16 @@ public class NotificationsActivity extends AppCompatActivity {
                     public void onError(String errorCode, String message) {}
                 });
             }
+
+            String dateStr = notification.getCreatedAt() != null && !notification.getCreatedAt().isEmpty()
+                    ? "\n\nDate: " + notification.getCreatedAt()
+                    : "";
+
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(NotificationsActivity.this)
+                    .setTitle(notification.getTitle())
+                    .setMessage(notification.getMessage() + dateStr)
+                    .setPositiveButton("Close", null)
+                    .show();
         });
 
         this.binding.rvNotifications.setLayoutManager(new LinearLayoutManager(this));
@@ -58,7 +69,11 @@ public class NotificationsActivity extends AppCompatActivity {
         loadNotifications();
     }
 
+    private boolean isLoading = false;
+
     private void loadNotifications() {
+        if (isLoading) return;
+        isLoading = true;
         this.binding.pbNotifLoading.setVisibility(View.VISIBLE);
         this.binding.errorViewNotif.setVisibility(View.GONE);
         this.binding.emptyViewNotif.setVisibility(View.GONE);
@@ -67,6 +82,7 @@ public class NotificationsActivity extends AppCompatActivity {
         this.studentRepository.getNotifications(new StudentRepository.ApiCallback<List<NotificationModel>>() {
             @Override
             public void onSuccess(List<NotificationModel> data, String message) {
+                isLoading = false;
                 binding.pbNotifLoading.setVisibility(View.GONE);
                 binding.errorViewNotif.setVisibility(View.GONE);
 
@@ -79,6 +95,7 @@ public class NotificationsActivity extends AppCompatActivity {
 
             @Override
             public void onError(String errorCode, String message) {
+                isLoading = false;
                 binding.pbNotifLoading.setVisibility(View.GONE);
                 binding.rvNotifications.setVisibility(View.GONE);
                 binding.emptyViewNotif.setVisibility(View.GONE);

@@ -468,6 +468,36 @@ public class AuthRepository {
         });
     }
 
+    public void verifySession(ApiCallback<com.quizora.app.models.UserModel> callback) {
+        mApi.verifySession().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null && body.getData().containsKey("user")) {
+                        try {
+                            String userJson = mGson.toJson(body.getData().get("user"));
+                            com.quizora.app.models.UserModel user = mGson.fromJson(userJson, com.quizora.app.models.UserModel.class);
+                            callback.onSuccess(user, body.getMessage());
+                            return;
+                        } catch (Exception e) {
+                            callback.onError("PARSING_ERROR", "Failed to parse user session.");
+                            return;
+                        }
+                    }
+                    callback.onError(body.getErrorCode() != null ? body.getErrorCode() : "INVALID_RESPONSE", body.getMessage());
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network connection failed."));
+            }
+        });
+    }
+
     private String sanitizeNetworkError(Throwable t, String defaultFallback) {
         if (t != null) {
             String exType = t.getClass().getSimpleName();

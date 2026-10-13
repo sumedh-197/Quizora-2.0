@@ -153,6 +153,28 @@ public class SessionManager {
         editor.apply();
     }
 
+    public void saveUser(UserModel user) {
+        if (user == null) return;
+        SharedPreferences.Editor editor = mPrefs.edit();
+        editor.putInt(KEY_USER_ID, user.getId());
+        editor.putString(KEY_USER_ROLE, user.getRole());
+        editor.putString(KEY_USER_EMAIL, user.getEmail());
+        editor.putString(KEY_FIRST_NAME, user.getFirstName());
+        editor.putString(KEY_MIDDLE_NAME, user.getMiddleName());
+        editor.putString(KEY_LAST_NAME, user.getLastName());
+        editor.putString(KEY_MOBILE, user.getMobileNumber());
+        editor.putString(KEY_LOCATION, user.getLocation());
+        if (user.getClassId() != null) {
+            editor.putInt(KEY_CLASS_ID, user.getClassId());
+        } else {
+            editor.remove(KEY_CLASS_ID);
+        }
+        editor.putString(KEY_CLASS_NAME, user.getClassName());
+        editor.putString(KEY_APPROVAL_STATUS, user.getApprovalStatus());
+        editor.putString(KEY_STATUS, user.getStatus());
+        editor.apply();
+    }
+
     public boolean isLoggedIn() {
         String token = getSessionToken();
         return token != null && !token.trim().isEmpty();

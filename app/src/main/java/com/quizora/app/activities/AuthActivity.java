@@ -52,7 +52,11 @@ public class AuthActivity extends AppCompatActivity {
     }
 
     public void showAccountStatus(String status, String message) {
-        AccountStatusFragment fragment = AccountStatusFragment.newInstance(status, message);
+        showAccountStatus(status, message, null, null);
+    }
+
+    public void showAccountStatus(String status, String message, String email, String password) {
+        AccountStatusFragment fragment = AccountStatusFragment.newInstance(status, message, email, password);
         replaceFragment(fragment, false);
     }
 

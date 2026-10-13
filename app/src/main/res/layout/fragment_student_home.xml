@@ -157,10 +157,13 @@
 
                 <!-- Available Tests -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardAvailableTests"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="@dimen/radius_medium"
                     app:cardElevation="1dp"
                     app:cardBackgroundColor="@color/bg_card"
@@ -212,10 +215,13 @@
 
                 <!-- Completed Tests -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardCompletedTests"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="@dimen/radius_medium"
                     app:cardElevation="1dp"
                     app:cardBackgroundColor="@color/bg_card"

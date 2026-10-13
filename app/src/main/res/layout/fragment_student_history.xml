@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginTop="48dp"
-        android:visibility="visible" />
+        android:visibility="gone" />
 
     <!-- Error State -->
     <LinearLayout

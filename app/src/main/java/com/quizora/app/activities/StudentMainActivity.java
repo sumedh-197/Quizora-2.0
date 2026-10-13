@@ -144,6 +144,12 @@ public class StudentMainActivity extends AppCompatActivity {
         }
     }
 
+    public void navigateToTab(int tabId) {
+        if (binding != null) {
+            binding.bottomNavStudent.setSelectedItemId(tabId);
+        }
+    }
+
     public void updateHeader(String title, String subtitle) {
         if (binding != null) {
             binding.tvAppTitle.setText(title);

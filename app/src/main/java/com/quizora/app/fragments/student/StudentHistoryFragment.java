@@ -55,8 +55,11 @@ public class StudentHistoryFragment extends Fragment {
         loadHistory();
     }
 
+    private boolean isLoading = false;
+
     private void loadHistory() {
-        if (binding == null) return;
+        if (binding == null || isLoading) return;
+        isLoading = true;
         binding.pbHistoryLoading.setVisibility(View.VISIBLE);
         binding.errorViewHistory.setVisibility(View.GONE);
         binding.emptyViewHistory.setVisibility(View.GONE);
@@ -65,12 +68,14 @@ public class StudentHistoryFragment extends Fragment {
         studentRepository.getHistory(new StudentRepository.ApiCallback<List<HistoryAttemptModel>>() {
             @Override
             public void onSuccess(List<HistoryAttemptModel> data, String message) {
+                isLoading = false;
                 if (!isAdded() || binding == null) return;
 
                 binding.pbHistoryLoading.setVisibility(View.GONE);
                 binding.errorViewHistory.setVisibility(View.GONE);
 
                 if (data == null || data.isEmpty()) {
+                    historyAdapter.setItems(null);
                     binding.rvHistory.setVisibility(View.GONE);
                     binding.emptyViewHistory.setVisibility(View.VISIBLE);
                 } else {
@@ -82,6 +87,7 @@ public class StudentHistoryFragment extends Fragment {
 
             @Override
             public void onError(String errorCode, String message) {
+                isLoading = false;
                 if (!isAdded() || binding == null) return;
 
                 binding.pbHistoryLoading.setVisibility(View.GONE);

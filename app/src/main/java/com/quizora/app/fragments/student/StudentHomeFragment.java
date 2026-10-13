@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.quizora.app.R;
 import com.quizora.app.activities.StudentMainActivity;
 import com.quizora.app.activities.TestAttemptActivity;
 import com.quizora.app.activities.TestResultActivity;
@@ -50,6 +51,18 @@ public class StudentHomeFragment extends Fragment {
 
         binding.rvRecentAttempts.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvRecentAttempts.setAdapter(recentAdapter);
+
+        binding.cardAvailableTests.setOnClickListener(v -> {
+            if (getActivity() instanceof StudentMainActivity) {
+                ((StudentMainActivity) getActivity()).navigateToTab(R.id.nav_student_tests);
+            }
+        });
+
+        binding.cardCompletedTests.setOnClickListener(v -> {
+            if (getActivity() instanceof StudentMainActivity) {
+                ((StudentMainActivity) getActivity()).navigateToTab(R.id.nav_student_history);
+            }
+        });
 
         binding.btnRetryHome.setOnClickListener(v -> loadDashboard());
 

@@ -121,7 +121,7 @@ public class OtpFragment extends Fragment {
 
                 if (getActivity() instanceof AuthActivity) {
                     ((AuthActivity) getActivity()).showAccountStatus("PENDING",
-                            "Email address verified successfully. Your account is now pending administrator approval.");
+                            "Email address verified successfully. Your account is now pending administrator approval.", email, null);
                 }
             }
 

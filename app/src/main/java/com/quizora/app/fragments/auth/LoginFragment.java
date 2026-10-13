@@ -115,19 +115,19 @@ public class LoginFragment extends Fragment {
                 }
                 if ("ACCOUNT_PENDING".equals(errorCode)) {
                     if (getActivity() instanceof AuthActivity) {
-                        ((AuthActivity) getActivity()).showAccountStatus("PENDING", message);
+                        ((AuthActivity) getActivity()).showAccountStatus("PENDING", message, email, password);
                     }
                     return;
                 }
                 if ("ACCOUNT_REJECTED".equals(errorCode)) {
                     if (getActivity() instanceof AuthActivity) {
-                        ((AuthActivity) getActivity()).showAccountStatus("REJECTED", message);
+                        ((AuthActivity) getActivity()).showAccountStatus("REJECTED", message, email, password);
                     }
                     return;
                 }
                 if ("ACCOUNT_INACTIVE".equals(errorCode)) {
                     if (getActivity() instanceof AuthActivity) {
-                        ((AuthActivity) getActivity()).showAccountStatus("INACTIVE", message);
+                        ((AuthActivity) getActivity()).showAccountStatus("INACTIVE", message, email, password);
                     }
                     return;
                 }

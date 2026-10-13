@@ -11,6 +11,9 @@ import com.quizora.app.models.AdminTestAttemptsResponse;
 import com.quizora.app.models.AdminAttemptModel;
 import com.quizora.app.models.AdminAssignmentModel;
 import com.quizora.app.models.AdminTestModel;
+import com.quizora.app.models.HistoryAttemptModel;
+import com.quizora.app.models.NotificationModel;
+import com.quizora.app.models.TestAttemptPayload;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -463,5 +466,139 @@ public class ApiContractsVerificationTest {
         Assert.assertEquals(Double.valueOf(88.5), att.getScore());
         Assert.assertEquals("Amit Sharma", att.getFullName());
         Assert.assertEquals(Integer.valueOf(1), att.getRank());
+    }
+
+    @Test
+    public void testStudentHistoryParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Attempt history retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"history\": [\n" +
+                "      {\n" +
+                "        \"attempt_id\": 88,\n" +
+                "        \"test_id\": 14,\n" +
+                "        \"title\": \"Calculus Final Exam\",\n" +
+                "        \"subject\": \"Mathematics\",\n" +
+                "        \"status\": \"SUBMITTED\",\n" +
+                "        \"submission_time\": \"2026-10-10 14:00:00\",\n" +
+                "        \"time_taken_seconds\": 3600,\n" +
+                "        \"is_result_published\": true,\n" +
+                "        \"total_questions\": 30,\n" +
+                "        \"total_marks\": 100.0,\n" +
+                "        \"score\": 92.0,\n" +
+                "        \"percentage\": 92.0,\n" +
+                "        \"correct_count\": 28,\n" +
+                "        \"wrong_count\": 2,\n" +
+                "        \"unanswered_count\": 0\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, List<HistoryAttemptModel>>>>() {}.getType();
+        ApiResponse<Map<String, List<HistoryAttemptModel>>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertNotNull(response.getData());
+        Assert.assertTrue(response.getData().containsKey("history"));
+        List<HistoryAttemptModel> list = response.getData().get("history");
+        Assert.assertEquals(1, list.size());
+        HistoryAttemptModel item = list.get(0);
+        Assert.assertEquals(88, item.getAttemptId());
+        Assert.assertEquals(14, item.getTestId());
+        Assert.assertEquals("Calculus Final Exam", item.getTitle());
+        Assert.assertEquals("Mathematics", item.getSubject());
+        Assert.assertTrue(item.isResultPublished());
+        Assert.assertEquals(Double.valueOf(92.0), item.getScore());
+        Assert.assertEquals(Integer.valueOf(28), item.getCorrectCount());
+        Assert.assertEquals(Integer.valueOf(2), item.getWrongCount());
+    }
+
+    @Test
+    public void testStudentNotificationsParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Notifications retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"notifications\": [\n" +
+                "      {\n" +
+                "        \"user_notification_id\": 101,\n" +
+                "        \"is_read\": 0,\n" +
+                "        \"read_at\": null,\n" +
+                "        \"notification_id\": 5,\n" +
+                "        \"title\": \"Upcoming Physics Exam\",\n" +
+                "        \"message\": \"The midterm examination will commence tomorrow at 10:00 AM.\",\n" +
+                "        \"category\": \"TEST\",\n" +
+                "        \"created_at\": \"2026-10-12 09:00:00\"\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, List<NotificationModel>>>>() {}.getType();
+        ApiResponse<Map<String, List<NotificationModel>>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertNotNull(response.getData());
+        Assert.assertTrue(response.getData().containsKey("notifications"));
+        List<NotificationModel> list = response.getData().get("notifications");
+        Assert.assertEquals(1, list.size());
+        NotificationModel item = list.get(0);
+        Assert.assertEquals(101, item.getUserNotificationId());
+        Assert.assertFalse(item.isRead());
+        Assert.assertEquals("Upcoming Physics Exam", item.getTitle());
+        Assert.assertEquals("TEST", item.getCategory());
+    }
+
+    @Test
+    public void testStudentTestAttemptPayloadParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Assessment attempt started\",\n" +
+                "  \"data\": {\n" +
+                "    \"attempt_id\": 77,\n" +
+                "    \"test_id\": 23,\n" +
+                "    \"title\": \"Chemistry Equilibrium Test\",\n" +
+                "    \"server_deadline\": \"2026-10-15 12:30:00\",\n" +
+                "    \"remaining_seconds\": 1800,\n" +
+                "    \"duration_minutes\": 30,\n" +
+                "    \"negative_mark_per_question\": 0.25,\n" +
+                "    \"questions\": [\n" +
+                "      {\n" +
+                "        \"question_id\": 501,\n" +
+                "        \"question_order\": 1,\n" +
+                "        \"question_type\": \"SINGLE_MCQ\",\n" +
+                "        \"question_text\": \"What is Le Chatelier's principle related to?\",\n" +
+                "        \"marks\": 2.0,\n" +
+                "        \"is_marked_for_review\": false,\n" +
+                "        \"options\": [\n" +
+                "          {\"option_id\": 1, \"option_text\": \"Equilibrium shift\", \"option_order\": 1},\n" +
+                "          {\"option_id\": 2, \"option_text\": \"Nuclear fission\", \"option_order\": 2}\n" +
+                "        ]\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<TestAttemptPayload>>() {}.getType();
+        ApiResponse<TestAttemptPayload> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        TestAttemptPayload payload = response.getData();
+        Assert.assertNotNull(payload);
+        Assert.assertEquals(77, payload.getAttemptId());
+        Assert.assertEquals(23, payload.getTestId());
+        Assert.assertEquals("Chemistry Equilibrium Test", payload.getTitle());
+        Assert.assertEquals(1800, payload.getRemainingSeconds());
+        Assert.assertEquals(30, payload.getDurationMinutes());
+        Assert.assertEquals(1, payload.getQuestions().size());
+        TestAttemptPayload.AttemptQuestion q = payload.getQuestions().get(0);
+        Assert.assertEquals(501, q.getQuestionId());
+        Assert.assertEquals("SINGLE_MCQ", q.getQuestionType());
+        Assert.assertEquals(2, q.getOptions().size());
     }
 }
