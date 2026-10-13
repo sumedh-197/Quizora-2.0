@@ -215,6 +215,14 @@ public class SessionManager {
         return mPrefs.getString(KEY_CLASS_NAME, "");
     }
 
+    public String getUserMobile() {
+        return mPrefs.getString(KEY_MOBILE, "");
+    }
+
+    public String getUserLocation() {
+        return mPrefs.getString(KEY_LOCATION, "");
+    }
+
     public String getApprovalStatus() {
         return mPrefs.getString(KEY_APPROVAL_STATUS, "PENDING");
     }

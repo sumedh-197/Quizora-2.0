@@ -10,6 +10,7 @@ import com.quizora.app.models.ClassModel;
 import com.quizora.app.models.HistoryAttemptModel;
 import com.quizora.app.models.LoginResponseData;
 import com.quizora.app.models.NotificationModel;
+import com.quizora.app.models.ProfileRequestModel;
 import com.quizora.app.models.RegistrationRequest;
 import com.quizora.app.models.RegistrationResponseData;
 import com.quizora.app.models.StudentDashboardModel;
@@ -222,6 +223,15 @@ public interface ApiEndpoints {
 
     @POST("api/student/profile_request.php")
     Call<ApiResponse<Map<String, Object>>> submitProfileRequest(@Body Map<String, Object> request);
+
+    @GET("api/student/profile_request.php")
+    Call<ApiResponse<Map<String, List<ProfileRequestModel>>>> getStudentProfileRequests();
+
+    @POST("api/student/change_email.php")
+    Call<ApiResponse<Map<String, Object>>> changeEmail(@Body Map<String, Object> request);
+
+    @POST("api/student/change_mobile.php")
+    Call<ApiResponse<Map<String, Object>>> changeMobile(@Body Map<String, Object> request);
 
     @POST("api/admin/profile.php")
     Call<ApiResponse<Map<String, Object>>> updateAdminProfile(@Body Map<String, Object> request);

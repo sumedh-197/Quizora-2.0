@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,8 +12,15 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.quizora.app.R;
+import com.quizora.app.activities.AboutQuizoraActivity;
 import com.quizora.app.activities.AuthActivity;
-import com.quizora.app.activities.ProfileChangeRequestActivity;
+import com.quizora.app.activities.ChangeEmailActivity;
+import com.quizora.app.activities.ChangeMobileActivity;
+import com.quizora.app.activities.HelpActivity;
+import com.quizora.app.activities.NotificationsActivity;
+import com.quizora.app.activities.StudentEditProfileActivity;
+import com.quizora.app.activities.StudentFeedbackActivity;
+import com.quizora.app.activities.StudentRequestsActivity;
 import com.quizora.app.databinding.FragmentStudentProfileBinding;
 import com.quizora.app.models.UserModel;
 import com.quizora.app.repository.AuthRepository;
@@ -46,16 +52,55 @@ public class StudentProfileFragment extends Fragment {
         authRepository = new AuthRepository(requireContext());
         sessionManager = SessionManager.getInstance(requireContext());
 
+        setupNavigationActions();
+
         binding.btnRetryProfile.setOnClickListener(v -> loadProfile());
-        binding.btnSaveProfile.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), ProfileChangeRequestActivity.class);
-            startActivity(intent);
-        });
-        binding.btnSubmitFeedback.setOnClickListener(v -> submitFeedback());
         binding.btnLogoutStudent.setOnClickListener(v -> logout());
 
         isFirstResume = true;
         loadProfile();
+    }
+
+    private void setupNavigationActions() {
+        // 1. Edit Profile
+        binding.cardNavEditProfile.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), StudentEditProfileActivity.class));
+        });
+
+        // 2. Change Email
+        binding.cardNavChangeEmail.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), ChangeEmailActivity.class));
+        });
+
+        // 3. Change Mobile Number
+        binding.cardNavChangeMobile.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), ChangeMobileActivity.class));
+        });
+
+        // 4. My Requests
+        binding.cardNavMyRequests.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), StudentRequestsActivity.class));
+        });
+
+        // 5. Feedback & Suggestions
+        binding.cardNavFeedback.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), StudentFeedbackActivity.class));
+        });
+
+        // 6. About Quizora
+        binding.cardNavAbout.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), AboutQuizoraActivity.class));
+        });
+
+        // 7. Help & Support
+        binding.cardNavHelp.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), HelpActivity.class));
+        });
+
+        // 8. Notifications
+        binding.cardNavNotifications.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), NotificationsActivity.class));
+        });
     }
 
     private void loadProfile() {
@@ -73,15 +118,10 @@ public class StudentProfileFragment extends Fragment {
                 binding.errorViewProfile.setVisibility(View.GONE);
                 binding.scrollProfileContent.setVisibility(View.VISIBLE);
 
-                binding.tvProfileFullName.setText(user.getFullName());
-                binding.tvProfileEmail.setText(user.getEmail());
-                binding.tvProfileClass.setText("Enrolled Class: " + (user.getClassName() != null ? user.getClassName() : "N/A"));
-
-                String mobile = user.getMobileNumber();
-                binding.tvProfileMobileValue.setText(mobile != null && !mobile.trim().isEmpty() ? mobile : "Not provided");
-
-                String location = user.getLocation();
-                binding.tvProfileLocationValue.setText(location != null && !location.trim().isEmpty() ? location : "Not provided");
+                if (user != null) {
+                    renderUserProfile(user);
+                    sessionManager.saveUser(user);
+                }
             }
 
             @Override
@@ -96,53 +136,62 @@ public class StudentProfileFragment extends Fragment {
         });
     }
 
-    private void submitFeedback() {
-        String msg = binding.etFeedbackMessage.getText() != null ? binding.etFeedbackMessage.getText().toString().trim() : "";
-        if (msg.isEmpty()) {
-            binding.tilFeedbackMessage.setError("Please enter your feedback message");
-            return;
+    private void renderUserProfile(@NonNull UserModel user) {
+        // Initials
+        String initials = "";
+        String fName = user.getFirstName() != null ? user.getFirstName().trim() : "";
+        String lName = user.getLastName() != null ? user.getLastName().trim() : "";
+        if (!fName.isEmpty()) {
+            initials += fName.substring(0, 1).toUpperCase();
         }
-        if (msg.length() < 5) {
-            binding.tilFeedbackMessage.setError("Feedback message must be at least 5 characters");
-            return;
+        if (!lName.isEmpty()) {
+            initials += lName.substring(0, 1).toUpperCase();
         }
-        binding.tilFeedbackMessage.setError(null);
+        if (initials.isEmpty()) {
+            initials = "ST";
+        }
+        binding.tvProfileAvatarInitials.setText(initials);
 
-        String category = "GENERAL";
-        int checkedCatId = binding.rgFeedbackCategory.getCheckedRadioButtonId();
-        if (checkedCatId == R.id.rbFeedbackTest) {
-            category = "TEST_EXPERIENCE";
-        } else if (checkedCatId == R.id.rbFeedbackPerf) {
-            category = "APP_PERFORMANCE";
-        } else if (checkedCatId == R.id.rbFeedbackError) {
-            category = "QUESTION_ERROR";
+        // Name & Email
+        binding.tvProfileFullName.setText(user.getFullName());
+        binding.tvProfileEmail.setText(user.getEmail());
+
+        // Student ID
+        binding.tvProfileStudentId.setText("ID: #" + user.getId());
+
+        // Account Status
+        String status = user.getStatus();
+        String approval = user.getApprovalStatus();
+        if ("INACTIVE".equalsIgnoreCase(status)) {
+            binding.tvProfileAccountStatus.setText("Deactivated");
+            binding.tvProfileAccountStatus.setBackgroundResource(R.drawable.bg_badge_danger);
+            binding.tvProfileAccountStatus.setTextColor(getResources().getColor(R.color.status_danger));
+        } else if ("APPROVED".equalsIgnoreCase(approval)) {
+            binding.tvProfileAccountStatus.setText("Active • Approved");
+            binding.tvProfileAccountStatus.setBackgroundResource(R.drawable.bg_badge_success);
+            binding.tvProfileAccountStatus.setTextColor(getResources().getColor(R.color.status_success));
+        } else {
+            binding.tvProfileAccountStatus.setText(approval != null ? approval : "Pending");
+            binding.tvProfileAccountStatus.setBackgroundResource(R.drawable.bg_badge_warning);
+            binding.tvProfileAccountStatus.setTextColor(getResources().getColor(R.color.status_warning));
         }
 
-        int rating = 5;
-        int checkedRatingId = binding.rgFeedbackRating.getCheckedRadioButtonId();
-        if (checkedRatingId == R.id.rbRating1) rating = 1;
-        else if (checkedRatingId == R.id.rbRating2) rating = 2;
-        else if (checkedRatingId == R.id.rbRating3) rating = 3;
-        else if (checkedRatingId == R.id.rbRating4) rating = 4;
-        else if (checkedRatingId == R.id.rbRating5) rating = 5;
+        // Enrolled Class Badge (Fixed contrast, full wrapping, no clipping)
+        String className = user.getClassName();
+        if (className != null && !className.trim().isEmpty()) {
+            binding.tvProfileClassBadge.setText("Enrolled Class: " + className.trim());
+            binding.tvProfileClassDetail.setText(className.trim());
+        } else {
+            binding.tvProfileClassBadge.setText("Enrolled Class: Unassigned");
+            binding.tvProfileClassDetail.setText("Unassigned");
+        }
 
-        binding.btnSubmitFeedback.setEnabled(false);
-        studentRepository.submitFeedback(category, rating, msg, new StudentRepository.ApiCallback<Map<String, Object>>() {
-            @Override
-            public void onSuccess(Map<String, Object> data, String message) {
-                if (!isAdded() || binding == null) return;
-                binding.btnSubmitFeedback.setEnabled(true);
-                binding.etFeedbackMessage.setText("");
-                Toast.makeText(requireContext(), message != null ? message : "Feedback submitted. Thank you!", Toast.LENGTH_SHORT).show();
-            }
+        // Contact details
+        String mobile = user.getMobileNumber();
+        binding.tvProfileMobileValue.setText(mobile != null && !mobile.trim().isEmpty() ? mobile.trim() : "Not provided");
 
-            @Override
-            public void onError(String errorCode, String message) {
-                if (!isAdded() || binding == null) return;
-                binding.btnSubmitFeedback.setEnabled(true);
-                Toast.makeText(requireContext(), message != null ? message : "Failed to submit feedback.", Toast.LENGTH_SHORT).show();
-            }
-        });
+        String location = user.getLocation();
+        binding.tvProfileLocationValue.setText(location != null && !location.trim().isEmpty() ? location.trim() : "Not provided");
     }
 
     private void logout() {

@@ -1,5 +1,6 @@
 package com.quizora.app.activities;
 
+import android.content.pm.PackageInfo;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -17,5 +18,13 @@ public class AboutQuizoraActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         binding.toolbarAboutQuizora.setNavigationOnClickListener(v -> finish());
+
+        try {
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            String version = pInfo.versionName;
+            binding.tvAboutVersion.setText("Version " + (version != null ? version : "2.0.0") + " • Native Android");
+        } catch (Exception e) {
+            binding.tvAboutVersion.setText("Version 2.0.0 • Native Android");
+        }
     }
 }

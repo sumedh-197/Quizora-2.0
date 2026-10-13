@@ -39,7 +39,7 @@ class AuthMiddleware {
             SELECT s.id as session_id, s.user_id, s.is_active, s.created_at as session_created_at,
                    u.id, u.role, u.first_name, u.middle_name, u.last_name, u.email,
                    u.mobile_number, u.location, u.class_id, u.is_email_verified,
-                   u.approval_status, u.status, u.pin_hash,
+                   u.approval_status, u.rejection_reason, u.status, u.pin_hash,
                    c.class_name
             FROM user_sessions s
             JOIN users u ON u.id = s.user_id

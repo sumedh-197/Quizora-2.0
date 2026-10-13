@@ -63,6 +63,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Response::error("No valid profile fields provided for change request.", "NO_FIELDS", 422);
     }
 
+    // Validate class_id against real database records
+    if (isset($filteredChanges['class_id'])) {
+        $cid = (int)$filteredChanges['class_id'];
+        $cStmt = $pdo->prepare("SELECT id FROM classes WHERE id = :id AND is_active = 1");
+        $cStmt->execute([':id' => $cid]);
+        if (!$cStmt->fetch()) {
+            Response::error("The requested class is invalid or inactive.", "INVALID_CLASS", 422);
+        }
+        $filteredChanges['class_id'] = $cid;
+    }
+
     // Check if there is already a PENDING request
     $pendingCheck = $pdo->prepare("SELECT id FROM profile_change_requests WHERE user_id = :uid AND status = 'PENDING'");
     $pendingCheck->execute([':uid' => $studentId]);

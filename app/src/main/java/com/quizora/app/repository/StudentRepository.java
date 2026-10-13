@@ -7,6 +7,7 @@ import com.quizora.app.api.ApiEndpoints;
 import com.quizora.app.api.ApiResponse;
 import com.quizora.app.models.HistoryAttemptModel;
 import com.quizora.app.models.NotificationModel;
+import com.quizora.app.models.ProfileRequestModel;
 import com.quizora.app.models.StudentDashboardModel;
 import com.quizora.app.models.TestAttemptPayload;
 import com.quizora.app.models.TestDetailsResponse;
@@ -401,16 +402,136 @@ public class StudentRepository {
         });
     }
 
-    public void updateProfile(String mobileNumber, String location, ApiCallback<Void> callback) {
-        submitProfileRequest(mobileNumber, location, "Profile edit request via mobile app", new ApiCallback<Map<String, Object>>() {
+    public void submitFullProfileRequest(Map<String, Object> changes, String reason, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("requested_changes", changes != null ? changes : new HashMap<>());
+        if (reason != null && !reason.trim().isEmpty()) {
+            req.put("reason", reason.trim());
+        }
+
+        mApi.submitProfileRequest(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override
-            public void onSuccess(Map<String, Object> data, String message) {
-                callback.onSuccess(null, message != null ? message : "Profile change request submitted for administrator approval.");
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
             }
 
             @Override
-            public void onError(String errorCode, String message) {
-                callback.onError(errorCode, message);
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void getProfileRequests(ApiCallback<List<ProfileRequestModel>> callback) {
+        mApi.getStudentProfileRequests().enqueue(new Callback<ApiResponse<Map<String, List<ProfileRequestModel>>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, List<ProfileRequestModel>>>> call,
+                                   Response<ApiResponse<Map<String, List<ProfileRequestModel>>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, List<ProfileRequestModel>>> body = response.body();
+                    if (body.isSuccess() && body.getData() != null && body.getData().containsKey("requests")) {
+                        callback.onSuccess(body.getData().get("requests"), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, List<ProfileRequestModel>>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void requestEmailChangeOtp(String newEmail, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("action", "REQUEST_OTP");
+        req.put("new_email", newEmail);
+
+        mApi.changeEmail(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void verifyAndChangeEmail(String newEmail, String otp, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("action", "VERIFY_AND_CHANGE");
+        req.put("new_email", newEmail);
+        req.put("otp", otp);
+
+        mApi.changeEmail(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
+            }
+        });
+    }
+
+    public void requestMobileChange(String newMobile, ApiCallback<Map<String, Object>> callback) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("new_mobile", newMobile);
+
+        mApi.changeMobile(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ApiResponse<Map<String, Object>> body = response.body();
+                    if (body.isSuccess()) {
+                        callback.onSuccess(body.getData(), body.getMessage());
+                    } else {
+                        callback.onError(body.getErrorCode(), body.getMessage());
+                    }
+                } else {
+                    parseError(response, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network failure."));
             }
         });
     }

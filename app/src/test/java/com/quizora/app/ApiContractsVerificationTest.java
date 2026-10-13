@@ -13,7 +13,9 @@ import com.quizora.app.models.AdminAssignmentModel;
 import com.quizora.app.models.AdminTestModel;
 import com.quizora.app.models.HistoryAttemptModel;
 import com.quizora.app.models.NotificationModel;
+import com.quizora.app.models.ProfileRequestModel;
 import com.quizora.app.models.TestAttemptPayload;
+import com.quizora.app.models.UserModel;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -600,5 +602,178 @@ public class ApiContractsVerificationTest {
         Assert.assertEquals(501, q.getQuestionId());
         Assert.assertEquals("SINGLE_MCQ", q.getQuestionType());
         Assert.assertEquals(2, q.getOptions().size());
+    }
+
+    @Test
+    public void testStudentProfileParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Profile retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"profile\": {\n" +
+                "      \"id\": 42,\n" +
+                "      \"first_name\": \"Amit\",\n" +
+                "      \"middle_name\": \"Kumar\",\n" +
+                "      \"last_name\": \"Patel\",\n" +
+                "      \"email\": \"amit.patel@example.com\",\n" +
+                "      \"mobile_number\": \"+919876543210\",\n" +
+                "      \"location\": \"Pune, Maharashtra\",\n" +
+                "      \"created_at\": \"2026-08-15 09:30:00\",\n" +
+                "      \"class_name\": \"Class 12 - Advanced Computer Science & Mathematics\",\n" +
+                "      \"academic_year\": \"2026-2027\",\n" +
+                "      \"department\": \"Science & Technology\"\n" +
+                "    }\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, UserModel>>>() {}.getType();
+        ApiResponse<Map<String, UserModel>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertNotNull(response.getData());
+        UserModel user = response.getData().get("profile");
+        Assert.assertNotNull(user);
+        Assert.assertEquals(42, user.getId());
+        Assert.assertEquals("Amit", user.getFirstName());
+        Assert.assertEquals("Kumar", user.getMiddleName());
+        Assert.assertEquals("Patel", user.getLastName());
+        Assert.assertEquals("Amit Kumar Patel", user.getFullName());
+        Assert.assertEquals("amit.patel@example.com", user.getEmail());
+        Assert.assertEquals("+919876543210", user.getMobileNumber());
+        Assert.assertEquals("Pune, Maharashtra", user.getLocation());
+        Assert.assertEquals("Class 12 - Advanced Computer Science & Mathematics", user.getClassName());
+    }
+
+    @Test
+    public void testStudentProfileRequestsHistoryParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Profile change requests retrieved\",\n" +
+                "  \"data\": {\n" +
+                "    \"requests\": [\n" +
+                "      {\n" +
+                "        \"id\": 108,\n" +
+                "        \"requested_changes\": {\n" +
+                "          \"first_name\": \"Amitesh\",\n" +
+                "          \"location\": \"Mumbai\",\n" +
+                "          \"class_id\": 5\n" +
+                "        },\n" +
+                "        \"reason\": \"Legal spelling correction and relocation to Mumbai\",\n" +
+                "        \"status\": \"APPROVED\",\n" +
+                "        \"admin_remarks\": \"Verified against admission registry records.\",\n" +
+                "        \"created_at\": \"2026-10-10 11:20:00\",\n" +
+                "        \"reviewed_at\": \"2026-10-11 15:00:00\"\n" +
+                "      },\n" +
+                "      {\n" +
+                "        \"id\": 109,\n" +
+                "        \"requested_changes\": {\n" +
+                "          \"mobile_number\": \"+919988776655\"\n" +
+                "        },\n" +
+                "        \"reason\": \"Lost previous SIM card\",\n" +
+                "        \"status\": \"PENDING\",\n" +
+                "        \"admin_remarks\": null,\n" +
+                "        \"created_at\": \"2026-10-13 08:45:00\",\n" +
+                "        \"reviewed_at\": null\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, List<ProfileRequestModel>>>>() {}.getType();
+        ApiResponse<Map<String, List<ProfileRequestModel>>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertNotNull(response.getData());
+        List<ProfileRequestModel> requests = response.getData().get("requests");
+        Assert.assertNotNull(requests);
+        Assert.assertEquals(2, requests.size());
+
+        ProfileRequestModel req1 = requests.get(0);
+        Assert.assertEquals(108, req1.getId());
+        Assert.assertEquals("APPROVED", req1.getStatus());
+        Assert.assertEquals("Verified against admission registry records.", req1.getAdminRemarks());
+        Assert.assertTrue(req1.getChangesSummary().contains("First Name: Amitesh"));
+        Assert.assertTrue(req1.getChangesSummary().contains("Location: Mumbai"));
+
+        ProfileRequestModel req2 = requests.get(1);
+        Assert.assertEquals(109, req2.getId());
+        Assert.assertEquals("PENDING", req2.getStatus());
+        Assert.assertNull(req2.getAdminRemarks());
+        Assert.assertTrue(req2.getChangesSummary().contains("Mobile: +919988776655"));
+    }
+
+    @Test
+    public void testEmailChangeOtpResponseParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Verification code sent to student.new@example.com. Please check your inbox.\",\n" +
+                "  \"data\": {\n" +
+                "    \"email\": \"student.new@example.com\",\n" +
+                "    \"resend_cooldown_seconds\": 60\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, Object>>>() {}.getType();
+        ApiResponse<Map<String, Object>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Map<String, Object> data = response.getData();
+        Assert.assertNotNull(data);
+        Assert.assertEquals("student.new@example.com", data.get("email"));
+        Assert.assertEquals(Double.valueOf(60.0), data.get("resend_cooldown_seconds"));
+    }
+
+    @Test
+    public void testFeedbackSubmissionContract() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Thank you! Your feedback has been submitted successfully.\",\n" +
+                "  \"data\": {\n" +
+                "    \"feedback_id\": 256\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, Object>>>() {}.getType();
+        ApiResponse<Map<String, Object>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertNotNull(response.getData());
+        Assert.assertEquals(Double.valueOf(256.0), response.getData().get("feedback_id"));
+    }
+
+    @Test
+    public void testVerifySessionRejectedStudentWithReasonParsing() {
+        String json = "{\n" +
+                "  \"success\": true,\n" +
+                "  \"message\": \"Session is valid\",\n" +
+                "  \"data\": {\n" +
+                "    \"user\": {\n" +
+                "      \"id\": 99,\n" +
+                "      \"first_name\": \"Rahul\",\n" +
+                "      \"last_name\": \"Sharma\",\n" +
+                "      \"email\": \"rahul@example.com\",\n" +
+                "      \"role\": \"STUDENT\",\n" +
+                "      \"approval_status\": \"REJECTED\",\n" +
+                "      \"rejection_reason\": \"Incomplete institutional admission documentation.\",\n" +
+                "      \"status\": \"ACTIVE\"\n" +
+                "    }\n" +
+                "  }\n" +
+                "}";
+
+        Type type = new TypeToken<ApiResponse<Map<String, UserModel>>>() {}.getType();
+        ApiResponse<Map<String, UserModel>> response = gson.fromJson(json, type);
+
+        Assert.assertNotNull(response);
+        Assert.assertTrue(response.isSuccess());
+        Assert.assertNotNull(response.getData());
+        UserModel user = response.getData().get("user");
+        Assert.assertNotNull(user);
+        Assert.assertEquals("REJECTED", user.getApprovalStatus());
+        Assert.assertEquals("Incomplete institutional admission documentation.", user.getRejectionReason());
+        Assert.assertEquals("rahul@example.com", user.getEmail());
     }
 }

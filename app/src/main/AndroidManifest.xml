@@ -193,5 +193,39 @@
             android:exported="false"
             android:theme="@style/Theme.Quizora" />
 
+        <activity
+            android:name="com.quizora.app.activities.StudentEditProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.ChangeEmailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.ChangeMobileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentRequestsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentFeedbackActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.HelpActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
     </application>
 </manifest>
