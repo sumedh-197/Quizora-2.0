@@ -246,6 +246,17 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvSaveStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
+                                android:text="Saved ✓"
+                                android:textColor="@color/status_success"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
+                            <TextView
                                 android:id="@+id/tvQuestionMarks"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"

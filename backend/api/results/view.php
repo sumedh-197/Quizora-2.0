@@ -65,11 +65,19 @@ if ($user['role'] === ROLE_STUDENT && (int)$attempt['student_id'] !== $user['id'
 $isPublished = ((int)$attempt['is_result_published'] === 1) || (($attempt['result_mode'] ?? 'MANUAL') === 'INSTANT' && in_array($attempt['status'], ['SUBMITTED', 'TIMED_OUT'], true));
 
 // Students cannot view unpublished results. (Admin can always view).
+// Results have not been published for this test yet.
 if ($user['role'] === ROLE_STUDENT && !$isPublished) {
     Response::success("Attempt submitted", [
-        'is_published' => false,
-        'status'       => $attempt['status'],
-        'message'      => "Results have not been published by the administrator."
+        'is_published'     => false,
+        'attempt_id'       => (int)$attempt['attempt_id'],
+        'test_id'          => (int)$attempt['test_id'],
+        'title'            => $attempt['title'],
+        'subject'          => $attempt['subject'],
+        'status'           => $attempt['status'],
+        'submission_time'  => $attempt['submission_time'] ?? '',
+        'duration_minutes' => (int)$attempt['duration_minutes'],
+        'total_questions'  => (int)$attempt['total_questions'],
+        'message'          => "Your assessment was submitted successfully. Results will be available after the administrator publishes them."
     ]);
 }
 
