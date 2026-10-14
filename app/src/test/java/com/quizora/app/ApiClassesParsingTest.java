@@ -84,4 +84,49 @@ public class ApiClassesParsingTest {
         Assert.assertTrue("Redirect must enforce https:// to avoid cleartext and cookie stripping", redirect.startsWith("https://"));
         Assert.assertEquals("https://infinity-test.gt.tc/Quizora/backend/api/classes.php?i=1", redirect);
     }
+
+    @Test
+    public void testLiveChallengeWithOkHttp() throws Exception {
+        com.quizora.app.api.AppCookieJar cookieJar = new com.quizora.app.api.AppCookieJar(null);
+        com.quizora.app.api.AuthInterceptor interceptor = new com.quizora.app.api.AuthInterceptor(null, null, cookieJar);
+
+        okhttp3.logging.HttpLoggingInterceptor logging = new okhttp3.logging.HttpLoggingInterceptor(new okhttp3.logging.HttpLoggingInterceptor.Logger() {
+            @Override
+            public void log(String message) {
+                System.out.println("[OKHTTP] " + message);
+            }
+        });
+        logging.setLevel(okhttp3.logging.HttpLoggingInterceptor.Level.HEADERS);
+
+        okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .cookieJar(cookieJar)
+                .addInterceptor(interceptor)
+                .addNetworkInterceptor(logging)
+                .build();
+
+        // Send login POST request directly through AuthInterceptor (mimicking LoginFragment)
+        okhttp3.RequestBody postBody = okhttp3.RequestBody.create(
+                okhttp3.MediaType.parse("application/json; charset=utf-8"),
+                "{\"email\":\"admin@quizora.com\",\"password\":\"admin123\"}"
+        );
+        okhttp3.Request loginPostReq = new okhttp3.Request.Builder()
+                .url("https://infinity-test.gt.tc/Quizora/backend/api/auth/login.php")
+                .header("User-Agent", "Quizora-Android/2.0.0")
+                .header("Accept", "application/json")
+                .post(postBody)
+                .build();
+
+        okhttp3.Response loginResp = client.newCall(loginPostReq).execute();
+        System.out.println("End-to-End Login POST code: " + loginResp.code());
+        System.out.println("End-to-End Login POST Content-Type: " + loginResp.header("Content-Type"));
+        String respBody = loginResp.body() != null ? loginResp.body().string() : "";
+        System.out.println("End-to-End Login POST body: " + respBody);
+
+        // Verification: The response MUST be clean JSON from PHP, not HTML and not 400 Bad Request
+        Assert.assertEquals("Challenge must be solved and reach PHP with 401 INVALID_CREDENTIALS", 401, loginResp.code());
+        Assert.assertTrue("Response body must be JSON error", respBody.contains("INVALID_CREDENTIALS"));
+        Assert.assertNotNull("Cookie must be saved in AppCookieJar", cookieJar.getTestCookie());
+    }
 }

@@ -63,7 +63,19 @@ public class AppCookieJar implements CookieJar {
 
     public synchronized String getTestCookie() {
         if (prefs != null) {
-            return prefs.getString(KEY_TEST_COOKIE, null);
+            String val = prefs.getString(KEY_TEST_COOKIE, null);
+            if (val != null && !val.isEmpty()) {
+                return val;
+            }
+        }
+        for (List<Cookie> cookies : cookieStore.values()) {
+            if (cookies != null) {
+                for (Cookie c : cookies) {
+                    if ("__test".equals(c.name()) && c.value() != null && !c.value().isEmpty()) {
+                        return c.value();
+                    }
+                }
+            }
         }
         return null;
     }

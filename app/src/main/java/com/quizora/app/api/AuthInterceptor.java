@@ -130,6 +130,59 @@ public class AuthInterceptor implements Interceptor {
                 redirectUrl = "https://" + redirectUrl.substring(7);
             }
 
+            // CRITICAL HOSTING ANTI-BOT FLOW:
+            // InfinityFree / OpenResty challenge redirects (location.href = "...?i=1") MUST be completed
+            // via a GET request (mirroring browser navigation). Sending a POST with request body directly to
+            // "?i=1" causes OpenResty to reject with HTTP 400 Bad Request.
+            //
+            // If the original request is non-GET (e.g. Admin/Student Login POST), we execute a GET handshake to
+            // the redirectUrl first to complete anti-bot authorization with the reverse proxy.
+            // Then, we replay the original POST request to its clean URL (without "?i=1") using the verified cookie.
+            boolean isOriginalGet = original.method().equalsIgnoreCase("GET");
+
+            if (!isOriginalGet && redirectUrl != null && !redirectUrl.isEmpty()) {
+                android.util.Log.i("QuizoraNet", "Performing GET challenge handshake to: " + redirectUrl);
+                Request handshakeReq = new Request.Builder()
+                        .url(redirectUrl)
+                        .header("Accept", "application/json, text/html, */*")
+                        .header("User-Agent", "Quizora-Android/2.0.0")
+                        .header("Cookie", "__test=" + cookieVal)
+                        .get()
+                        .build();
+
+                Response handshakeResp = chain.proceed(handshakeReq);
+                String hsPeek = null;
+                try {
+                    okhttp3.ResponseBody hb = handshakeResp.peekBody(1024 * 32);
+                    hsPeek = hb.string();
+                } catch (Exception ignored) {}
+
+                // Check if handshake triggered a secondary challenge stage (e.g. ?i=2)
+                boolean hsIsChallenge = hsPeek != null && (hsPeek.contains("slowAES") || hsPeek.contains("toNumbers") || hsPeek.contains("aes.js"));
+                if (hsIsChallenge) {
+                    String stage2Cookie = solveInfinityChallenge(hsPeek);
+                    if (stage2Cookie != null && !stage2Cookie.isEmpty()) {
+                        cookieVal = stage2Cookie;
+                        saveTestCookie(targetHost, cookieVal);
+                        String stage2Redirect = extractRedirectUrl(hsPeek, handshakeResp.request().url().toString());
+                        if (stage2Redirect != null) {
+                            if (stage2Redirect.startsWith("http://")) stage2Redirect = "https://" + stage2Redirect.substring(7);
+                            handshakeResp.close();
+                            Request stage2Req = new Request.Builder()
+                                    .url(stage2Redirect)
+                                    .header("Accept", "application/json, text/html, */*")
+                                    .header("User-Agent", "Quizora-Android/2.0.0")
+                                    .header("Cookie", "__test=" + cookieVal)
+                                    .get()
+                                    .build();
+                            handshakeResp = chain.proceed(stage2Req);
+                        }
+                    }
+                }
+                handshakeResp.close();
+                android.util.Log.i("QuizoraNet", "Completed GET challenge handshake. Replaying original " + original.method() + " to " + original.url());
+            }
+
             Request.Builder retryBuilder = original.newBuilder()
                     .header("Accept", "application/json")
                     .header("User-Agent", "Quizora-Android/2.0.0")
@@ -138,7 +191,7 @@ public class AuthInterceptor implements Interceptor {
             if (!isPublicEndpoint && this.sessionManager != null && (token = this.sessionManager.getSessionToken()) != null && !token.trim().isEmpty()) {
                 retryBuilder.header("Authorization", "Bearer " + token.trim());
             }
-            if (redirectUrl != null && !redirectUrl.isEmpty()) {
+            if (isOriginalGet && redirectUrl != null && !redirectUrl.isEmpty()) {
                 retryBuilder.url(redirectUrl);
             }
 
