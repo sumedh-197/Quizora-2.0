@@ -19,9 +19,9 @@ public class HelpActivity extends AppCompatActivity {
 
         binding.toolbarHelp.setNavigationOnClickListener(v -> finish());
 
+        // Launch genuine feedback and suggestions screen
         binding.btnHelpSendFeedback.setOnClickListener(v -> {
             startActivity(new Intent(this, StudentFeedbackActivity.class));
-            finish();
         });
     }
 }

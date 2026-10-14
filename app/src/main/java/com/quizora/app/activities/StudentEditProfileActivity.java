@@ -42,6 +42,15 @@ public class StudentEditProfileActivity extends AppCompatActivity {
 
         binding.toolbarEditProfile.setNavigationOnClickListener(v -> finish());
 
+        // Contact change shortcuts inside Edit Profile
+        binding.btnEditChangeEmail.setOnClickListener(v -> {
+            startActivity(new Intent(this, ChangeEmailActivity.class));
+        });
+
+        binding.btnEditChangeMobile.setOnClickListener(v -> {
+            startActivity(new Intent(this, ChangeMobileActivity.class));
+        });
+
         binding.btnSubmitEditRequest.setOnClickListener(v -> handleSubmitRequest());
         binding.btnViewExistingRequests.setOnClickListener(v -> {
             startActivity(new Intent(this, StudentRequestsActivity.class));
@@ -75,13 +84,11 @@ public class StudentEditProfileActivity extends AppCompatActivity {
                     });
                 }
 
-                // Now load profile
                 loadProfile();
             }
 
             @Override
             public void onError(String errorCode, String message) {
-                // If classes fail, still load profile
                 loadProfile();
             }
         });
@@ -94,13 +101,21 @@ public class StudentEditProfileActivity extends AppCompatActivity {
                 setLoading(false);
                 currentProfile = user;
                 if (user != null) {
+                    // Personal Information
                     binding.etEditFirstName.setText(user.getFirstName());
                     binding.etEditMiddleName.setText(user.getMiddleName());
                     binding.etEditLastName.setText(user.getLastName());
                     binding.etEditLocation.setText(user.getLocation());
 
-                    if (user.getClassName() != null && !user.getClassName().isEmpty()) {
-                        binding.actvEditClass.setText(user.getClassName(), false);
+                    // Contact Information
+                    binding.tvEditCurrentEmail.setText(user.getEmail() != null && !user.getEmail().isEmpty() ? user.getEmail() : "Not provided");
+                    binding.tvEditCurrentMobile.setText(user.getMobileNumber() != null && !user.getMobileNumber().isEmpty() ? user.getMobileNumber() : "Not provided");
+
+                    // Academic Information
+                    String className = user.getClassName();
+                    binding.tvEditCurrentClass.setText(className != null && !className.isEmpty() ? className : "Unassigned");
+                    if (className != null && !className.isEmpty()) {
+                        binding.actvEditClass.setText(className, false);
                         selectedClassId = user.getClassId();
                     }
                 }
@@ -216,5 +231,14 @@ public class StudentEditProfileActivity extends AppCompatActivity {
     private void setLoading(boolean loading) {
         binding.pbEditLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnSubmitEditRequest.setEnabled(!loading);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Refresh contact information if user changed email or mobile in child activity
+        if (currentProfile != null) {
+            loadProfile();
+        }
     }
 }

@@ -78,7 +78,7 @@
         android:paddingStart="16dp"
         android:paddingTop="12dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="28dp"
+        android:paddingBottom="32dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -86,7 +86,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Profile Header Card -->
+            <!-- A. PROFILE HEADER CARD -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -142,51 +142,12 @@
                         android:textSize="14sp"
                         android:text="student@example.com" />
 
-                    <!-- Status & ID Badges Row -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvProfileStudentId"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_badge_info"
-                            android:paddingStart="10dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="4dp"
-                            android:textColor="@color/brand_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:text="ID: #0" />
-
-                        <TextView
-                            android:id="@+id/tvProfileAccountStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_badge_success"
-                            android:paddingStart="10dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="4dp"
-                            android:textColor="@color/status_success"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:text="Active • Approved" />
-
-                    </LinearLayout>
-
-                    <!-- Enrolled Class Badge (Fixed: readable contrast, wrapping, no clipping) -->
+                    <!-- Clearly readable enrolled class badge (wrapped, no ID label, no status badge) -->
                     <TextView
                         android:id="@+id/tvProfileClassBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:background="@drawable/bg_badge_info"
                         android:paddingStart="14dp"
                         android:paddingTop="6dp"
@@ -203,7 +164,7 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Student Profile Details Summary Card -->
+            <!-- B. PROFILE INFORMATION CARD -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -331,7 +292,7 @@
                         android:layout_marginBottom="6dp"
                         android:background="@color/border_light" />
 
-                    <!-- Class & Academic Info Row -->
+                    <!-- Enrolled Academic Batch Row -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -362,7 +323,7 @@
                                 android:textSize="12sp" />
 
                             <TextView
-                                android:id="@+id/tvProfileClassDetail"
+                                android:id="@+id/tvProfileBatchValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -379,7 +340,7 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Navigation & Actions Section -->
+            <!-- C. ACCOUNT & MANAGEMENT (EXACTLY FOUR PRIMARY NAVIGATION CARDS) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -445,7 +406,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Submit requests for name, class, or location"
+                                android:text="Update personal info, email, mobile &amp; class"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
 
@@ -465,129 +426,7 @@
                         android:layout_height="1dp"
                         android:background="@color/border_light" />
 
-                    <!-- 2. Change Email -->
-                    <LinearLayout
-                        android:id="@+id/cardNavChangeEmail"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?android:attr/selectableItemBackground"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="16dp"
-                        android:paddingTop="12dp"
-                        android:paddingEnd="16dp"
-                        android:paddingBottom="12dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_email"
-                            android:contentDescription="@null"
-                            app:tint="@color/brand_primary" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Change Email"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Verify &amp; update your primary login email"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_chevron_right"
-                            android:contentDescription="@null"
-                            app:tint="@color/text_secondary" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/border_light" />
-
-                    <!-- 3. Change Mobile Number -->
-                    <LinearLayout
-                        android:id="@+id/cardNavChangeMobile"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?android:attr/selectableItemBackground"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="16dp"
-                        android:paddingTop="12dp"
-                        android:paddingEnd="16dp"
-                        android:paddingBottom="12dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_phone"
-                            android:contentDescription="@null"
-                            app:tint="@color/brand_primary" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Change Mobile Number"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Submit request to update registered phone"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_chevron_right"
-                            android:contentDescription="@null"
-                            app:tint="@color/text_secondary" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/border_light" />
-
-                    <!-- 4. My Requests -->
+                    <!-- 2. My Requests -->
                     <LinearLayout
                         android:id="@+id/cardNavMyRequests"
                         android:layout_width="match_parent"
@@ -648,68 +487,7 @@
                         android:layout_height="1dp"
                         android:background="@color/border_light" />
 
-                    <!-- 5. Feedback & Suggestions -->
-                    <LinearLayout
-                        android:id="@+id/cardNavFeedback"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?android:attr/selectableItemBackground"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="16dp"
-                        android:paddingTop="12dp"
-                        android:paddingEnd="16dp"
-                        android:paddingBottom="12dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_feedback"
-                            android:contentDescription="@null"
-                            app:tint="@color/brand_primary" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Feedback &amp; Suggestions"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Rate app experience or report question errors"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_chevron_right"
-                            android:contentDescription="@null"
-                            app:tint="@color/text_secondary" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/border_light" />
-
-                    <!-- 6. About Quizora -->
+                    <!-- 3. About Quizora -->
                     <LinearLayout
                         android:id="@+id/cardNavAbout"
                         android:layout_width="match_parent"
@@ -770,7 +548,7 @@
                         android:layout_height="1dp"
                         android:background="@color/border_light" />
 
-                    <!-- 7. Help & Support -->
+                    <!-- 4. Help & Support -->
                     <LinearLayout
                         android:id="@+id/cardNavHelp"
                         android:layout_width="match_parent"
@@ -811,68 +589,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Knowledge base, FAQs, and assistance"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_chevron_right"
-                            android:contentDescription="@null"
-                            app:tint="@color/text_secondary" />
-
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/border_light" />
-
-                    <!-- 8. Notifications -->
-                    <LinearLayout
-                        android:id="@+id/cardNavNotifications"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="56dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?android:attr/selectableItemBackground"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="16dp"
-                        android:paddingTop="12dp"
-                        android:paddingEnd="16dp"
-                        android:paddingBottom="12dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_notifications"
-                            android:contentDescription="@null"
-                            app:tint="@color/brand_primary" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Notifications"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Alerts, assessment announcements &amp; reminders"
+                                android:text="FAQs, assessment help &amp; feedback"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
 
@@ -891,13 +608,13 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 9. Sign Out Button -->
+            <!-- Sign Out Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogoutStudent"
                 style="@style/Widget.Quizora.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/button_height"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="24dp"
                 android:strokeColor="@color/status_danger"
                 android:textColor="@color/status_danger"
                 android:text="@string/action_logout"

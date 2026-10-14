@@ -11,15 +11,10 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.quizora.app.R;
 import com.quizora.app.activities.AboutQuizoraActivity;
 import com.quizora.app.activities.AuthActivity;
-import com.quizora.app.activities.ChangeEmailActivity;
-import com.quizora.app.activities.ChangeMobileActivity;
 import com.quizora.app.activities.HelpActivity;
-import com.quizora.app.activities.NotificationsActivity;
 import com.quizora.app.activities.StudentEditProfileActivity;
-import com.quizora.app.activities.StudentFeedbackActivity;
 import com.quizora.app.activities.StudentRequestsActivity;
 import com.quizora.app.databinding.FragmentStudentProfileBinding;
 import com.quizora.app.models.UserModel;
@@ -62,44 +57,25 @@ public class StudentProfileFragment extends Fragment {
     }
 
     private void setupNavigationActions() {
+        // Exactly Four Primary Navigation Cards:
         // 1. Edit Profile
         binding.cardNavEditProfile.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), StudentEditProfileActivity.class));
         });
 
-        // 2. Change Email
-        binding.cardNavChangeEmail.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), ChangeEmailActivity.class));
-        });
-
-        // 3. Change Mobile Number
-        binding.cardNavChangeMobile.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), ChangeMobileActivity.class));
-        });
-
-        // 4. My Requests
+        // 2. My Requests
         binding.cardNavMyRequests.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), StudentRequestsActivity.class));
         });
 
-        // 5. Feedback & Suggestions
-        binding.cardNavFeedback.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), StudentFeedbackActivity.class));
-        });
-
-        // 6. About Quizora
+        // 3. About Quizora
         binding.cardNavAbout.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), AboutQuizoraActivity.class));
         });
 
-        // 7. Help & Support
+        // 4. Help & Support
         binding.cardNavHelp.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), HelpActivity.class));
-        });
-
-        // 8. Notifications
-        binding.cardNavNotifications.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), NotificationsActivity.class));
         });
     }
 
@@ -137,7 +113,7 @@ public class StudentProfileFragment extends Fragment {
     }
 
     private void renderUserProfile(@NonNull UserModel user) {
-        // Initials
+        // Avatar / Initials
         String initials = "";
         String fName = user.getFirstName() != null ? user.getFirstName().trim() : "";
         String lName = user.getLastName() != null ? user.getLastName().trim() : "";
@@ -156,42 +132,30 @@ public class StudentProfileFragment extends Fragment {
         binding.tvProfileFullName.setText(user.getFullName());
         binding.tvProfileEmail.setText(user.getEmail());
 
-        // Student ID
-        binding.tvProfileStudentId.setText("ID: #" + user.getId());
-
-        // Account Status
-        String status = user.getStatus();
-        String approval = user.getApprovalStatus();
-        if ("INACTIVE".equalsIgnoreCase(status)) {
-            binding.tvProfileAccountStatus.setText("Deactivated");
-            binding.tvProfileAccountStatus.setBackgroundResource(R.drawable.bg_badge_danger);
-            binding.tvProfileAccountStatus.setTextColor(getResources().getColor(R.color.status_danger));
-        } else if ("APPROVED".equalsIgnoreCase(approval)) {
-            binding.tvProfileAccountStatus.setText("Active • Approved");
-            binding.tvProfileAccountStatus.setBackgroundResource(R.drawable.bg_badge_success);
-            binding.tvProfileAccountStatus.setTextColor(getResources().getColor(R.color.status_success));
-        } else {
-            binding.tvProfileAccountStatus.setText(approval != null ? approval : "Pending");
-            binding.tvProfileAccountStatus.setBackgroundResource(R.drawable.bg_badge_warning);
-            binding.tvProfileAccountStatus.setTextColor(getResources().getColor(R.color.status_warning));
-        }
-
-        // Enrolled Class Badge (Fixed contrast, full wrapping, no clipping)
+        // Enrolled Class Badge (Fixed contrast, wrapping, no clipping; ID and account status badges omitted from UI)
         String className = user.getClassName();
         if (className != null && !className.trim().isEmpty()) {
             binding.tvProfileClassBadge.setText("Enrolled Class: " + className.trim());
-            binding.tvProfileClassDetail.setText(className.trim());
         } else {
             binding.tvProfileClassBadge.setText("Enrolled Class: Unassigned");
-            binding.tvProfileClassDetail.setText("Unassigned");
         }
 
-        // Contact details
+        // Contact & Profile Details
         String mobile = user.getMobileNumber();
         binding.tvProfileMobileValue.setText(mobile != null && !mobile.trim().isEmpty() ? mobile.trim() : "Not provided");
 
         String location = user.getLocation();
         binding.tvProfileLocationValue.setText(location != null && !location.trim().isEmpty() ? location.trim() : "Not provided");
+
+        // Enrolled Academic Batch
+        String academicYear = user.getAcademicYear();
+        if (academicYear != null && !academicYear.trim().isEmpty()) {
+            binding.tvProfileBatchValue.setText(academicYear.trim());
+        } else if (className != null && !className.trim().isEmpty()) {
+            binding.tvProfileBatchValue.setText(className.trim());
+        } else {
+            binding.tvProfileBatchValue.setText("Unassigned");
+        }
     }
 
     private void logout() {
