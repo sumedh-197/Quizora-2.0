@@ -33,7 +33,8 @@ if (!$assignStmt->fetch()) {
 // Fetch test
 $testStmt = $pdo->prepare("
     SELECT id, title, description, subject, schedule_mode, start_time, end_time,
-           duration_minutes, total_marks, negative_mark_per_question, is_result_published, status
+           duration_minutes, total_marks, negative_mark_per_question, is_result_published,
+           result_mode, status
     FROM tests
     WHERE id = :id AND status = 'PUBLISHED'
 ");
@@ -58,7 +59,28 @@ $qCountStmt = $pdo->prepare("SELECT COUNT(id) FROM test_questions WHERE test_id 
 $qCountStmt->execute([':tid' => $testId]);
 $questionCount = (int)$qCountStmt->fetchColumn();
 
-$isPub = (int)$test['is_result_published'] === 1;
+$isPub = ((int)$test['is_result_published'] === 1) || (($test['result_mode'] ?? 'MANUAL') === 'INSTANT');
+
+$now = date('Y-m-d H:i:s');
+$nowSec = time();
+$hasAttempt = !empty($attempt);
+$attemptStatus = $attempt['status'] ?? null;
+$attemptId = $attempt ? (int)$attempt['id'] : null;
+
+$startSec = !empty($test['start_time']) ? strtotime($test['start_time']) : 0;
+$endSec = !empty($test['end_time']) ? strtotime($test['end_time']) : 0;
+
+$isUpcoming = ($startSec > 0 && $startSec > $nowSec);
+$isExpired = ($endSec > 0 && $endSec < $nowSec);
+
+$canResume = false;
+if ($attempt && $attempt['status'] === 'IN_PROGRESS') {
+    if (!empty($attempt['server_deadline']) && strtotime($attempt['server_deadline']) > $nowSec) {
+        $canResume = true;
+    }
+}
+
+$canStart = (!$isUpcoming && !$isExpired && (!$hasAttempt || $canResume));
 
 Response::success("Test details retrieved", [
     'test' => [
@@ -73,8 +95,18 @@ Response::success("Test details retrieved", [
         'total_marks'                => (float)$test['total_marks'],
         'negative_mark_per_question' => (float)$test['negative_mark_per_question'],
         'question_count'             => $questionCount,
-        'is_result_published'        => $isPub
+        'is_result_published'        => $isPub,
+        'result_mode'                => $test['result_mode'] ?? 'MANUAL',
+        'has_attempt'                => $hasAttempt,
+        'attempt_status'             => $attemptStatus,
+        'attempt_id'                 => $attemptId,
+        'can_start'                  => $canStart,
+        'can_resume'                 => $canResume,
+        'is_upcoming'                => $isUpcoming,
+        'is_expired'                 => $isExpired,
+        'server_time'                => $now
     ],
+    'server_time' => $now,
     'attempt' => $attempt ? [
         'id'             => (int)$attempt['id'],
         'status'         => $attempt['status'],

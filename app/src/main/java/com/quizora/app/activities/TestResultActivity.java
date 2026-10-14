@@ -19,6 +19,7 @@ public class TestResultActivity extends AppCompatActivity {
     public static final String EXTRA_TEST_ID = "extra_test_id";
 
     private int attemptId;
+    private int testId;
     private ActivityTestResultBinding binding;
     private QuestionReviewAdapter reviewAdapter;
     private StudentRepository studentRepository;
@@ -31,6 +32,7 @@ public class TestResultActivity extends AppCompatActivity {
 
         this.studentRepository = new StudentRepository(this);
         this.attemptId = getIntent().getIntExtra(EXTRA_ATTEMPT_ID, 0);
+        this.testId = getIntent().getIntExtra(EXTRA_TEST_ID, 0);
 
         this.binding.toolbarResult.setNavigationOnClickListener(v -> finishToMain());
         this.binding.btnDoneResult.setOnClickListener(v -> finishToMain());
@@ -48,7 +50,7 @@ public class TestResultActivity extends AppCompatActivity {
         this.binding.errorViewResult.setVisibility(View.GONE);
         this.binding.contentLayoutResult.setVisibility(View.GONE);
 
-        this.studentRepository.viewResult(this.attemptId, new StudentRepository.ApiCallback<TestResultModel>() {
+        this.studentRepository.viewResult(this.attemptId, this.testId, new StudentRepository.ApiCallback<TestResultModel>() {
             @Override
             public void onSuccess(TestResultModel data, String message) {
                 binding.pbResultLoading.setVisibility(View.GONE);

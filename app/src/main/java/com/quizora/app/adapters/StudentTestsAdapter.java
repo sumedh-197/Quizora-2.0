@@ -67,7 +67,7 @@ public class StudentTestsAdapter extends RecyclerView.Adapter<StudentTestsAdapte
         // State Badge and CTA Button determination
         if (item.isHasAttempt()) {
             String attemptStatus = item.getAttemptStatus();
-            if ("IN_PROGRESS".equalsIgnoreCase(attemptStatus)) {
+            if ("IN_PROGRESS".equalsIgnoreCase(attemptStatus) || item.isCanResume()) {
                 holder.tvStatusBadge.setText("In Progress");
                 holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_warning));
                 holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
@@ -82,6 +82,13 @@ public class StudentTestsAdapter extends RecyclerView.Adapter<StudentTestsAdapte
                 holder.btnAction.setText("View Result");
                 holder.btnAction.setEnabled(true);
             }
+        } else if (item.isCanStart() || (!item.isUpcoming() && !item.isExpired())) {
+            holder.tvStatusBadge.setText("Available");
+            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_primary));
+            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_primary);
+
+            holder.btnAction.setText("Start Assessment");
+            holder.btnAction.setEnabled(true);
         } else if (item.isUpcoming()) {
             holder.tvStatusBadge.setText("Upcoming");
             holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_info));
@@ -96,13 +103,6 @@ public class StudentTestsAdapter extends RecyclerView.Adapter<StudentTestsAdapte
 
             holder.btnAction.setText("Expired");
             holder.btnAction.setEnabled(false);
-        } else if (item.isCanStart()) {
-            holder.tvStatusBadge.setText("Available");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_primary));
-            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_primary);
-
-            holder.btnAction.setText("Start Assessment");
-            holder.btnAction.setEnabled(true);
         } else {
             holder.tvStatusBadge.setText("Unavailable");
             holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));

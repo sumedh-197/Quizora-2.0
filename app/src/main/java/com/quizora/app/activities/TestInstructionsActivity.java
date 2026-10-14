@@ -4,9 +4,12 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
+import android.graphics.Color;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.quizora.app.R;
 import com.quizora.app.databinding.ActivityTestInstructionsBinding;
 import com.quizora.app.models.TestDetailsResponse;
 import com.quizora.app.models.TestModel;
@@ -55,31 +58,108 @@ public class TestInstructionsActivity extends AppCompatActivity {
                     binding.tvTotalMarks.setText("Total Marks: " + test.getTotalMarks());
                     binding.tvNegativeMark.setText("Negative Marking: " + test.getNegativeMarkPerQuestion() + " marks per wrong answer");
 
+                    // Schedule Window
+                    if (test.getStartTime() != null && !test.getStartTime().trim().isEmpty()) {
+                        String sched = "Schedule: " + test.getStartTime();
+                        if (test.getEndTime() != null && !test.getEndTime().trim().isEmpty()) {
+                            sched += " to " + test.getEndTime();
+                        }
+                        binding.tvScheduleWindow.setText(sched);
+                        binding.tvScheduleWindow.setVisibility(View.VISIBLE);
+                    } else {
+                        binding.tvScheduleWindow.setVisibility(View.GONE);
+                    }
+
                     Integer questionCount = test.getQuestionCount();
-                    if (questionCount != null) {
+                    if (questionCount != null && questionCount > 0) {
                         binding.tvQuestionCount.setText("Total Questions: " + questionCount);
                         binding.tvQuestionCount.setVisibility(View.VISIBLE);
                     } else {
                         binding.tvQuestionCount.setVisibility(View.GONE);
                     }
 
-                    binding.tvInstructionsRules.setText("• The timer runs continuously on the server once the test starts.\n• Answers are autosaved automatically when selected.\n• Single choice questions have round selectors; multiple choice questions allow multiple selections.\n• You can mark questions for review and jump across questions via the question grid.\n• When time expires, answers are submitted automatically.\n• Do not close the app or navigate away during an active assessment.");
+                    binding.tvInstructionsRules.setText(
+                            "• Server-Authoritative Timer: The timer runs continuously on the server once started and cannot be paused.\n" +
+                            "• Autosave: Your answers are saved immediately on selection to prevent any loss of progress.\n" +
+                            "• Anti-Cheating & Integrity: Window switching or navigating away during an active exam is recorded.\n" +
+                            "• Navigation: Use the Question Palette icon to jump across questions or review marked items.\n" +
+                            "• Timed Submission: Upon expiration of the allotted duration, answers are submitted automatically.\n" +
+                            "• Stable Connection: Ensure your device has battery and an active internet connection before proceeding."
+                    );
 
-                    if (test.isCanStart()) {
+                    boolean isInProgress = test.isCanResume() ||
+                            (test.isHasAttempt() && "IN_PROGRESS".equalsIgnoreCase(test.getAttemptStatus()));
+                    boolean isCompleted = test.isHasAttempt() && !"IN_PROGRESS".equalsIgnoreCase(test.getAttemptStatus());
+
+                    binding.tvTestStatusBadge.setVisibility(View.VISIBLE);
+
+                    if (isInProgress) {
+                        // In Progress attempt can be resumed
+                        binding.tvTestStatusBadge.setText("IN PROGRESS");
+                        binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
+                        binding.tvTestStatusBadge.setTextColor(ContextCompat.getColor(TestInstructionsActivity.this, R.color.status_warning));
+
+                        binding.cardResumeAlert.setVisibility(View.VISIBLE);
+                        binding.btnStartTest.setEnabled(true);
+                        binding.btnStartTest.setText("Resume Assessment");
+                        binding.btnStartTest.setOnClickListener(v -> {
+                            Intent intent = new Intent(TestInstructionsActivity.this, TestAttemptActivity.class);
+                            intent.putExtra(TestAttemptActivity.EXTRA_TEST_ID, testId);
+                            intent.putExtra(TestAttemptActivity.EXTRA_TEST_TITLE, testTitle);
+                            startActivity(intent);
+                            finish();
+                        });
+                    } else if (test.isCanStart() || (!test.isUpcoming() && !test.isExpired() && !isCompleted)) {
+                        // Assessment is available to start
+                        binding.tvTestStatusBadge.setText("AVAILABLE");
+                        binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_primary);
+                        binding.tvTestStatusBadge.setTextColor(Color.WHITE);
+
+                        binding.cardResumeAlert.setVisibility(View.GONE);
                         binding.btnStartTest.setEnabled(true);
                         binding.btnStartTest.setText("Start Assessment");
                         binding.btnStartTest.setOnClickListener(v -> showStartConfirmationDialog());
-                    } else {
+                    } else if (test.isUpcoming()) {
+                        binding.tvTestStatusBadge.setText("UPCOMING");
+                        binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
+                        binding.tvTestStatusBadge.setTextColor(ContextCompat.getColor(TestInstructionsActivity.this, R.color.status_info));
+
+                        binding.cardResumeAlert.setVisibility(View.GONE);
                         binding.btnStartTest.setEnabled(false);
-                        if (test.isUpcoming()) {
-                            binding.btnStartTest.setText("Assessment Not Started Yet (" + test.getStartTime() + ")");
-                        } else if (test.isExpired()) {
-                            binding.btnStartTest.setText("Assessment Window Closed");
-                        } else if (test.isHasAttempt()) {
-                            binding.btnStartTest.setText("Assessment Already Completed");
-                        } else {
-                            binding.btnStartTest.setText("Assessment Unavailable");
-                        }
+                        binding.btnStartTest.setText("Assessment Not Started Yet (" + test.getStartTime() + ")");
+                    } else if (test.isExpired()) {
+                        binding.tvTestStatusBadge.setText("EXPIRED");
+                        binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_danger);
+                        binding.tvTestStatusBadge.setTextColor(ContextCompat.getColor(TestInstructionsActivity.this, R.color.status_danger));
+
+                        binding.cardResumeAlert.setVisibility(View.GONE);
+                        binding.btnStartTest.setEnabled(false);
+                        binding.btnStartTest.setText("Assessment Window Closed");
+                    } else if (isCompleted) {
+                        binding.tvTestStatusBadge.setText("COMPLETED");
+                        binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
+                        binding.tvTestStatusBadge.setTextColor(ContextCompat.getColor(TestInstructionsActivity.this, R.color.status_success));
+
+                        binding.cardResumeAlert.setVisibility(View.GONE);
+                        binding.btnStartTest.setEnabled(true);
+                        binding.btnStartTest.setText("View Assessment Result");
+                        binding.btnStartTest.setOnClickListener(v -> {
+                            Intent intent = new Intent(TestInstructionsActivity.this, TestResultActivity.class);
+                            if (test.getAttemptId() != null) {
+                                intent.putExtra(TestResultActivity.EXTRA_ATTEMPT_ID, test.getAttemptId());
+                            }
+                            intent.putExtra(TestResultActivity.EXTRA_TEST_ID, testId);
+                            startActivity(intent);
+                            finish();
+                        });
+                    } else {
+                        binding.tvTestStatusBadge.setText("UNAVAILABLE");
+                        binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
+                        binding.tvTestStatusBadge.setTextColor(ContextCompat.getColor(TestInstructionsActivity.this, R.color.text_secondary));
+
+                        binding.cardResumeAlert.setVisibility(View.GONE);
+                        binding.btnStartTest.setEnabled(false);
+                        binding.btnStartTest.setText("Assessment Unavailable");
                     }
                 }
             }

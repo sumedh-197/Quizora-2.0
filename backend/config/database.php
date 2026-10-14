@@ -114,9 +114,9 @@ class Database
                     } catch (Throwable $ignored) {
                     }
 
-                    // Best-effort UTC timezone configuration
+                    // Best-effort Asia/Kolkata (+05:30) timezone configuration to match application timezone
                     try {
-                        self::$instance->exec("SET time_zone = '+00:00'");
+                        self::$instance->exec("SET time_zone = '+05:30'");
                     } catch (Throwable $ignored) {
                     }
 

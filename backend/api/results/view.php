@@ -19,12 +19,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 $user = AuthMiddleware::authenticate();
 $attemptId = isset($_GET['attempt_id']) ? (int)$_GET['attempt_id'] : 0;
+$testId = isset($_GET['test_id']) ? (int)$_GET['test_id'] : 0;
+
+$pdo = Database::getConnection();
+
+if ($attemptId <= 0 && $testId > 0 && $user['role'] === ROLE_STUDENT) {
+    $lookupStmt = $pdo->prepare("SELECT id FROM test_attempts WHERE test_id = :tid AND student_id = :sid ORDER BY id DESC LIMIT 1");
+    $lookupStmt->execute([':tid' => $testId, ':sid' => $user['id']]);
+    $attemptId = (int)$lookupStmt->fetchColumn();
+}
 
 if ($attemptId <= 0) {
     Response::error("Valid attempt ID is required.", "INVALID_ATTEMPT_ID", 400);
 }
-
-$pdo = Database::getConnection();
 
 // Fetch attempt and linked test
 $attStmt = $pdo->prepare("

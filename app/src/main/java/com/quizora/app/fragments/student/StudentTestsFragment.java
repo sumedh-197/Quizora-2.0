@@ -67,8 +67,8 @@ public class StudentTestsFragment extends Fragment {
                     intent.putExtra(TestResultActivity.EXTRA_TEST_ID, test.getId());
                     startActivity(intent);
                 }
-            } else if (test.isCanStart()) {
-                // Open test instructions/details
+            } else {
+                // Open test instructions/details (Available, Upcoming, or Expired)
                 Intent intent = new Intent(requireContext(), TestInstructionsActivity.class);
                 intent.putExtra(TestInstructionsActivity.EXTRA_TEST_ID, test.getId());
                 startActivity(intent);
@@ -161,7 +161,7 @@ public class StudentTestsFragment extends Fragment {
             if (currentFilterId == R.id.chipFilterAll) {
                 matchesFilter = true;
             } else if (currentFilterId == R.id.chipFilterAvailable) {
-                matchesFilter = test.isCanStart() || (test.isHasAttempt() && "IN_PROGRESS".equalsIgnoreCase(test.getAttemptStatus()));
+                matchesFilter = test.isCanStart() || test.isCanResume() || (!test.isUpcoming() && !test.isExpired() && !test.isHasAttempt()) || (test.isHasAttempt() && "IN_PROGRESS".equalsIgnoreCase(test.getAttemptStatus()));
             } else if (currentFilterId == R.id.chipFilterUpcoming) {
                 matchesFilter = test.isUpcoming();
             } else if (currentFilterId == R.id.chipFilterCompleted) {

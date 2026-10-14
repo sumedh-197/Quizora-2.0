@@ -46,11 +46,23 @@ public class TestModel {
     @SerializedName("can_start")
     private boolean canStart;
 
+    @SerializedName("can_resume")
+    private boolean canResume;
+
     @SerializedName("is_upcoming")
     private boolean upcoming;
 
     @SerializedName("is_expired")
     private boolean expired;
+
+    @SerializedName("result_mode")
+    private String resultMode;
+
+    @SerializedName("is_result_published")
+    private boolean resultPublished;
+
+    @SerializedName("server_time")
+    private String serverTime;
 
     public int getId() {
         return id;
@@ -178,5 +190,37 @@ public class TestModel {
 
     public void setExpired(boolean expired) {
         this.expired = expired;
+    }
+
+    public boolean isCanResume() {
+        return canResume;
+    }
+
+    public void setCanResume(boolean canResume) {
+        this.canResume = canResume;
+    }
+
+    public String getResultMode() {
+        return resultMode != null ? resultMode : "MANUAL";
+    }
+
+    public void setResultMode(String resultMode) {
+        this.resultMode = resultMode;
+    }
+
+    public boolean isResultPublished() {
+        return resultPublished;
+    }
+
+    public void setResultPublished(boolean resultPublished) {
+        this.resultPublished = resultPublished;
+    }
+
+    public String getServerTime() {
+        return serverTime;
+    }
+
+    public void setServerTime(String serverTime) {
+        this.serverTime = serverTime;
     }
 }

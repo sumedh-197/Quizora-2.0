@@ -257,6 +257,9 @@ public interface ApiEndpoints {
     @GET("api/results/view.php")
     Call<ApiResponse<TestResultModel>> viewResult(@Query("attempt_id") int attemptId);
 
+    @GET("api/results/view.php")
+    Call<ApiResponse<TestResultModel>> viewResultByTest(@Query("test_id") int testId);
+
     @GET("api/auth/sessions.php")
     Call<ApiResponse<Map<String, Object>>> getSessions();
 

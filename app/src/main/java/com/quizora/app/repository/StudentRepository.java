@@ -206,7 +206,15 @@ public class StudentRepository {
     // --- 7. Result View ---
 
     public void viewResult(int attemptId, ApiCallback<TestResultModel> callback) {
-        mApi.viewResult(attemptId).enqueue(new Callback<ApiResponse<TestResultModel>>() {
+        viewResult(attemptId, 0, callback);
+    }
+
+    public void viewResult(int attemptId, int testId, ApiCallback<TestResultModel> callback) {
+        Call<ApiResponse<TestResultModel>> call = (attemptId > 0)
+                ? mApi.viewResult(attemptId)
+                : mApi.viewResultByTest(testId);
+
+        call.enqueue(new Callback<ApiResponse<TestResultModel>>() {
             @Override
             public void onResponse(Call<ApiResponse<TestResultModel>> call,
                                    Response<ApiResponse<TestResultModel>> response) {
