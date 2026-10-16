@@ -79,6 +79,13 @@ public class StudentHistoryFragment extends Fragment {
                     binding.rvHistory.setVisibility(View.GONE);
                     binding.emptyViewHistory.setVisibility(View.VISIBLE);
                 } else {
+                    java.util.Collections.sort(data, (h1, h2) -> {
+                        String s1 = h1.getSubmissionTime() != null ? h1.getSubmissionTime() : "";
+                        String s2 = h2.getSubmissionTime() != null ? h2.getSubmissionTime() : "";
+                        int cmp = s2.compareTo(s1);
+                        if (cmp != 0) return cmp;
+                        return Integer.compare(h2.getAttemptId(), h1.getAttemptId());
+                    });
                     historyAdapter.setItems(data);
                     binding.emptyViewHistory.setVisibility(View.GONE);
                     binding.rvHistory.setVisibility(View.VISIBLE);

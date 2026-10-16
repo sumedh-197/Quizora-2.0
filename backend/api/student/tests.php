@@ -23,7 +23,9 @@ $stmt = $pdo->prepare("
     SELECT t.id, t.title, t.description, t.subject, t.schedule_mode,
            t.start_time, t.end_time, t.duration_minutes, t.total_marks,
            t.negative_mark_per_question, t.is_result_published, t.result_mode,
-           a.id as attempt_id, a.status as attempt_status, a.score, a.percentage, a.server_deadline
+           COALESCE(NULLIF((SELECT COUNT(id) FROM test_questions WHERE test_id = t.id), 0), NULLIF(a.total_questions, 0), 0) as question_count,
+           a.id as attempt_id, a.status as attempt_status, a.score, a.percentage, a.server_deadline,
+           a.total_questions as attempt_total_questions
     FROM test_assignments ta
     JOIN tests t ON t.id = ta.test_id
     LEFT JOIN test_attempts a ON a.test_id = t.id AND a.student_id = :att_student_id
@@ -44,6 +46,7 @@ foreach ($rows as $row) {
     $hasAttempt = !empty($row['attempt_id']);
     $attemptStatus = $row['attempt_status'] ?? null;
     $isPub = ((int)$row['is_result_published'] === 1) || (($row['result_mode'] ?? 'MANUAL') === 'INSTANT');
+    $canResume = ($attemptStatus === 'IN_PROGRESS' && ($row['server_deadline'] ?? '') > $now);
 
     $item = [
         'id'                         => (int)$row['id'],
@@ -56,10 +59,13 @@ foreach ($rows as $row) {
         'duration_minutes'           => (int)$row['duration_minutes'],
         'total_marks'                => (float)$row['total_marks'],
         'negative_mark_per_question' => (float)$row['negative_mark_per_question'],
+        'question_count'             => ((int)$row['question_count'] > 0 ? (int)$row['question_count'] : (!empty($row['attempt_total_questions']) ? (int)$row['attempt_total_questions'] : 0)),
+        'total_questions'            => ((int)$row['question_count'] > 0 ? (int)$row['question_count'] : (!empty($row['attempt_total_questions']) ? (int)$row['attempt_total_questions'] : 0)),
         'is_result_published'        => $isPub,
         'has_attempt'                => $hasAttempt,
         'attempt_status'             => $attemptStatus,
         'attempt_id'                 => $hasAttempt ? (int)$row['attempt_id'] : null,
+        'can_resume'                 => $canResume,
         // Suppress score if not published
         'score'                      => ($hasAttempt && $isPub && $row['score'] !== null) ? (float)$row['score'] : null,
         'percentage'                 => ($hasAttempt && $isPub && $row['percentage'] !== null) ? (float)$row['percentage'] : null

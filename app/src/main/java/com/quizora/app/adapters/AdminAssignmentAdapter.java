@@ -36,6 +36,13 @@ public class AdminAssignmentAdapter extends RecyclerView.Adapter<AdminAssignment
         this.allItems.clear();
         if (assignments != null) {
             this.allItems.addAll(assignments);
+            java.util.Collections.sort(this.allItems, (a1, a2) -> {
+                String n1 = a1.getFullName() != null ? a1.getFullName() : "";
+                String n2 = a2.getFullName() != null ? a2.getFullName() : "";
+                int cmp = n1.compareToIgnoreCase(n2);
+                if (cmp != 0) return cmp;
+                return Integer.compare(a1.getAssignmentId(), a2.getAssignmentId());
+            });
         }
         applyFilters();
     }

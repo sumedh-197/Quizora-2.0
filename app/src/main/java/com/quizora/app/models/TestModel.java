@@ -22,6 +22,9 @@ public class TestModel {
     @SerializedName("question_count")
     private Integer questionCount;
 
+    @SerializedName("total_questions")
+    private Integer totalQuestions;
+
     @SerializedName("total_marks")
     private double totalMarks;
 
@@ -105,7 +108,13 @@ public class TestModel {
     }
 
     public Integer getQuestionCount() {
-        return questionCount;
+        if (questionCount != null && questionCount > 0) {
+            return questionCount;
+        }
+        if (totalQuestions != null && totalQuestions > 0) {
+            return totalQuestions;
+        }
+        return questionCount != null ? questionCount : (totalQuestions != null ? totalQuestions : 0);
     }
 
     public void setQuestionCount(Integer questionCount) {

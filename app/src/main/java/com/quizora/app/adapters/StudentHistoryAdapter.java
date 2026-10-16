@@ -1,22 +1,24 @@
 package com.quizora.app.adapters;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.core.content.ContextCompat;
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.quizora.app.R;
 import com.quizora.app.models.HistoryAttemptModel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/* loaded from: classes7.dex */
 public class StudentHistoryAdapter extends RecyclerView.Adapter<StudentHistoryAdapter.ViewHolder> {
-    private final List<HistoryAttemptModel> items = new ArrayList();
+    private final List<HistoryAttemptModel> items = new ArrayList<>();
     private final OnHistoryClickListener listener;
 
-    /* loaded from: classes7.dex */
     public interface OnHistoryClickListener {
         void onHistoryClick(HistoryAttemptModel item);
     }
@@ -33,71 +35,137 @@ public class StudentHistoryAdapter extends RecyclerView.Adapter<StudentHistoryAd
         notifyDataSetChanged();
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
-    public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_student_history, parent, false);
         return new ViewHolder(v);
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
-    public void onBindViewHolder(ViewHolder holder, int position) {
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         final HistoryAttemptModel item = this.items.get(position);
+
+        // Title
         holder.tvTitle.setText(item.getTitle());
-        holder.tvSubject.setText(item.getSubject());
-        holder.tvDate.setText("Submitted: " + item.getSubmissionTime());
-        if (item.isResultPublished()) {
-            if (item.getScore() != null && item.getTotalMarks() != null) {
-                holder.tvScore.setText("Score: " + item.getScore() + " / " + item.getTotalMarks());
-            } else {
-                holder.tvScore.setText("Score: Evaluated");
-            }
-            holder.tvScore.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_primary));
-            holder.tvStatusBadge.setText("Published");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_success));
-            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
+
+        // Subject
+        String subject = item.getSubject();
+        if (subject != null && !subject.trim().isEmpty()) {
+            holder.tvSubject.setText(subject);
+            holder.tvSubject.setVisibility(View.VISIBLE);
         } else {
-            holder.tvScore.setText("Results Pending Release");
-            holder.tvScore.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
-            holder.tvStatusBadge.setText("Unpublished");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_hint));
-            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
+            holder.tvSubject.setVisibility(View.GONE);
         }
-        holder.itemView.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.StudentHistoryAdapter$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                StudentHistoryAdapter.this.m7519x80300148(item, view);
+
+        // Category Icon & Container Tint matching Image 1
+        if (item.isResultPublished()) {
+            holder.iconContainer.setBackgroundResource(R.drawable.bg_card_icon_blue);
+            holder.ivHistoryIcon.setImageResource(R.drawable.ic_assignment);
+            holder.ivHistoryIcon.setColorFilter(Color.parseColor("#2563EB"));
+
+            // Status Badge: Published (Light green pill with green text)
+            holder.tvStatusBadge.setText("✔ Published");
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#059669"));
+            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_published);
+        } else {
+            holder.iconContainer.setBackgroundResource(R.drawable.bg_card_icon_purple);
+            holder.ivHistoryIcon.setImageResource(R.drawable.ic_quiz);
+            holder.ivHistoryIcon.setColorFilter(Color.parseColor("#7C3AED"));
+
+            // Status Badge: Unpublished (Light blue/purple pill with blue text)
+            holder.tvStatusBadge.setText("🕒 Unpublished");
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#2563EB"));
+            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpublished);
+        }
+
+        // Metadata: Duration
+        int duration = item.getDurationMinutes();
+        holder.tvDuration.setText(duration > 0 ? duration + " mins" : "0 mins");
+
+        // Metadata: Total Marks
+        Double marks = item.getTotalMarks();
+        if (marks != null && marks > 0) {
+            if (marks == marks.longValue()) {
+                holder.tvMarks.setText(String.format(Locale.US, "%.1f Marks", marks));
+            } else {
+                holder.tvMarks.setText(marks + " Marks");
+            }
+        } else {
+            holder.tvMarks.setText("0.0 Marks");
+        }
+
+        // Metadata: Question Count (e.g. 10 Qs)
+        int qCount = item.getTotalQuestions();
+        holder.tvQuestions.setText(qCount > 0 ? qCount + " Qs" : "0 Qs");
+
+        // Bottom Result Panel: Published vs Unpublished
+        if (item.isResultPublished()) {
+            holder.panelPublished.setVisibility(View.VISIBLE);
+            holder.panelUnpublished.setVisibility(View.GONE);
+
+            // Score: score / totalMarks
+            Double score = item.getScore();
+            String scoreFormatted = score != null ? (score == score.longValue() ? String.format(Locale.US, "%.1f", score) : String.valueOf(score)) : "0.0";
+            String maxMarksFormatted = marks != null ? (marks == marks.longValue() ? String.format(Locale.US, "%.1f", marks) : String.valueOf(marks)) : "0.0";
+            holder.tvScoreValue.setText(scoreFormatted + " / " + maxMarksFormatted);
+
+            // Submitted On
+            String subTime = item.getSubmissionTime();
+            holder.tvSubmittedDate.setText(subTime != null && !subTime.trim().isEmpty() ? subTime : "Completed");
+        } else {
+            // Unpublished: Strictly confidential - suppress score and answers
+            holder.panelPublished.setVisibility(View.GONE);
+            holder.panelUnpublished.setVisibility(View.VISIBLE);
+        }
+
+        // Card Click Listener (No visible > arrow)
+        holder.itemView.setOnClickListener(view -> {
+            if (listener != null) {
+                listener.onHistoryClick(item);
             }
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7519x80300148(HistoryAttemptModel item, View v) {
-        if (this.listener != null) {
-            this.listener.onHistoryClick(item);
-        }
-    }
-
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public int getItemCount() {
         return this.items.size();
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    /* loaded from: classes7.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvDate;
-        TextView tvScore;
-        TextView tvStatusBadge;
-        TextView tvSubject;
+        FrameLayout iconContainer;
+        ImageView ivHistoryIcon;
         TextView tvTitle;
+        TextView tvSubject;
+        TextView tvStatusBadge;
+
+        TextView tvDuration;
+        TextView tvMarks;
+        TextView tvQuestions;
+
+        View panelPublished;
+        TextView tvScoreValue;
+        TextView tvSubmittedDate;
+
+        View panelUnpublished;
 
         ViewHolder(View itemView) {
             super(itemView);
-            this.tvTitle = (TextView) itemView.findViewById(R.id.tvHistoryTitle);
-            this.tvSubject = (TextView) itemView.findViewById(R.id.tvHistorySubject);
-            this.tvDate = (TextView) itemView.findViewById(R.id.tvHistoryDate);
-            this.tvScore = (TextView) itemView.findViewById(R.id.tvHistoryScore);
-            this.tvStatusBadge = (TextView) itemView.findViewById(R.id.tvHistoryStatusBadge);
+            this.iconContainer = itemView.findViewById(R.id.iconHistoryContainer);
+            this.ivHistoryIcon = itemView.findViewById(R.id.ivHistoryIcon);
+            this.tvTitle = itemView.findViewById(R.id.tvHistoryTitle);
+            this.tvSubject = itemView.findViewById(R.id.tvHistorySubject);
+            this.tvStatusBadge = itemView.findViewById(R.id.tvHistoryStatusBadge);
+
+            this.tvDuration = itemView.findViewById(R.id.tvHistoryDuration);
+            this.tvMarks = itemView.findViewById(R.id.tvHistoryMarks);
+            this.tvQuestions = itemView.findViewById(R.id.tvHistoryQuestions);
+
+            this.panelPublished = itemView.findViewById(R.id.panelPublished);
+            this.tvScoreValue = itemView.findViewById(R.id.tvHistoryScoreValue);
+            this.tvSubmittedDate = itemView.findViewById(R.id.tvHistorySubmittedDate);
+
+            this.panelUnpublished = itemView.findViewById(R.id.panelUnpublished);
         }
     }
 }

@@ -7,18 +7,30 @@
     android:fitsSystemWindows="true"
     android:background="@color/bg_screen">
 
-    <!-- Top App Bar (Unified Clean Header) -->
+    <!-- Top App Bar: Flat, clean header matching Image 2 -->
     <LinearLayout
         android:id="@+id/headerBar"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:minHeight="64dp"
+        android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="@dimen/spacing_l"
-        android:paddingEnd="@dimen/spacing_l"
-        android:background="@color/bg_surface"
-        android:elevation="@dimen/elevation_card">
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="6dp"
+        android:background="@color/bg_screen"
+        android:elevation="0dp">
+
+        <ImageButton
+            android:id="@+id/btnHeaderBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_back"
+            android:src="@drawable/ic_arrow_back"
+            android:visibility="gone"
+            app:tint="#1E1B4B" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -30,51 +42,64 @@
                 android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Quizora"
-                android:textColor="@color/brand_primary"
-                android:textSize="18sp"
+                android:text="Assessments"
+                android:textColor="#1E1B4B"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvAppSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="Student Portal"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:layout_marginTop="2dp"
+                android:text="Available &amp; Upcoming Tests"
+                android:textColor="#64748B"
+                android:textSize="13sp" />
 
         </LinearLayout>
 
-        <!-- Notification action with badge -->
+        <!-- Notification Bell Action with Red Badge Dot matching Image 2 -->
         <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:gravity="center">
 
             <ImageButton
                 android:id="@+id/btnNotifications"
-                android:layout_width="@dimen/touch_target_min"
-                android:layout_height="@dimen/touch_target_min"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/desc_notifications"
                 android:src="@drawable/ic_notifications"
-                app:tint="@color/text_secondary" />
+                app:tint="#334155" />
+
+            <!-- Red badge dot shown only when unread notifications exist -->
+            <View
+                android:id="@+id/dotNotificationBadge"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_badge_dot_red"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvNotificationBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="18dp"
-                android:minHeight="18dp"
+                android:minWidth="16dp"
+                android:minHeight="16dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="6dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="4dp"
                 android:background="@drawable/bg_badge_notification"
                 android:gravity="center"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
                 android:textColor="@color/white"
-                android:textSize="10sp"
+                android:textSize="9sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -89,16 +114,22 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Bottom Navigation Bar -->
+    <!-- Thin Divider above bottom nav -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E2E8F0" />
+
+    <!-- Bottom Navigation Bar matching Image 2 -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavStudent"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/bottom_nav_height"
-        android:background="@color/bg_surface"
-        app:elevation="@dimen/elevation_floating"
+        android:layout_height="60dp"
+        android:background="@color/white"
+        app:elevation="8dp"
         app:itemIconTint="@color/selector_bottom_nav"
         app:itemTextColor="@color/selector_bottom_nav"
-        app:itemRippleColor="@color/brand_primary_light"
+        app:itemRippleColor="#EFF6FF"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_student_nav" />
 

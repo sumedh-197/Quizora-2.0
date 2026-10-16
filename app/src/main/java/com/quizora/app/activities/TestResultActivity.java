@@ -5,8 +5,10 @@ import android.os.Bundle;
 import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.quizora.app.R;
 import com.quizora.app.adapters.QuestionReviewAdapter;
 import com.quizora.app.databinding.ActivityTestResultBinding;
 import com.quizora.app.models.TestResultModel;
@@ -35,7 +37,6 @@ public class TestResultActivity extends AppCompatActivity {
         this.testId = getIntent().getIntExtra(EXTRA_TEST_ID, 0);
 
         this.binding.toolbarResult.setNavigationOnClickListener(v -> finishToMain());
-        this.binding.btnDoneResult.setOnClickListener(v -> finishToMain());
         this.binding.btnRetryResult.setOnClickListener(v -> loadResult());
 
         this.reviewAdapter = new QuestionReviewAdapter();
@@ -59,16 +60,37 @@ public class TestResultActivity extends AppCompatActivity {
 
                 if (data == null) return;
 
+                // Title
                 binding.tvResultTitle.setText(data.getTitle());
-                binding.tvResultSubject.setText("Subject: " + data.getSubject());
 
-                if (data.getSubmissionTime() != null && !data.getSubmissionTime().isEmpty()) {
-                    binding.tvResultSubmissionDate.setText("Submission Date: " + data.getSubmissionTime());
-                    binding.tvResultSubmissionDate.setVisibility(View.VISIBLE);
+                // Subject directly underneath (avoid empty "Subject:" label)
+                if (data.getSubject() != null && !data.getSubject().trim().isEmpty()) {
+                    binding.tvResultSubject.setText(data.getSubject());
+                    binding.tvResultSubject.setVisibility(View.VISIBLE);
                 } else {
-                    binding.tvResultSubmissionDate.setVisibility(View.GONE);
+                    binding.tvResultSubject.setVisibility(View.GONE);
                 }
 
+                // Top-Right Status Badge
+                if (data.isPublished()) {
+                    binding.tvResultStatusBadge.setText("Published");
+                    binding.tvResultStatusBadge.setTextColor(ContextCompat.getColor(TestResultActivity.this, R.color.status_success));
+                    binding.tvResultStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
+                } else {
+                    binding.tvResultStatusBadge.setText("Result Pending");
+                    binding.tvResultStatusBadge.setTextColor(ContextCompat.getColor(TestResultActivity.this, R.color.status_info));
+                    binding.tvResultStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
+                }
+
+                // Submission Details (at the bottom of result details)
+                if (data.getSubmissionTime() != null && !data.getSubmissionTime().trim().isEmpty()) {
+                    binding.tvResultSubmissionDate.setText("Submitted: " + data.getSubmissionTime());
+                    binding.cardSubmissionDetails.setVisibility(View.VISIBLE);
+                } else {
+                    binding.cardSubmissionDetails.setVisibility(View.GONE);
+                }
+
+                // Performance Section (Published) vs Unpublished Notice
                 if (data.isPublished()) {
                     binding.cardUnpublishedBanner.setVisibility(View.GONE);
                     binding.cardScoreSummary.setVisibility(View.VISIBLE);
@@ -107,8 +129,10 @@ public class TestResultActivity extends AppCompatActivity {
                     binding.tvReviewSectionHeader.setVisibility(View.GONE);
                     binding.rvQuestionReview.setVisibility(View.GONE);
                     binding.cardUnpublishedBanner.setVisibility(View.VISIBLE);
-                    if (data.getMessage() != null && !data.getMessage().isEmpty()) {
+                    if (data.getMessage() != null && !data.getMessage().trim().isEmpty()) {
                         binding.tvUnpublishedNotice.setText(data.getMessage());
+                    } else {
+                        binding.tvUnpublishedNotice.setText("Your assessment was submitted successfully. Results will be available after the administrator publishes them.");
                     }
                 }
             }

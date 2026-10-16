@@ -4,10 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardCornerRadius="@dimen/radius_medium"
-    app:cardElevation="1dp"
-    app:cardBackgroundColor="@color/bg_card"
-    app:strokeColor="@color/border_light"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:cardBackgroundColor="@color/white"
+    app:strokeColor="#E2E8F0"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -16,7 +19,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Top Row: Icon + Title & Subject + Status Badge -->
+        <!-- TOP ROW: Icon + Title & Subject + Status Badge (NO CHEVRON ARROW) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,17 +27,19 @@
             android:orientation="horizontal">
 
             <FrameLayout
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_icon_container">
+                android:id="@+id/iconContainer"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_card_icon_blue">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:id="@+id/ivTestIcon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_quiz"
-                    app:tint="@color/brand_primary" />
+                    app:tint="#2563EB" />
 
             </FrameLayout>
 
@@ -52,8 +57,8 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
+                    android:textColor="#0F172A"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -61,35 +66,38 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#64748B"
+                    android:textSize="13sp" />
 
             </LinearLayout>
 
+            <!-- Compact Status Badge at Top-Right (No trailing arrow) -->
             <TextView
                 android:id="@+id/tvStatusBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_badge_primary"
-                android:paddingStart="8dp"
-                android:paddingTop="3dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="3dp"
-                android:textColor="@color/white"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:textColor="#2563EB"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
         </LinearLayout>
 
-        <!-- Divider -->
+        <!-- Hairline Divider -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="10dp"
-            android:background="@color/border_light" />
+            android:background="#F1F5F9" />
 
-        <!-- Metrics Row: Duration + Questions + Marks -->
+        <!-- METADATA ROW: Duration | Marks | Questions (Separated by | bars, NO ARROW) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -102,73 +110,95 @@
                 android:layout_height="14dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_timer"
-                app:tint="@color/text_tertiary" />
+                app:tint="#64748B" />
 
             <TextView
                 android:id="@+id/tvTestDuration"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textColor="@color/text_secondary"
+                android:layout_marginStart="5dp"
+                android:textColor="#475569"
                 android:textSize="12sp" />
+
+            <!-- Separator 1 -->
+            <View
+                android:id="@+id/sepMarks"
+                android:layout_width="1dp"
+                android:layout_height="11dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="#CBD5E1" />
+
+            <!-- Marks -->
+            <ImageView
+                android:id="@+id/ivMarksIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_bookmark"
+                app:tint="#64748B" />
 
             <TextView
+                android:id="@+id/tvTestMarks"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
-                android:text="•"
-                android:textColor="@color/text_tertiary"
+                android:layout_marginStart="5dp"
+                android:textColor="#475569"
                 android:textSize="12sp" />
 
-            <!-- Questions Count -->
+            <!-- Separator 2 -->
+            <View
+                android:id="@+id/sepQuestions"
+                android:layout_width="1dp"
+                android:layout_height="11dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:background="#CBD5E1" />
+
+            <!-- Question Count -->
+            <ImageView
+                android:id="@+id/ivQuestionsIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_help"
+                app:tint="#64748B" />
+
             <TextView
                 android:id="@+id/tvTestQuestions"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
-                android:text="•"
-                android:textColor="@color/text_tertiary"
-                android:textSize="12sp" />
-
-            <!-- Marks -->
-            <TextView
-                android:id="@+id/tvTestMarks"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="@color/text_secondary"
+                android:layout_marginStart="5dp"
+                android:textColor="#475569"
                 android:textSize="12sp" />
 
         </LinearLayout>
 
-        <!-- Schedule / Timing Row (Conditional) -->
-        <TextView
-            android:id="@+id/tvScheduleTime"
+        <!-- SCHEDULE ROW: Starts: [actual date/time] -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:drawablePadding="6dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:visibility="gone" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- Dynamic Primary CTA Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnActionTest"
-            style="@style/Widget.Quizora.Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="12dp"
-            android:text="Start Assessment"
-            android:textSize="13sp" />
+            <ImageView
+                android:id="@+id/ivScheduleIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_calendar"
+                app:tint="#64748B" />
+
+            <TextView
+                android:id="@+id/tvScheduleTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

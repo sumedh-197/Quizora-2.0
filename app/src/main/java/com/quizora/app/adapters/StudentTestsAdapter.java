@@ -1,13 +1,14 @@
 package com.quizora.app.adapters;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.button.MaterialButton;
 import com.quizora.app.R;
 import com.quizora.app.models.TestModel;
 import java.util.ArrayList;
@@ -44,82 +45,113 @@ public class StudentTestsAdapter extends RecyclerView.Adapter<StudentTestsAdapte
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         final TestModel item = this.items.get(position);
         holder.tvTitle.setText(item.getTitle());
-        holder.tvSubject.setText(item.getSubject());
+
+        String subject = item.getSubject();
+        if (subject != null && !subject.trim().isEmpty()) {
+            holder.tvSubject.setText(subject);
+            holder.tvSubject.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvSubject.setVisibility(View.GONE);
+        }
+
+        // Category Icon and Container Tinting matching Image 2
+        String lowerSub = subject != null ? subject.toLowerCase() : "";
+        String lowerTitle = item.getTitle() != null ? item.getTitle().toLowerCase() : "";
+        if (lowerSub.contains("math") || lowerTitle.contains("math")) {
+            holder.iconContainer.setBackgroundResource(R.drawable.bg_card_icon_green);
+            holder.ivTestIcon.setImageResource(R.drawable.ic_assignment);
+            holder.ivTestIcon.setColorFilter(Color.parseColor("#10B981"));
+        } else if (lowerSub.contains("science") || lowerTitle.contains("science")) {
+            holder.iconContainer.setBackgroundResource(R.drawable.bg_card_icon_purple);
+            holder.ivTestIcon.setImageResource(R.drawable.ic_quiz);
+            holder.ivTestIcon.setColorFilter(Color.parseColor("#7C3AED"));
+        } else {
+            holder.iconContainer.setBackgroundResource(R.drawable.bg_card_icon_blue);
+            holder.ivTestIcon.setImageResource(R.drawable.ic_quiz);
+            holder.ivTestIcon.setColorFilter(Color.parseColor("#2563EB"));
+        }
+
+        // Metadata: Duration
         holder.tvDuration.setText(item.getDurationMinutes() + " mins");
 
-        if (item.getQuestionCount() != null && item.getQuestionCount() > 0) {
-            holder.tvQuestions.setText(item.getQuestionCount() + " Questions");
-            holder.tvQuestions.setVisibility(View.VISIBLE);
+        // Metadata: Marks (e.g. 25.0 Marks)
+        double marks = item.getTotalMarks();
+        if (marks == (long) marks) {
+            holder.tvMarks.setText(String.format(java.util.Locale.US, "%.1f Marks", marks));
         } else {
-            holder.tvQuestions.setVisibility(View.GONE);
+            holder.tvMarks.setText(marks + " Marks");
         }
 
-        holder.tvMarks.setText(item.getTotalMarks() + " Marks");
+        // Metadata: Questions Count (e.g. 10 Qs)
+        Integer qCountObj = item.getQuestionCount();
+        if (qCountObj != null && qCountObj > 0) {
+            holder.tvTestQuestions.setText(qCountObj + " Qs");
+            holder.tvTestQuestions.setVisibility(View.VISIBLE);
+            holder.ivQuestionsIcon.setVisibility(View.VISIBLE);
+            holder.sepQuestions.setVisibility(View.VISIBLE);
+        } else if (qCountObj != null && qCountObj == 0) {
+            holder.tvTestQuestions.setText("0 Qs");
+            holder.tvTestQuestions.setVisibility(View.VISIBLE);
+            holder.ivQuestionsIcon.setVisibility(View.VISIBLE);
+            holder.sepQuestions.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvTestQuestions.setVisibility(View.GONE);
+            holder.ivQuestionsIcon.setVisibility(View.GONE);
+            holder.sepQuestions.setVisibility(View.GONE);
+        }
 
-        // Schedule Line handling
-        if (item.getStartTime() != null && !item.getStartTime().isEmpty()) {
-            holder.tvScheduleTime.setText("Schedule: " + item.getStartTime() + (item.getEndTime() != null ? " to " + item.getEndTime() : ""));
+        // Schedule: Starts: [startTime]
+        if (item.getStartTime() != null && !item.getStartTime().trim().isEmpty()) {
+            holder.tvScheduleTime.setText("Starts:  " + item.getStartTime());
             holder.tvScheduleTime.setVisibility(View.VISIBLE);
+            holder.ivScheduleIcon.setVisibility(View.VISIBLE);
         } else {
             holder.tvScheduleTime.setVisibility(View.GONE);
+            holder.ivScheduleIcon.setVisibility(View.GONE);
         }
 
-        // State Badge and CTA Button determination
+        // Precise Status Badge styling matching Image 2
         if (item.isHasAttempt()) {
             String attemptStatus = item.getAttemptStatus();
             if ("IN_PROGRESS".equalsIgnoreCase(attemptStatus) || item.isCanResume()) {
-                holder.tvStatusBadge.setText("In Progress");
-                holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_warning));
-                holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_warning);
-
-                holder.btnAction.setText("Resume Assessment");
-                holder.btnAction.setEnabled(true);
+                holder.tvStatusBadge.setText("● Live");
+                holder.tvStatusBadge.setTextColor(Color.parseColor("#2563EB"));
+                holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_primary);
             } else {
-                holder.tvStatusBadge.setText(attemptStatus != null ? attemptStatus : "Completed");
-                holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_success));
-                holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
-
-                holder.btnAction.setText("View Result");
-                holder.btnAction.setEnabled(true);
+                if (item.isResultPublished()) {
+                    holder.tvStatusBadge.setText("✔ Completed");
+                    holder.tvStatusBadge.setTextColor(Color.parseColor("#475569"));
+                    holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_neutral);
+                } else {
+                    holder.tvStatusBadge.setText("✔ Completed");
+                    holder.tvStatusBadge.setTextColor(Color.parseColor("#475569"));
+                    holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_neutral);
+                }
             }
-        } else if (item.isCanStart() || (!item.isUpcoming() && !item.isExpired())) {
-            holder.tvStatusBadge.setText("Available");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_primary));
-            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_primary);
-
-            holder.btnAction.setText("Start Assessment");
-            holder.btnAction.setEnabled(true);
         } else if (item.isUpcoming()) {
-            holder.tvStatusBadge.setText("Upcoming");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_info));
-            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
-
-            holder.btnAction.setText("Upcoming");
-            holder.btnAction.setEnabled(false);
+            holder.tvStatusBadge.setText("🕒 Upcoming");
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#7C3AED"));
+            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_purple);
+        } else if (item.isCanStart() || (!item.isUpcoming() && !item.isExpired())) {
+            holder.tvStatusBadge.setText("● Live");
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#2563EB"));
+            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_primary);
         } else if (item.isExpired()) {
-            holder.tvStatusBadge.setText("Expired");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_danger));
+            holder.tvStatusBadge.setText("🕒 Expired");
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#DC2626"));
             holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_danger);
-
-            holder.btnAction.setText("Expired");
-            holder.btnAction.setEnabled(false);
         } else {
             holder.tvStatusBadge.setText("Unavailable");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
-            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
-
-            holder.btnAction.setText("Unavailable");
-            holder.btnAction.setEnabled(false);
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#64748B"));
+            holder.tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_neutral);
         }
 
-        View.OnClickListener clickListener = v -> {
+        // Entire Card is clickable; NO CHEVRON ARROW
+        holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onTestClick(item);
             }
-        };
-
-        holder.itemView.setOnClickListener(clickListener);
-        holder.btnAction.setOnClickListener(clickListener);
+        });
     }
 
     @Override
@@ -128,25 +160,41 @@ public class StudentTestsAdapter extends RecyclerView.Adapter<StudentTestsAdapte
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
+        FrameLayout iconContainer;
+        ImageView ivTestIcon;
         TextView tvTitle;
         TextView tvSubject;
-        TextView tvDuration;
-        TextView tvQuestions;
-        TextView tvMarks;
-        TextView tvScheduleTime;
         TextView tvStatusBadge;
-        MaterialButton btnAction;
+
+        TextView tvDuration;
+        View sepMarks;
+        ImageView ivMarksIcon;
+        TextView tvMarks;
+        View sepQuestions;
+        ImageView ivQuestionsIcon;
+        TextView tvTestQuestions;
+
+        ImageView ivScheduleIcon;
+        TextView tvScheduleTime;
 
         ViewHolder(View itemView) {
             super(itemView);
+            this.iconContainer = itemView.findViewById(R.id.iconContainer);
+            this.ivTestIcon = itemView.findViewById(R.id.ivTestIcon);
             this.tvTitle = itemView.findViewById(R.id.tvTestTitle);
             this.tvSubject = itemView.findViewById(R.id.tvTestSubject);
-            this.tvDuration = itemView.findViewById(R.id.tvTestDuration);
-            this.tvQuestions = itemView.findViewById(R.id.tvTestQuestions);
-            this.tvMarks = itemView.findViewById(R.id.tvTestMarks);
-            this.tvScheduleTime = itemView.findViewById(R.id.tvScheduleTime);
             this.tvStatusBadge = itemView.findViewById(R.id.tvStatusBadge);
-            this.btnAction = itemView.findViewById(R.id.btnActionTest);
+
+            this.tvDuration = itemView.findViewById(R.id.tvTestDuration);
+            this.sepMarks = itemView.findViewById(R.id.sepMarks);
+            this.ivMarksIcon = itemView.findViewById(R.id.ivMarksIcon);
+            this.tvMarks = itemView.findViewById(R.id.tvTestMarks);
+            this.sepQuestions = itemView.findViewById(R.id.sepQuestions);
+            this.ivQuestionsIcon = itemView.findViewById(R.id.ivQuestionsIcon);
+            this.tvTestQuestions = itemView.findViewById(R.id.tvTestQuestions);
+
+            this.ivScheduleIcon = itemView.findViewById(R.id.ivScheduleIcon);
+            this.tvScheduleTime = itemView.findViewById(R.id.tvScheduleTime);
         }
     }
 }

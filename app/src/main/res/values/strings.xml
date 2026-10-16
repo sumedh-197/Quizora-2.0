@@ -74,5 +74,6 @@
     <!-- Accessibility Descriptions -->
     <string name="desc_app_logo">Quizora Logo</string>
     <string name="desc_notifications">Notifications</string>
+    <string name="desc_back">Navigate back</string>
     <string name="desc_loading">Processing request</string>
 </resources>

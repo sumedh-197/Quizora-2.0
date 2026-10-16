@@ -22,6 +22,9 @@ public class HistoryAttemptModel {
     @SerializedName("submission_time")
     private String submissionTime;
 
+    @SerializedName("duration_minutes")
+    private int durationMinutes;
+
     @SerializedName("time_taken_seconds")
     private int timeTakenSeconds;
 
@@ -30,6 +33,9 @@ public class HistoryAttemptModel {
 
     @SerializedName("total_questions")
     private int totalQuestions;
+
+    @SerializedName("question_count")
+    private Integer questionCount;
 
     @SerializedName("total_marks")
     private Double totalMarks;
@@ -77,11 +83,21 @@ public class HistoryAttemptModel {
         return timeTakenSeconds;
     }
 
+    public int getDurationMinutes() {
+        return durationMinutes;
+    }
+
     public boolean isResultPublished() {
         return isResultPublished;
     }
 
     public int getTotalQuestions() {
+        if (totalQuestions > 0) {
+            return totalQuestions;
+        }
+        if (questionCount != null && questionCount > 0) {
+            return questionCount;
+        }
         return totalQuestions;
     }
 

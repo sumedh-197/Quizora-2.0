@@ -36,6 +36,13 @@ public class StudentMainActivity extends AppCompatActivity {
         this.studentRepository = new StudentRepository(this);
 
         updateHeader("Quizora", "Student Portal");
+        this.binding.btnHeaderBack.setVisibility(View.GONE);
+        this.binding.btnHeaderBack.setOnClickListener(v -> {
+            binding.bottomNavStudent.setSelectedItemId(R.id.nav_student_home);
+        });
+
+        updateNotificationBadge(0);
+        refreshNotificationBadge();
 
         this.binding.btnNotifications.setOnClickListener(v -> {
             Intent intent = new Intent(StudentMainActivity.this, NotificationsActivity.class);
@@ -58,15 +65,19 @@ public class StudentMainActivity extends AppCompatActivity {
                 currentTabId = itemId;
                 Fragment fragment = null;
                 if (itemId == R.id.nav_student_home) {
+                    binding.btnHeaderBack.setVisibility(View.GONE);
                     updateHeader("Quizora", "Student Portal");
                     fragment = new StudentHomeFragment();
                 } else if (itemId == R.id.nav_student_tests) {
+                    binding.btnHeaderBack.setVisibility(View.VISIBLE);
                     updateHeader("Assessments", "Available & Upcoming Tests");
                     fragment = new StudentTestsFragment();
                 } else if (itemId == R.id.nav_student_history) {
-                    updateHeader("Assessment History", "Your Completed Tests");
+                    binding.btnHeaderBack.setVisibility(View.VISIBLE);
+                    updateHeader("My Results", "Your Completed Tests");
                     fragment = new StudentHistoryFragment();
                 } else if (itemId == R.id.nav_student_profile) {
+                    binding.btnHeaderBack.setVisibility(View.VISIBLE);
                     updateHeader("Student Profile", "Account & Institutional Details");
                     fragment = new StudentProfileFragment();
                 }
@@ -103,11 +114,7 @@ public class StudentMainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // If not on Home tab (Home tab refreshes dashboard and updates badge via its own lifecycle),
-        // refresh badge state quietly.
-        if (currentTabId != R.id.nav_student_home) {
-            refreshNotificationBadge();
-        }
+        refreshNotificationBadge();
     }
 
     public void refreshNotificationBadge() {
@@ -128,7 +135,8 @@ public class StudentMainActivity extends AppCompatActivity {
 
             @Override
             public void onError(String errorCode, String message) {
-                // Ignore silent badge failure
+                // On failure, do not falsely show unread indicator
+                updateNotificationBadge(0);
             }
         });
     }
@@ -136,11 +144,19 @@ public class StudentMainActivity extends AppCompatActivity {
     public void updateNotificationBadge(int count) {
         if (binding == null) return;
         if (count > 0) {
-            String label = count > 99 ? "99+" : String.valueOf(count);
-            binding.tvNotificationBadge.setText(label);
-            binding.tvNotificationBadge.setVisibility(View.VISIBLE);
+            if (count > 1) {
+                String label = count > 99 ? "99+" : String.valueOf(count);
+                binding.tvNotificationBadge.setText(label);
+                binding.tvNotificationBadge.setVisibility(View.VISIBLE);
+                binding.dotNotificationBadge.setVisibility(View.GONE);
+            } else {
+                binding.tvNotificationBadge.setVisibility(View.GONE);
+                binding.dotNotificationBadge.setVisibility(View.VISIBLE);
+            }
         } else {
+            // Unread count is zero: hide both badge dot and number pill
             binding.tvNotificationBadge.setVisibility(View.GONE);
+            binding.dotNotificationBadge.setVisibility(View.GONE);
         }
     }
 

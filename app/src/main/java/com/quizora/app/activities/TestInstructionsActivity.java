@@ -53,18 +53,21 @@ public class TestInstructionsActivity extends AppCompatActivity {
                 if (test != null) {
                     testTitle = test.getTitle();
                     binding.tvTestTitle.setText(test.getTitle());
-                    binding.tvTestSubject.setText("Subject: " + test.getSubject());
+
+                    if (test.getSubject() != null && !test.getSubject().trim().isEmpty()) {
+                        binding.tvTestSubject.setText(test.getSubject());
+                        binding.tvTestSubject.setVisibility(View.VISIBLE);
+                    } else {
+                        binding.tvTestSubject.setVisibility(View.GONE);
+                    }
+
                     binding.tvDuration.setText("Duration: " + test.getDurationMinutes() + " minutes");
                     binding.tvTotalMarks.setText("Total Marks: " + test.getTotalMarks());
                     binding.tvNegativeMark.setText("Negative Marking: " + test.getNegativeMarkPerQuestion() + " marks per wrong answer");
 
-                    // Schedule Window
+                    // Schedule Window: Start Date & Time (Duration is already shown above; do not show separate end time)
                     if (test.getStartTime() != null && !test.getStartTime().trim().isEmpty()) {
-                        String sched = "Schedule: " + test.getStartTime();
-                        if (test.getEndTime() != null && !test.getEndTime().trim().isEmpty()) {
-                            sched += " to " + test.getEndTime();
-                        }
-                        binding.tvScheduleWindow.setText(sched);
+                        binding.tvScheduleWindow.setText("Starts: " + test.getStartTime());
                         binding.tvScheduleWindow.setVisibility(View.VISIBLE);
                     } else {
                         binding.tvScheduleWindow.setVisibility(View.GONE);
@@ -128,7 +131,7 @@ public class TestInstructionsActivity extends AppCompatActivity {
                         binding.btnStartTest.setEnabled(false);
                         binding.btnStartTest.setText("Assessment Not Started Yet (" + test.getStartTime() + ")");
                     } else if (test.isExpired()) {
-                        binding.tvTestStatusBadge.setText("EXPIRED");
+                        binding.tvTestStatusBadge.setText("WINDOW CLOSED");
                         binding.tvTestStatusBadge.setBackgroundResource(R.drawable.bg_badge_danger);
                         binding.tvTestStatusBadge.setTextColor(ContextCompat.getColor(TestInstructionsActivity.this, R.color.status_danger));
 
