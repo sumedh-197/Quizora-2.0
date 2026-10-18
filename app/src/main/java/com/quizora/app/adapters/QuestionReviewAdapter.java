@@ -1,15 +1,15 @@
 package com.quizora.app.adapters;
 
 import android.content.Context;
-import android.graphics.Typeface;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.quizora.app.R;
@@ -17,6 +17,7 @@ import com.quizora.app.models.TestResultModel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAdapter.ViewHolder> {
     private final List<TestResultModel.ReviewQuestion> items = new ArrayList<>();
@@ -47,74 +48,94 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         if (holder.tvTypeBadge != null) {
             String type = q.getQuestionType();
             if (type != null && !type.isEmpty()) {
-                holder.tvTypeBadge.setText(type.toUpperCase(java.util.Locale.US));
+                holder.tvTypeBadge.setText(type.toUpperCase(Locale.US));
                 holder.tvTypeBadge.setVisibility(View.VISIBLE);
             } else {
                 holder.tvTypeBadge.setVisibility(View.GONE);
             }
         }
 
+        // Result Status: Correct, Incorrect, or Not answered
         if (q.isAnswered()) {
             if (q.isCorrect()) {
-                holder.tvStatus.setText("✓ Correct (+" + String.format(java.util.Locale.US, "%.1f", q.getMarksAwarded()) + " Marks)");
-                holder.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.status_success));
+                holder.tvStatus.setText("Correct");
+                holder.tvStatus.setTextColor(Color.parseColor("#059669"));
             } else {
-                holder.tvStatus.setText("✗ Incorrect (" + String.format(java.util.Locale.US, "%.1f", q.getMarksAwarded()) + " Marks)");
-                holder.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.status_danger));
+                holder.tvStatus.setText("Incorrect");
+                holder.tvStatus.setTextColor(Color.parseColor("#DC2626"));
             }
         } else {
-            holder.tvStatus.setText("○ Unanswered (0 Marks)");
-            holder.tvStatus.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
+            holder.tvStatus.setText("Not answered");
+            holder.tvStatus.setTextColor(Color.parseColor("#64748B"));
         }
 
+        // Marks line (e.g., "0.00 / 1.00 marks" or "1.00 / 1.00 marks")
         if (holder.tvMarksInfo != null) {
-            String marksText = String.format(java.util.Locale.US, "Marks obtained: %.2f / %.2f  •  Negative marks: %.2f",
-                    q.getMarksAwarded(), q.getMarks(), q.getNegativeMarks());
-            holder.tvMarksInfo.setText(marksText);
+            double awarded = q.getMarksAwarded();
+            double totalQMarks = q.getMarks();
+            double neg = q.getNegativeMarks();
+
+            StringBuilder sb = new StringBuilder();
+            sb.append(String.format(Locale.US, "%.2f / %.2f marks", awarded, totalQMarks));
+            if (!q.isCorrect() && q.isAnswered() && neg > 0) {
+                sb.append(String.format(Locale.US, " (-%.2f neg)", neg));
+            }
+            holder.tvMarksInfo.setText(sb.toString());
             holder.tvMarksInfo.setVisibility(View.VISIBLE);
         }
 
+        // Render each option as a clean, rounded row
         holder.optionsContainer.removeAllViews();
         if (q.getOptions() != null) {
             LayoutInflater inflater = LayoutInflater.from(context);
             for (TestResultModel.ReviewOption opt : q.getOptions()) {
-                TextView tvOpt = (TextView) inflater.inflate(R.layout.item_review_option, holder.optionsContainer, false);
+                View optView = inflater.inflate(R.layout.item_review_option, holder.optionsContainer, false);
+                ImageView ivIcon = optView.findViewById(R.id.ivOptionStatusIcon);
+                TextView tvText = optView.findViewById(R.id.tvReviewOptionText);
+                TextView tvBadge = optView.findViewById(R.id.tvOptionBadge);
+
                 boolean isSelected = q.getSelectedOptionIds() != null && q.getSelectedOptionIds().contains(opt.getOptionId());
                 boolean isCorrect = opt.isCorrect();
 
-                String prefix = "   ";
-                if (isCorrect && isSelected) {
-                    prefix = "✓ (Student Answer & Correct) ";
-                } else if (isCorrect) {
-                    prefix = "✓ (Correct Answer) ";
-                } else if (isSelected) {
-                    prefix = "✗ (Student Answer) ";
-                }
-
-                tvOpt.setText(prefix + opt.getOptionText());
+                tvText.setText(opt.getOptionText());
 
                 if (isCorrect) {
-                    tvOpt.setTextColor(ContextCompat.getColor(context, R.color.status_success));
-                    tvOpt.setBackgroundResource(R.drawable.bg_badge_success);
-                    tvOpt.setTypeface(null, Typeface.BOLD);
+                    optView.setBackgroundResource(R.drawable.bg_option_correct);
+                    ivIcon.setImageResource(R.drawable.ic_check);
+                    ivIcon.setColorFilter(Color.parseColor("#16A34A"));
+                    ivIcon.setVisibility(View.VISIBLE);
+
+                    tvBadge.setVisibility(View.VISIBLE);
+                    if (isSelected) {
+                        tvBadge.setText("Your Answer");
+                        tvBadge.setTextColor(Color.parseColor("#15803D"));
+                        tvBadge.setBackgroundResource(R.drawable.bg_badge_published);
+                    } else {
+                        tvBadge.setText("Correct Answer");
+                        tvBadge.setTextColor(Color.parseColor("#15803D"));
+                        tvBadge.setBackgroundResource(R.drawable.bg_badge_published);
+                    }
                 } else if (isSelected) {
-                    tvOpt.setTextColor(ContextCompat.getColor(context, R.color.status_danger));
-                    tvOpt.setBackgroundResource(R.drawable.bg_badge_danger);
-                    tvOpt.setTypeface(null, Typeface.BOLD);
+                    optView.setBackgroundResource(R.drawable.bg_option_wrong);
+                    ivIcon.setImageResource(R.drawable.ic_close);
+                    ivIcon.setColorFilter(Color.parseColor("#DC2626"));
+                    ivIcon.setVisibility(View.VISIBLE);
+
+                    tvBadge.setText("Your Answer");
+                    tvBadge.setTextColor(Color.parseColor("#DC2626"));
+                    tvBadge.setBackgroundResource(R.drawable.bg_badge_danger);
+                    tvBadge.setVisibility(View.VISIBLE);
                 } else {
-                    tvOpt.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
-                    tvOpt.setBackground(null);
-                    tvOpt.setTypeface(null, Typeface.NORMAL);
+                    optView.setBackgroundResource(R.drawable.bg_option_neutral);
+                    ivIcon.setVisibility(View.GONE);
+                    tvBadge.setVisibility(View.GONE);
                 }
 
-                int padH = context.getResources().getDimensionPixelSize(R.dimen.spacing_m);
-                int padV = context.getResources().getDimensionPixelSize(R.dimen.spacing_s);
-                tvOpt.setPaddingRelative(padH, padV, padH, padV);
-
-                holder.optionsContainer.addView(tvOpt);
+                holder.optionsContainer.addView(optView);
             }
         }
 
+        // Explanation callout
         if (q.getExplanation() != null && !q.getExplanation().trim().isEmpty()) {
             holder.tvExplanation.setText("Explanation: " + q.getExplanation());
             holder.tvExplanation.setVisibility(View.VISIBLE);

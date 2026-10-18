@@ -64,7 +64,7 @@
     <!-- Test Engine Foundation -->
     <string name="title_test_instructions">Assessment Instructions</string>
     <string name="title_active_test">Assessment In Progress</string>
-    <string name="title_test_results">Assessment Results</string>
+    <string name="title_test_results">Test Result</string>
     <string name="action_start_test">Begin Assessment</string>
     <string name="action_submit_test">Submit Assessment</string>
     <string name="action_prev">Previous</string>

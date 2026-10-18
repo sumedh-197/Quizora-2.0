@@ -74,12 +74,12 @@ public class TestResultActivity extends AppCompatActivity {
                 // Top-Right Status Badge
                 if (data.isPublished()) {
                     binding.tvResultStatusBadge.setText("Published");
-                    binding.tvResultStatusBadge.setTextColor(ContextCompat.getColor(TestResultActivity.this, R.color.status_success));
-                    binding.tvResultStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
+                    binding.tvResultStatusBadge.setTextColor(android.graphics.Color.parseColor("#059669"));
+                    binding.tvResultStatusBadge.setBackgroundResource(R.drawable.bg_badge_published);
                 } else {
-                    binding.tvResultStatusBadge.setText("Result Pending");
-                    binding.tvResultStatusBadge.setTextColor(ContextCompat.getColor(TestResultActivity.this, R.color.status_info));
-                    binding.tvResultStatusBadge.setBackgroundResource(R.drawable.bg_badge_info);
+                    binding.tvResultStatusBadge.setText("Results Pending");
+                    binding.tvResultStatusBadge.setTextColor(android.graphics.Color.parseColor("#2563EB"));
+                    binding.tvResultStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpublished);
                 }
 
                 // Submission Details (at the bottom of result details)
@@ -96,7 +96,11 @@ public class TestResultActivity extends AppCompatActivity {
                     binding.cardScoreSummary.setVisibility(View.VISIBLE);
 
                     if (data.getScore() != null && data.getTotalMarks() != null) {
-                        binding.tvScoreDisplay.setText(data.getScore() + " / " + data.getTotalMarks());
+                        double sc = data.getScore();
+                        double tot = data.getTotalMarks();
+                        String scStr = sc == (long) sc ? String.format(Locale.US, "%.1f", sc) : String.valueOf(sc);
+                        String totStr = tot == (long) tot ? String.format(Locale.US, "%.1f", tot) : String.valueOf(tot);
+                        binding.tvScoreDisplay.setText(scStr + " / " + totStr);
                     } else {
                         binding.tvScoreDisplay.setText("-");
                     }
@@ -112,12 +116,13 @@ public class TestResultActivity extends AppCompatActivity {
                     int wrong = data.getWrongCount() != null ? data.getWrongCount() : 0;
                     int unanswered = data.getUnansweredCount() != null ? data.getUnansweredCount() : 0;
 
-                    binding.tvCorrectPill.setText("✓ " + correct + " Correct");
-                    binding.tvWrongPill.setText("✗ " + wrong + " Wrong");
-                    binding.tvUnansweredPill.setText("○ " + unanswered + " Skipped");
+                    binding.tvCorrectPill.setText(correct + " Correct");
+                    binding.tvWrongPill.setText(wrong + " Wrong");
+                    binding.tvUnansweredPill.setText(unanswered + " Skipped");
 
                     if (data.getQuestionsReview() != null && !data.getQuestionsReview().isEmpty()) {
                         reviewAdapter.setItems(data.getQuestionsReview());
+                        binding.tvReviewSectionHeader.setText("Questions Overview");
                         binding.tvReviewSectionHeader.setVisibility(View.VISIBLE);
                         binding.rvQuestionReview.setVisibility(View.VISIBLE);
                     } else {

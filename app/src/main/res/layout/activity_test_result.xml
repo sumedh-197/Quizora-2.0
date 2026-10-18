@@ -5,18 +5,23 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:fitsSystemWindows="true"
-    android:background="@color/bg_screen">
+    android:background="#F8FAFC">
 
     <!-- Top App Bar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarResult"
+        style="@style/Widget.Quizora.Toolbar.Secondary"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="?attr/actionBarSize"
         android:background="@color/bg_surface"
-        android:elevation="@dimen/elevation_card"
+        android:elevation="1dp"
         app:title="@string/title_test_results"
+        app:subtitle="Performance summary and score breakdown"
+        app:titleTextColor="@color/brand_header_title"
+        app:subtitleTextColor="@color/header_subtitle"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:titleTextColor="@color/text_primary" />
+        app:navigationIconTint="@color/header_icon_tint"
+        app:navigationContentDescription="@string/desc_back" />
 
     <!-- Loading State -->
     <ProgressBar
@@ -58,7 +63,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Unable to Load Results"
-            android:textColor="@color/text_primary"
+            android:textColor="#1E1B4B"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -68,7 +73,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:textColor="@color/text_secondary"
+            android:textColor="#64748B"
             android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -103,15 +108,15 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- TOP HEADER CARD: Title, Subject directly underneath, Published/Unpublished badge at top-right -->
+                <!-- 1. ASSESSMENT SUMMARY CARD -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardResultHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardCornerRadius="@dimen/radius_medium"
+                    app:cardCornerRadius="14dp"
                     app:cardElevation="1dp"
-                    app:cardBackgroundColor="@color/bg_card"
-                    app:strokeColor="@color/border_light"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeColor="#E2E8F0"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -132,8 +137,8 @@
                                 android:id="@+id/tvResultTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/brand_primary"
-                                android:textSize="17sp"
+                                android:textColor="#1E1B4B"
+                                android:textSize="18sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -141,7 +146,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="3dp"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="#64748B"
                                 android:textSize="13sp" />
 
                         </LinearLayout>
@@ -150,13 +155,13 @@
                             android:id="@+id/tvResultStatusBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/bg_badge_success"
-                            android:paddingStart="10dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="4dp"
+                            android:background="@drawable/bg_badge_published"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="5dp"
                             android:text="Published"
-                            android:textColor="@color/status_success"
+                            android:textColor="#059669"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -164,16 +169,16 @@
 
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- PERFORMANCE OVERVIEW (Visible only when results are published) -->
+                <!-- 2. PERFORMANCE OVERVIEW (Visible only when results are published) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardScoreSummary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="@dimen/radius_medium"
+                    android:layout_marginTop="14dp"
+                    app:cardCornerRadius="14dp"
                     app:cardElevation="1dp"
-                    app:cardBackgroundColor="@color/bg_card"
-                    app:strokeColor="@color/border_light"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeColor="#E2E8F0"
                     app:strokeWidth="1dp"
                     android:visibility="gone">
 
@@ -187,42 +192,42 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Performance Overview"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:textColor="#1E1B4B"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
 
+                        <!-- Metric Cards Side by Side: Score Obtained & Percentage -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:orientation="horizontal">
 
-                            <!-- Score Box -->
+                            <!-- Score Obtained Box -->
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginEnd="6dp"
-                                android:background="@drawable/bg_icon_container"
-                                android:gravity="center"
+                                android:background="@drawable/bg_option_neutral"
                                 android:orientation="vertical"
                                 android:padding="14dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Score Obtained"
+                                    android:textColor="#64748B"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/tvScoreDisplay"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="@color/brand_primary"
+                                    android:layout_marginTop="4dp"
+                                    android:textColor="#1E1B4B"
                                     android:textSize="22sp"
                                     android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="3dp"
-                                    android:text="Score Obtained"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="12sp" />
 
                             </LinearLayout>
 
@@ -232,32 +237,31 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_icon_container"
-                                android:gravity="center"
+                                android:background="@drawable/bg_option_neutral"
                                 android:orientation="vertical"
                                 android:padding="14dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Percentage"
+                                    android:textColor="#64748B"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/tvPercentageDisplay"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="@color/status_success"
+                                    android:layout_marginTop="4dp"
+                                    android:textColor="#059669"
                                     android:textSize="22sp"
                                     android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="3dp"
-                                    android:text="Percentage"
-                                    android:textColor="@color/text_secondary"
-                                    android:textSize="12sp" />
 
                             </LinearLayout>
 
                         </LinearLayout>
 
-                        <!-- Breakdown Pills -->
+                        <!-- Breakdown Pills Row -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -269,11 +273,9 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
+                                android:background="@drawable/bg_pill_correct"
                                 android:gravity="center"
-                                android:paddingTop="7dp"
-                                android:paddingBottom="7dp"
-                                android:background="@drawable/bg_badge_success"
-                                android:textColor="@color/status_success"
+                                android:textColor="#059669"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -284,11 +286,9 @@
                                 android:layout_weight="1"
                                 android:layout_marginStart="6dp"
                                 android:layout_marginEnd="6dp"
+                                android:background="@drawable/bg_pill_wrong"
                                 android:gravity="center"
-                                android:paddingTop="7dp"
-                                android:paddingBottom="7dp"
-                                android:background="@drawable/bg_badge_danger"
-                                android:textColor="@color/status_danger"
+                                android:textColor="#DC2626"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -297,11 +297,9 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
+                                android:background="@drawable/bg_pill_skipped"
                                 android:gravity="center"
-                                android:paddingTop="7dp"
-                                android:paddingBottom="7dp"
-                                android:background="@drawable/bg_badge_info"
-                                android:textColor="@color/status_info"
+                                android:textColor="#2563EB"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -311,48 +309,48 @@
 
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- UNPUBLISHED RESULTS BANNER (Visible only when results are unpublished) -->
+                <!-- 3. UNPUBLISHED RESULTS BANNER (Visible only when results are unpublished) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardUnpublishedBanner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="@dimen/radius_medium"
+                    android:layout_marginTop="14dp"
+                    app:cardCornerRadius="14dp"
                     app:cardElevation="1dp"
-                    app:cardBackgroundColor="@color/bg_card"
-                    app:strokeColor="@color/border_light"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeColor="#E2E8F0"
                     app:strokeWidth="1dp"
                     android:visibility="gone">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
                         android:gravity="center"
-                        android:padding="20dp">
+                        android:orientation="vertical"
+                        android:padding="24dp">
 
                         <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_icon_container">
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_badge_unpublished">
 
                             <ImageView
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="@null"
-                                android:src="@drawable/ic_check_circle"
-                                app:tint="@color/status_success" />
+                                android:src="@drawable/ic_visibility_off"
+                                app:tint="#2563EB" />
 
                         </FrameLayout>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="Assessment Submitted Successfully"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:layout_marginTop="12dp"
+                            android:text="Results Pending Release"
+                            android:textColor="#1E1B4B"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -363,27 +361,27 @@
                             android:gravity="center"
                             android:lineSpacingExtra="2dp"
                             android:text="Your assessment was submitted successfully. Results will be available after the administrator publishes them."
-                            android:textColor="@color/text_secondary"
+                            android:textColor="#64748B"
                             android:textSize="13sp" />
 
                     </LinearLayout>
 
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Detailed Question Review Header -->
+                <!-- 4. QUESTIONS OVERVIEW SECTION HEADER -->
                 <TextView
                     android:id="@+id/tvReviewSectionHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="Question Breakdown &amp; Solutions"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="Questions Overview"
+                    android:textColor="#1E1B4B"
+                    android:textSize="16sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
-                <!-- Questions Review RecyclerView -->
+                <!-- 5. QUESTIONS REVIEW RECYCLERVIEW -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvQuestionReview"
                     android:layout_width="match_parent"
@@ -391,16 +389,17 @@
                     android:nestedScrollingEnabled="false"
                     android:visibility="gone" />
 
-                <!-- SUBMISSION DETAILS CARD (At the bottom of result details) -->
+                <!-- 6. SUBMISSION DETAILS CARD (At the bottom of result details) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardSubmissionDetails"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    app:cardCornerRadius="@dimen/radius_medium"
+                    android:layout_marginBottom="12dp"
+                    app:cardCornerRadius="14dp"
                     app:cardElevation="1dp"
-                    app:cardBackgroundColor="@color/bg_card"
-                    app:strokeColor="@color/border_light"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeColor="#E2E8F0"
                     app:strokeWidth="1dp"
                     android:visibility="gone">
 
@@ -415,15 +414,15 @@
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_timer"
-                            app:tint="@color/text_tertiary" />
+                            android:src="@drawable/ic_calendar"
+                            app:tint="#64748B" />
 
                         <TextView
                             android:id="@+id/tvResultSubmissionDate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="#64748B"
                             android:textSize="12sp" />
 
                     </LinearLayout>

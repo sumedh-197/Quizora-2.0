@@ -19,6 +19,10 @@
     <color name="text_tertiary">#94A3B8</color>
     <color name="text_hint">#94A3B8</color>
     <color name="text_on_primary">#FFFFFF</color>
+    <color name="brand_header_title">#1E1B4B</color>
+    <color name="header_subtitle">#64748B</color>
+    <color name="header_icon_tint">#1E1B4B</color>
+    <color name="header_divider">#E2E8F0</color>
 
     <!-- Status & Alerts -->
     <color name="status_success">#10B981</color>

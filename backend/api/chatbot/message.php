@@ -1,0 +1,285 @@
+<?php
+/**
+ * POST api/chatbot/message.php
+ * Deterministic Multilingual Chatbot Conversation API with Database Persistence
+ * Quizora 2.0 Backend
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../middleware/auth_middleware.php';
+require_once __DIR__ . '/../../helpers/response.php';
+require_once __DIR__ . '/../../helpers/chatbot_engine.php';
+require_once __DIR__ . '/../../config/database.php';
+
+Response::init();
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
+}
+
+$currentUser = AuthMiddleware::authenticate();
+$studentId = (int)$currentUser['id'];
+$input = Response::getJsonInput();
+
+$lang = isset($input['language']) ? trim((string)$input['language']) : ChatbotEngine::LANG_EN;
+if (!in_array($lang, [ChatbotEngine::LANG_EN, ChatbotEngine::LANG_HI, ChatbotEngine::LANG_MR], true)) {
+    $lang = ChatbotEngine::LANG_EN;
+}
+
+$action = isset($input['action']) ? strtoupper(trim((string)$input['action'])) : 'QUERY';
+$problemKey = isset($input['problem_key']) ? trim((string)$input['problem_key']) : '';
+$categoryKey = isset($input['category_key']) ? trim((string)$input['category_key']) : '';
+$userQuery = isset($input['query']) ? trim((string)$input['query']) : (isset($input['message']) ? trim((string)$input['message']) : '');
+$sessionId = !empty($input['session_id']) ? trim((string)$input['session_id']) : bin2hex(random_bytes(16));
+
+// Database Conversation State Persistence
+$conversationId = null;
+$pdo = null;
+
+try {
+    $pdo = Database::getConnection();
+    $convStmt = $pdo->prepare("
+        SELECT id, status, current_category_key, current_problem_key, current_step_index 
+        FROM help_conversations 
+        WHERE student_id = :student_id AND session_id = :session_id 
+        LIMIT 1
+    ");
+    $convStmt->execute([':student_id' => $studentId, ':session_id' => $sessionId]);
+    $conv = $convStmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$conv) {
+        $insStmt = $pdo->prepare("
+            INSERT INTO help_conversations 
+            (student_id, session_id, language_code, current_category_key, current_problem_key, status, created_at, updated_at)
+            VALUES 
+            (:student_id, :session_id, :lang, :cat, :prob, 'ACTIVE', NOW(), NOW())
+        ");
+        $insStmt->execute([
+            ':student_id' => $studentId,
+            ':session_id' => $sessionId,
+            ':lang' => $lang,
+            ':cat' => !empty($categoryKey) ? $categoryKey : null,
+            ':prob' => !empty($problemKey) ? $problemKey : null
+        ]);
+        $conversationId = (int)$pdo->lastInsertId();
+    } else {
+        $conversationId = (int)$conv['id'];
+    }
+
+    // Persist incoming user turn if query or explicit selection
+    if (!empty($userQuery) || $action === 'SELECT_CATEGORY' || $action === 'SELECT_PROBLEM' || $action === 'SOLVED' || $action === 'UNSOLVED') {
+        $userContent = !empty($userQuery) ? $userQuery : ($action . (!empty($problemKey) ? ": {$problemKey}" : (!empty($categoryKey) ? ": {$categoryKey}" : "")));
+        $userMsgStmt = $pdo->prepare("
+            INSERT INTO help_conversation_messages 
+            (conversation_id, sender, message_type, content, payload_json, created_at)
+            VALUES 
+            (:conv_id, 'USER', 'TEXT', :content, :payload, NOW())
+        ");
+        $userMsgStmt->execute([
+            ':conv_id' => $conversationId,
+            ':content' => $userContent,
+            ':payload' => json_encode($input)
+        ]);
+    }
+} catch (Throwable $e) {
+    error_log("Chatbot conversation persistence notice: " . $e->getMessage());
+}
+
+// Helper to record bot message and commit response
+$dispatchResponse = function(string $statusMsg, array $data) use ($conversationId, $pdo, $sessionId, $lang, $categoryKey, $problemKey, $action): void {
+    $data['session_id'] = $sessionId;
+
+    if ($pdo && $conversationId) {
+        try {
+            $msgType = $data['type'] ?? 'TEXT';
+            $botContent = $data['message'] ?? ($data['data']['title'] ?? $msgType);
+            
+            $botMsgStmt = $pdo->prepare("
+                INSERT INTO help_conversation_messages 
+                (conversation_id, sender, message_type, content, payload_json, created_at)
+                VALUES 
+                (:conv_id, 'BOT', :msg_type, :content, :payload, NOW())
+            ");
+            $botMsgStmt->execute([
+                ':conv_id' => $conversationId,
+                ':msg_type' => in_array($msgType, ['TEXT', 'OPTIONS', 'STEPS', 'DECISION', 'COMPLAINT_ACTION']) ? $msgType : 'TEXT',
+                ':content' => is_string($botContent) ? $botContent : json_encode($botContent),
+                ':payload' => json_encode($data)
+            ]);
+
+            $convStatus = 'ACTIVE';
+            $outcome = null;
+            if ($action === 'SOLVED') {
+                $convStatus = 'RESOLVED';
+                $outcome = 'SOLVED_BY_BOT';
+            } elseif ($action === 'UNSOLVED') {
+                $convStatus = 'ESCALATED';
+                $outcome = 'ESCALATED_TO_COMPLAINT';
+            }
+
+            $updateStmt = $pdo->prepare("
+                UPDATE help_conversations
+                SET language_code = :lang,
+                    current_category_key = COALESCE(:cat, current_category_key),
+                    current_problem_key = COALESCE(:prob, current_problem_key),
+                    status = :status,
+                    resolution_outcome = COALESCE(:outcome, resolution_outcome),
+                    updated_at = NOW()
+                WHERE id = :id
+            ");
+            $updateStmt->execute([
+                ':lang' => $lang,
+                ':cat' => !empty($categoryKey) ? $categoryKey : null,
+                ':prob' => !empty($problemKey) ? $problemKey : null,
+                ':status' => $convStatus,
+                ':outcome' => $outcome,
+                ':id' => $conversationId
+            ]);
+        } catch (Throwable $e) {
+            error_log("Chatbot message dispatch notice: " . $e->getMessage());
+        }
+    }
+
+    Response::success($statusMsg, $data);
+};
+
+// 1. WELCOME INTENT
+if ($action === 'WELCOME') {
+    $categories = ChatbotEngine::getCategories($lang);
+    $dispatchResponse("Welcome to Quizora Help", [
+        'type' => 'WELCOME',
+        'message' => ChatbotEngine::getWelcomeText($lang),
+        'categories' => $categories,
+        'options' => []
+    ]);
+}
+
+// 2. CATEGORY SELECTION
+if ($action === 'SELECT_CATEGORY' && !empty($categoryKey)) {
+    $catalog = ChatbotEngine::getProblemCatalog();
+    $matchedProblems = [];
+    foreach ($catalog as $key => $item) {
+        if ($item['category'] === $categoryKey) {
+            $matchedProblems[] = [
+                'problem_key' => $key,
+                'title' => $item['title'][$lang] ?? $item['title']['en'],
+                'summary' => $item['summary'][$lang] ?? $item['summary']['en']
+            ];
+        }
+    }
+
+    if (empty($matchedProblems)) {
+        $dispatchResponse("Category options", [
+            'type' => 'TEXT',
+            'message' => ($lang === 'mr' ? 'या श्रेणीत सध्या मार्गदर्शक उपलब्ध नाहीत. कृपया खालील पर्याय निवडा किंवा तक्रार नोंदवा.' :
+                         ($lang === 'hi' ? 'इस श्रेणी में वर्तमान में कोई गाइड उपलब्ध नहीं है। कृपया नीचे से चुनें या शिकायत दर्ज करें।' :
+                          'No active guides found in this category. You can choose another category or raise a complaint.')),
+            'categories' => ChatbotEngine::getCategories($lang),
+            'options' => [
+                ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)]
+            ]
+        ]);
+    }
+
+    $dispatchResponse("Category problems retrieved", [
+        'type' => 'PROBLEM_LIST',
+        'category_key' => $categoryKey,
+        'message' => ($lang === 'mr' ? 'कृपया खालीलपैकी तुमची समस्या निवडा:' :
+                     ($lang === 'hi' ? 'कृपया नीचे दी गई समस्याओं में से चुनें:' :
+                      'Please select your specific issue:')),
+        'problems' => $matchedProblems,
+        'options' => []
+    ]);
+}
+
+// 3. PROBLEM SELECTION
+if (($action === 'SELECT_PROBLEM' || !empty($problemKey)) && $action !== 'SOLVED' && $action !== 'UNSOLVED') {
+    $solution = ChatbotEngine::formatProblemResponse($problemKey, $lang);
+    if ($solution) {
+        $dispatchResponse("Problem guide retrieved", [
+            'type' => 'TROUBLESHOOT_STEPS',
+            'data' => $solution
+        ]);
+    }
+}
+
+// 4. RESOLUTION OUTCOMES
+if ($action === 'SOLVED') {
+    $dispatchResponse("Problem marked as solved", [
+        'type' => 'RESOLVED',
+        'message' => ChatbotEngine::getLabel('msg_solved', $lang),
+        'options' => [
+            ['action' => 'WELCOME', 'label' => ($lang === 'mr' ? 'नवीन चॅट सुरू करा' : ($lang === 'hi' ? 'नया चैट शुरू करें' : 'Start New Chat'))]
+        ]
+    ]);
+}
+
+if ($action === 'UNSOLVED') {
+    $dispatchResponse("Problem unresolved, escalating", [
+        'type' => 'ESCALATION',
+        'message' => ChatbotEngine::getLabel('msg_escalate', $lang),
+        'problem_key' => $problemKey,
+        'options' => [
+            ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)],
+            ['action' => 'WELCOME', 'label' => ($lang === 'mr' ? 'इतर पर्याय पहा' : ($lang === 'hi' ? 'अन्य विकल्प देखें' : 'View Other Topics'))]
+        ]
+    ]);
+}
+
+// 5. FREEFORM QUERY MATCHING
+if (!empty($userQuery)) {
+    // Redact password or secret token attempts
+    if (preg_match('/(password|secret|pin|otp)\s*[:=]\s*\S+/i', $userQuery)) {
+        $dispatchResponse("Security prompt", [
+            'type' => 'TEXT',
+            'message' => ($lang === 'mr' ? 'कृपया सुरक्षेसाठी चॅटमध्ये पासवर्ड, पिन किंवा ओटीपी शेअर करू नका.' :
+                         ($lang === 'hi' ? 'कृपया सुरक्षा कारणों से चैट में पासवर्ड, पिन या ओटीपी साझा न करें।' :
+                          'For security, please never share passwords, PINs, or OTPs in chat.')),
+            'categories' => ChatbotEngine::getCategories($lang),
+            'options' => []
+        ]);
+    }
+
+    $matchResult = ChatbotEngine::matchProblem($userQuery, $lang);
+
+    if ($matchResult['status'] === 'EXACT') {
+        $dispatchResponse("Problem matched", [
+            'type' => 'TROUBLESHOOT_STEPS',
+            'data' => $matchResult['problem']
+        ]);
+    }
+
+    if ($matchResult['status'] === 'AMBIGUOUS') {
+        $dispatchResponse("Multiple matches found", [
+            'type' => 'AMBIGUOUS_CHOICE',
+            'message' => ($lang === 'mr' ? 'तुमच्या प्रश्नाशी संबंधित खालील मुद्दे सापडले आहेत. कृपया योग्य पर्याय निवडा:' :
+                         ($lang === 'hi' ? 'आपके प्रश्न से संबंधित निम्न विकल्प मिले हैं। कृपया सही विकल्प चुनें:' :
+                          'We found a few topics related to your query. Please select the intended one:')),
+            'candidates' => $matchResult['candidates'],
+            'options' => [
+                ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)]
+            ]
+        ]);
+    }
+
+    // NO_MATCH fallback
+    $dispatchResponse("No matching guide found", [
+        'type' => 'NO_MATCH',
+        'message' => ($lang === 'mr' ? 'या समस्येबाबत त्वरित मार्गदर्शक सापडले नाही. तुम्ही खालील श्रेणींमधून शोधू शकता किंवा तक्रार नोंदवू शकता.' :
+                     ($lang === 'hi' ? 'इस समस्या के लिए कोई सटीक गाइड नहीं मिला। आप नीचे श्रेणियों से चयन कर सकते हैं या शिकायत दर्ज कर सकते हैं।' :
+                      'I could not find an exact matching guide. You can select a problem category below or raise a formal support complaint.')),
+        'categories' => ChatbotEngine::getCategories($lang),
+        'options' => [
+            ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)]
+        ]
+    ]);
+}
+
+// Default fallback
+$dispatchResponse("Welcome fallback", [
+    'type' => 'WELCOME',
+    'message' => ChatbotEngine::getWelcomeText($lang),
+    'categories' => ChatbotEngine::getCategories($lang),
+    'options' => []
+]);

@@ -250,7 +250,9 @@ public class AuthInterceptor implements Interceptor {
                     finalPeekBody.contains("PIN_LOCKED") ||
                     finalPeekBody.contains("PIN_NOT_SET")
             );
-            if (!isPinAction && !hasPinErrorCode && !path.contains("/auth/login.php") && !path.contains("/auth/verify_otp.php")) {
+            boolean isChangePasswordAction = path.contains("/auth/change_password.php") ||
+                    (finalPeekBody != null && finalPeekBody.contains("INVALID_CURRENT_PASSWORD"));
+            if (!isPinAction && !hasPinErrorCode && !isChangePasswordAction && !path.contains("/auth/login.php") && !path.contains("/auth/verify_otp.php")) {
                 if (sessionManager != null && sessionManager.isLoggedIn()) {
                     if (sSessionExpiredTriggered.compareAndSet(false, true)) {
                         sessionManager.clearSession();

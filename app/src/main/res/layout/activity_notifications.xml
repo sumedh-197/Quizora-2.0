@@ -7,16 +7,21 @@
     android:fitsSystemWindows="true"
     android:background="@color/bg_screen">
 
-    <!-- Top App Bar -->
+    <!-- Top App Bar: Standardized Secondary Toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarNotifications"
+        style="@style/Widget.Quizora.Toolbar.Secondary"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="?attr/actionBarSize"
         android:background="@color/bg_surface"
-        android:elevation="@dimen/elevation_card"
+        android:elevation="1dp"
         app:title="Notifications"
+        app:subtitle="Alerts, updates and announcements"
+        app:titleTextColor="@color/brand_header_title"
+        app:subtitleTextColor="@color/header_subtitle"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:titleTextColor="@color/text_primary" />
+        app:navigationIconTint="@color/header_icon_tint"
+        app:navigationContentDescription="@string/desc_back" />
 
     <!-- Filter Chips: All vs Unread -->
     <LinearLayout

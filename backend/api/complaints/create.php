@@ -1,0 +1,107 @@
+<?php
+/**
+ * POST api/complaints/create.php
+ * Create a new verified support complaint ticket
+ * Quizora 2.0 Backend
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../middleware/auth_middleware.php';
+require_once __DIR__ . '/../../middleware/role_middleware.php';
+require_once __DIR__ . '/../../helpers/response.php';
+require_once __DIR__ . '/../../helpers/validator.php';
+require_once __DIR__ . '/../../config/database.php';
+
+Response::init();
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
+}
+
+// Student authentication required
+$currentUser = RoleMiddleware::requireStudent();
+$studentId = (int)$currentUser['id'];
+
+$input = Response::getJsonInput();
+Validator::requireFields($input, ['category', 'title', 'description']);
+
+$category = strtoupper(trim((string)$input['category']));
+$allowedCategories = ['LOGIN_OTP', 'ASSESSMENT', 'RESULTS', 'ACCOUNT_PROFILE', 'TECHNICAL', 'OTHER'];
+if (!in_array($category, $allowedCategories, true)) {
+    $category = 'OTHER';
+}
+
+$title = trim((string)$input['title']);
+$description = trim((string)$input['description']);
+$relatedTestId = !empty($input['related_test_id']) ? (int)$input['related_test_id'] : null;
+$relatedArticleKey = !empty($input['related_article_key']) ? trim((string)$input['related_article_key']) : null;
+$attachmentUrl = !empty($input['attachment_url']) ? trim((string)$input['attachment_url']) : null;
+
+if (mb_strlen($title) < 4 || mb_strlen($title) > 200) {
+    Response::error("Title must be between 4 and 200 characters.", "INVALID_TITLE", 422);
+}
+
+if (mb_strlen($description) < 10) {
+    Response::error("Please provide a detailed description (at least 10 characters).", "INVALID_DESCRIPTION", 422);
+}
+
+$pdo = Database::getConnection();
+
+try {
+    $pdo->beginTransaction();
+
+    // Generate unique complaint code: CMP-YYYY-XXXX
+    $year = date('Y');
+    $randomSuffix = strtoupper(bin2hex(random_bytes(2)));
+    $complaintCode = "CMP-{$year}-{$randomSuffix}";
+
+    $stmt = $pdo->prepare("
+        INSERT INTO support_complaints
+        (complaint_code, student_id, category, title, description, related_test_id, related_article_key, status, created_at)
+        VALUES
+        (:code, :student_id, :category, :title, :description, :test_id, :article_key, 'PENDING', NOW())
+    ");
+    $stmt->execute([
+        ':code' => $complaintCode,
+        ':student_id' => $studentId,
+        ':category' => $category,
+        ':title' => $title,
+        ':description' => $description,
+        ':test_id' => $relatedTestId,
+        ':article_key' => $relatedArticleKey
+    ]);
+
+    $complaintId = (int)$pdo->lastInsertId();
+
+    // Insert initial message into thread
+    $msgStmt = $pdo->prepare("
+        INSERT INTO support_complaint_messages
+        (complaint_id, sender_id, sender_role, message, attachment_url, created_at)
+        VALUES
+        (:complaint_id, :sender_id, 'STUDENT', :message, :attachment_url, NOW())
+    ");
+    $msgStmt->execute([
+        ':complaint_id' => $complaintId,
+        ':sender_id' => $studentId,
+        ':message' => $description,
+        ':attachment_url' => $attachmentUrl
+    ]);
+
+    $pdo->commit();
+
+    Response::success("Complaint submitted successfully", [
+        'id' => $complaintId,
+        'complaint_code' => $complaintCode,
+        'category' => $category,
+        'title' => $title,
+        'status' => 'PENDING',
+        'created_at' => date('Y-m-d H:i:s')
+    ], 201);
+
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    Response::error("Failed to submit complaint: " . $e->getMessage(), "DB_ERROR", 500);
+}

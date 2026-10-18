@@ -1,0 +1,192 @@
+<?php
+/**
+ * api/admin/help/faqs.php
+ * Administrator management of Help & Support FAQs and translations
+ * Quizora 2.0 Backend
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../../../middleware/auth_middleware.php';
+require_once __DIR__ . '/../../../middleware/role_middleware.php';
+require_once __DIR__ . '/../../../helpers/response.php';
+require_once __DIR__ . '/../../../helpers/validator.php';
+require_once __DIR__ . '/../../../helpers/chatbot_engine.php';
+require_once __DIR__ . '/../../../config/database.php';
+
+Response::init();
+
+$currentAdmin = RoleMiddleware::requireAdmin();
+
+$method = $_SERVER['REQUEST_METHOD'];
+
+// 1. GET: List FAQs with translations
+if ($method === 'GET') {
+    $pdo = Database::getConnection();
+
+    $stmt = $pdo->query("
+        SELECT f.id, f.category_key, f.display_order, f.is_published, f.created_at,
+               t.language_code, t.question, t.answer
+        FROM help_faqs f
+        LEFT JOIN help_faq_translations t ON t.faq_id = f.id
+        ORDER BY f.display_order ASC, f.id ASC
+    ");
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $faqs = [];
+    if (!empty($rows)) {
+        foreach ($rows as $r) {
+            $id = (int)$r['id'];
+            if (!isset($faqs[$id])) {
+                $faqs[$id] = [
+                    'id' => $id,
+                    'category_key' => $r['category_key'],
+                    'display_order' => (int)$r['display_order'],
+                    'is_published' => (bool)$r['is_published'],
+                    'created_at' => $r['created_at'],
+                    'translations' => []
+                ];
+            }
+            if (!empty($r['language_code'])) {
+                $faqs[$id]['translations'][$r['language_code']] = [
+                    'question' => $r['question'],
+                    'answer' => $r['answer']
+                ];
+            }
+        }
+        $faqs = array_values($faqs);
+    } else {
+        // Fallback to static catalog from ChatbotEngine
+        $staticFaqs = ChatbotEngine::getFaqs('en');
+        foreach ($staticFaqs as $sf) {
+            $faqs[] = [
+                'id' => (int)$sf['id'],
+                'category_key' => 'general',
+                'display_order' => (int)$sf['id'] * 10,
+                'is_published' => true,
+                'created_at' => date('Y-m-d H:i:s'),
+                'translations' => [
+                    'en' => [
+                        'question' => $sf['question']['en'] ?? '',
+                        'answer' => $sf['answer']['en'] ?? ''
+                    ],
+                    'hi' => [
+                        'question' => $sf['question']['hi'] ?? '',
+                        'answer' => $sf['answer']['hi'] ?? ''
+                    ],
+                    'mr' => [
+                        'question' => $sf['question']['mr'] ?? '',
+                        'answer' => $sf['answer']['mr'] ?? ''
+                    ]
+                ]
+            ];
+        }
+    }
+
+    Response::success("FAQs retrieved successfully", [
+        'faqs' => $faqs
+    ]);
+}
+
+// 2. POST: Create or Update FAQ
+if ($method === 'POST') {
+    $input = Response::getJsonInput();
+
+    // Check if delete action
+    if (isset($input['action']) && strtoupper(trim((string)$input['action'])) === 'DELETE') {
+        Validator::requireFields($input, ['faq_id']);
+        $faqId = (int)$input['faq_id'];
+        $pdo = Database::getConnection();
+        $delStmt = $pdo->prepare("DELETE FROM help_faqs WHERE id = :id");
+        $delStmt->execute([':id' => $faqId]);
+        Response::success("FAQ deleted successfully", ['faq_id' => $faqId]);
+    }
+
+    $faqId = isset($input['faq_id']) ? (int)$input['faq_id'] : 0;
+    $categoryKey = isset($input['category_key']) ? trim((string)$input['category_key']) : 'general';
+    $displayOrder = isset($input['display_order']) ? (int)$input['display_order'] : 0;
+    $isPublished = isset($input['is_published']) ? ((bool)$input['is_published'] ? 1 : 0) : 1;
+    $translations = isset($input['translations']) && is_array($input['translations']) ? $input['translations'] : [];
+
+    $pdo = Database::getConnection();
+
+    try {
+        $pdo->beginTransaction();
+
+        if ($faqId > 0) {
+            $upStmt = $pdo->prepare("
+                UPDATE help_faqs
+                SET category_key = :cat, display_order = :ord, is_published = :pub
+                WHERE id = :id
+            ");
+            $upStmt->execute([
+                ':cat' => $categoryKey,
+                ':ord' => $displayOrder,
+                ':pub' => $isPublished,
+                ':id' => $faqId
+            ]);
+        } else {
+            $insStmt = $pdo->prepare("
+                INSERT INTO help_faqs (category_key, display_order, is_published, created_at)
+                VALUES (:cat, :ord, :pub, NOW())
+            ");
+            $insStmt->execute([
+                ':cat' => $categoryKey,
+                ':ord' => $displayOrder,
+                ':pub' => $isPublished
+            ]);
+            $faqId = (int)$pdo->lastInsertId();
+        }
+
+        // Save translations
+        foreach (['en', 'hi', 'mr'] as $langCode) {
+            if (isset($translations[$langCode]) && is_array($translations[$langCode])) {
+                $t = $translations[$langCode];
+                $q = trim((string)($t['question'] ?? ''));
+                $a = trim((string)($t['answer'] ?? ''));
+
+                if (!empty($q) && !empty($a)) {
+                    $tStmt = $pdo->prepare("
+                        INSERT INTO help_faq_translations (faq_id, language_code, question, answer)
+                        VALUES (:faq_id, :lang, :q, :a)
+                        ON DUPLICATE KEY UPDATE
+                            question = VALUES(question),
+                            answer = VALUES(answer)
+                    ");
+                    $tStmt->execute([
+                        ':faq_id' => $faqId,
+                        ':lang' => $langCode,
+                        ':q' => $q,
+                        ':a' => $a
+                    ]);
+                }
+            }
+        }
+
+        $pdo->commit();
+
+        Response::success("FAQ saved successfully", [
+            'faq_id' => $faqId,
+            'is_published' => (bool)$isPublished
+        ]);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        Response::error("Failed to save FAQ: " . $e->getMessage(), "DB_ERROR", 500);
+    }
+}
+
+// 3. DELETE method
+if ($method === 'DELETE') {
+    $faqId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+    if ($faqId <= 0) {
+        Response::error("Valid FAQ ID required", "INVALID_ID", 422);
+    }
+    $pdo = Database::getConnection();
+    $delStmt = $pdo->prepare("DELETE FROM help_faqs WHERE id = :id");
+    $delStmt->execute([':id' => $faqId]);
+    Response::success("FAQ deleted successfully", ['faq_id' => $faqId]);
+}
+
+Response::error("Method not allowed", "METHOD_NOT_ALLOWED", 405);

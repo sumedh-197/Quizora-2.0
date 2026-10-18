@@ -7,15 +7,21 @@
     android:background="@color/bg_screen"
     android:fitsSystemWindows="true">
 
+    <!-- Top App Bar: Standardized Secondary Toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarManagePin"
+        style="@style/Widget.Quizora.Toolbar.Secondary"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/bg_surface"
-        android:elevation="4dp"
+        android:elevation="1dp"
         app:title="Security PIN"
-        app:titleTextColor="@color/text_primary"
-        app:navigationIcon="@drawable/ic_arrow_back" />
+        app:subtitle="Manage your quick authorization PIN"
+        app:titleTextColor="@color/brand_header_title"
+        app:subtitleTextColor="@color/header_subtitle"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationIconTint="@color/header_icon_tint"
+        app:navigationContentDescription="@string/desc_back" />
 
     <ScrollView
         android:layout_width="match_parent"

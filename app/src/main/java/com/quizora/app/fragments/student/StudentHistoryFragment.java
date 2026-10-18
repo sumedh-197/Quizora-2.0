@@ -17,13 +17,20 @@ import com.quizora.app.databinding.FragmentStudentHistoryBinding;
 import com.quizora.app.models.HistoryAttemptModel;
 import com.quizora.app.repository.StudentRepository;
 
+import android.text.Editable;
+import android.text.TextWatcher;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class StudentHistoryFragment extends Fragment {
 
     private FragmentStudentHistoryBinding binding;
     private StudentRepository studentRepository;
     private StudentHistoryAdapter historyAdapter;
+    private final List<HistoryAttemptModel> allHistoryList = new ArrayList<>();
+    private String currentSearchQuery = "";
     private boolean isFirstResume = true;
 
     @Nullable
@@ -49,6 +56,28 @@ public class StudentHistoryFragment extends Fragment {
         binding.rvHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvHistory.setAdapter(historyAdapter);
 
+        // Clear Search buttons
+        binding.btnClearSearchHistory.setOnClickListener(v -> binding.etSearchHistory.setText(""));
+        binding.btnHistoryClearSearch.setOnClickListener(v -> binding.etSearchHistory.setText(""));
+
+        // Search text watcher
+        binding.etSearchHistory.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                currentSearchQuery = s != null ? s.toString().trim() : "";
+                if (binding != null) {
+                    binding.btnClearSearchHistory.setVisibility(currentSearchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+                applyFilterAndSearch();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
         binding.btnRetryHistory.setOnClickListener(v -> loadHistory());
 
         isFirstResume = true;
@@ -63,6 +92,7 @@ public class StudentHistoryFragment extends Fragment {
         binding.pbHistoryLoading.setVisibility(View.VISIBLE);
         binding.errorViewHistory.setVisibility(View.GONE);
         binding.emptyViewHistory.setVisibility(View.GONE);
+        binding.emptySearchViewHistory.setVisibility(View.GONE);
         binding.rvHistory.setVisibility(View.GONE);
 
         studentRepository.getHistory(new StudentRepository.ApiCallback<List<HistoryAttemptModel>>() {
@@ -74,22 +104,18 @@ public class StudentHistoryFragment extends Fragment {
                 binding.pbHistoryLoading.setVisibility(View.GONE);
                 binding.errorViewHistory.setVisibility(View.GONE);
 
-                if (data == null || data.isEmpty()) {
-                    historyAdapter.setItems(null);
-                    binding.rvHistory.setVisibility(View.GONE);
-                    binding.emptyViewHistory.setVisibility(View.VISIBLE);
-                } else {
-                    java.util.Collections.sort(data, (h1, h2) -> {
+                allHistoryList.clear();
+                if (data != null && !data.isEmpty()) {
+                    Collections.sort(data, (h1, h2) -> {
                         String s1 = h1.getSubmissionTime() != null ? h1.getSubmissionTime() : "";
                         String s2 = h2.getSubmissionTime() != null ? h2.getSubmissionTime() : "";
                         int cmp = s2.compareTo(s1);
                         if (cmp != 0) return cmp;
                         return Integer.compare(h2.getAttemptId(), h1.getAttemptId());
                     });
-                    historyAdapter.setItems(data);
-                    binding.emptyViewHistory.setVisibility(View.GONE);
-                    binding.rvHistory.setVisibility(View.VISIBLE);
+                    allHistoryList.addAll(data);
                 }
+                applyFilterAndSearch();
             }
 
             @Override
@@ -100,10 +126,59 @@ public class StudentHistoryFragment extends Fragment {
                 binding.pbHistoryLoading.setVisibility(View.GONE);
                 binding.rvHistory.setVisibility(View.GONE);
                 binding.emptyViewHistory.setVisibility(View.GONE);
+                binding.emptySearchViewHistory.setVisibility(View.GONE);
                 binding.errorViewHistory.setVisibility(View.VISIBLE);
                 binding.tvHistoryErrorMessage.setText(message != null ? message : "Failed to load history.");
             }
         });
+    }
+
+    private void applyFilterAndSearch() {
+        if (binding == null) return;
+
+        if (allHistoryList.isEmpty()) {
+            historyAdapter.setItems(null);
+            binding.rvHistory.setVisibility(View.GONE);
+            binding.emptySearchViewHistory.setVisibility(View.GONE);
+            binding.emptyViewHistory.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (currentSearchQuery.isEmpty()) {
+            historyAdapter.setItems(allHistoryList);
+            binding.rvHistory.setVisibility(View.VISIBLE);
+            binding.emptySearchViewHistory.setVisibility(View.GONE);
+            binding.emptyViewHistory.setVisibility(View.GONE);
+            return;
+        }
+
+        String lowerQuery = currentSearchQuery.toLowerCase(Locale.US);
+        List<HistoryAttemptModel> filtered = new ArrayList<>();
+        for (HistoryAttemptModel item : allHistoryList) {
+            boolean matches = false;
+            if (item.getTitle() != null && item.getTitle().toLowerCase(Locale.US).contains(lowerQuery)) {
+                matches = true;
+            }
+            if (item.getSubject() != null && item.getSubject().toLowerCase(Locale.US).contains(lowerQuery)) {
+                matches = true;
+            }
+            if (matches) {
+                filtered.add(item);
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            historyAdapter.setItems(null);
+            binding.rvHistory.setVisibility(View.GONE);
+            binding.emptyViewHistory.setVisibility(View.GONE);
+            binding.emptySearchViewHistory.setVisibility(View.VISIBLE);
+            binding.tvEmptySearchQuery.setText("No completed assessments match \"" + currentSearchQuery + "\".");
+        } else {
+            historyAdapter.setItems(filtered);
+            binding.rvHistory.setVisibility(View.VISIBLE);
+            binding.emptySearchViewHistory.setVisibility(View.GONE);
+            binding.emptyViewHistory.setVisibility(View.GONE);
+        }
     }
 
     @Override

@@ -39,12 +39,27 @@ if ($newPassword !== $confirmPassword) {
 
 $pdo = Database::getConnection();
 
+// Check recent failed password attempts to prevent brute-force on current_password
+$failCheckStmt = $pdo->prepare("
+    SELECT COUNT(*) 
+    FROM activity_logs 
+    WHERE user_id = :uid AND action = 'PASSWORD_CHANGE_FAILED' 
+      AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+");
+$failCheckStmt->execute([':uid' => $userId]);
+$failedAttempts = (int)$failCheckStmt->fetchColumn();
+
+if ($failedAttempts >= 5) {
+    Response::error("Too many failed password change attempts. Please try again after 15 minutes.", "RATE_LIMITED", 429);
+}
+
 // Fetch current password hash
 $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = :id LIMIT 1");
 $stmt->execute([':id' => $userId]);
 $userRow = $stmt->fetch();
 
 if (!$userRow || !password_verify($currentPassword, $userRow['password_hash'])) {
+    ActivityLogger::log($userId, 'PASSWORD_CHANGE_FAILED', 'USER', $userId);
     Response::error("Current password is incorrect.", "INVALID_CURRENT_PASSWORD", 401);
 }
 

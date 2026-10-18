@@ -227,5 +227,45 @@
             android:exported="false"
             android:theme="@style/Theme.Quizora" />
 
+        <activity
+            android:name="com.quizora.app.activities.HelpChatActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.RaiseComplaintActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentComplaintsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentComplaintDetailsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentSecurityActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentChangePasswordActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.StudentForgotPasswordActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
     </application>
 </manifest>

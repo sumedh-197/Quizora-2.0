@@ -218,12 +218,16 @@ public class AuthRepository {
     }
 
     public void resetPassword(String email, String token, String newPassword, ApiCallback<Map<String, Object>> callback) {
+        resetPassword(email, token, newPassword, newPassword, callback);
+    }
+
+    public void resetPassword(String email, String token, String newPassword, String confirmPassword, ApiCallback<Map<String, Object>> callback) {
         Map<String, String> body = new HashMap<>();
         body.put("email", email);
         body.put("token", token);
         body.put("otp", token);
         body.put("new_password", newPassword);
-        body.put("confirm_password", newPassword);
+        body.put("confirm_password", confirmPassword != null ? confirmPassword : newPassword);
 
         mApi.resetPassword(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override
@@ -248,11 +252,15 @@ public class AuthRepository {
     }
 
     public void changePassword(String oldPassword, String newPassword, ApiCallback<Map<String, Object>> callback) {
+        changePassword(oldPassword, newPassword, newPassword, callback);
+    }
+
+    public void changePassword(String oldPassword, String newPassword, String confirmPassword, ApiCallback<Map<String, Object>> callback) {
         Map<String, String> body = new HashMap<>();
         body.put("old_password", oldPassword);
         body.put("current_password", oldPassword);
         body.put("new_password", newPassword);
-        body.put("confirm_password", newPassword);
+        body.put("confirm_password", confirmPassword != null ? confirmPassword : newPassword);
 
         mApi.changePassword(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override

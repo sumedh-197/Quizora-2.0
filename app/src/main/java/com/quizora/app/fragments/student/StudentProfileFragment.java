@@ -16,12 +16,14 @@ import com.quizora.app.activities.AuthActivity;
 import com.quizora.app.activities.HelpActivity;
 import com.quizora.app.activities.StudentEditProfileActivity;
 import com.quizora.app.activities.StudentRequestsActivity;
+import com.quizora.app.activities.StudentSecurityActivity;
 import com.quizora.app.databinding.FragmentStudentProfileBinding;
 import com.quizora.app.models.UserModel;
 import com.quizora.app.repository.AuthRepository;
 import com.quizora.app.repository.StudentRepository;
 import com.quizora.app.session.SessionManager;
 
+import java.util.Locale;
 import java.util.Map;
 
 public class StudentProfileFragment extends Fragment {
@@ -57,7 +59,6 @@ public class StudentProfileFragment extends Fragment {
     }
 
     private void setupNavigationActions() {
-        // Exactly Four Primary Navigation Cards:
         // 1. Edit Profile
         binding.cardNavEditProfile.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), StudentEditProfileActivity.class));
@@ -68,14 +69,19 @@ public class StudentProfileFragment extends Fragment {
             startActivity(new Intent(requireContext(), StudentRequestsActivity.class));
         });
 
-        // 3. About Quizora
-        binding.cardNavAbout.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), AboutQuizoraActivity.class));
+        // 3. Password & Security
+        binding.cardNavSecurity.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), StudentSecurityActivity.class));
         });
 
         // 4. Help & Support
         binding.cardNavHelp.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), HelpActivity.class));
+        });
+
+        // 5. About Quizora
+        binding.cardNavAbout.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), AboutQuizoraActivity.class));
         });
     }
 
@@ -118,10 +124,19 @@ public class StudentProfileFragment extends Fragment {
         String fName = user.getFirstName() != null ? user.getFirstName().trim() : "";
         String lName = user.getLastName() != null ? user.getLastName().trim() : "";
         if (!fName.isEmpty()) {
-            initials += fName.substring(0, 1).toUpperCase();
+            initials += fName.substring(0, 1).toUpperCase(Locale.US);
         }
         if (!lName.isEmpty()) {
-            initials += lName.substring(0, 1).toUpperCase();
+            initials += lName.substring(0, 1).toUpperCase(Locale.US);
+        }
+        if (initials.isEmpty() && user.getFullName() != null && !user.getFullName().trim().isEmpty()) {
+            String[] parts = user.getFullName().trim().split("\\s+");
+            if (parts.length > 0 && !parts[0].isEmpty()) {
+                initials += parts[0].substring(0, 1).toUpperCase(Locale.US);
+            }
+            if (parts.length > 1 && !parts[parts.length - 1].isEmpty()) {
+                initials += parts[parts.length - 1].substring(0, 1).toUpperCase(Locale.US);
+            }
         }
         if (initials.isEmpty()) {
             initials = "ST";
@@ -132,12 +147,13 @@ public class StudentProfileFragment extends Fragment {
         binding.tvProfileFullName.setText(user.getFullName());
         binding.tvProfileEmail.setText(user.getEmail());
 
-        // Enrolled Class Badge (Fixed contrast, wrapping, no clipping; ID and account status badges omitted from UI)
+        // Enrolled Class Badge (Support long class names, wrapped, no ID, hide if unavailable)
         String className = user.getClassName();
         if (className != null && !className.trim().isEmpty()) {
             binding.tvProfileClassBadge.setText("Enrolled Class: " + className.trim());
+            binding.tvProfileClassBadge.setVisibility(View.VISIBLE);
         } else {
-            binding.tvProfileClassBadge.setText("Enrolled Class: Unassigned");
+            binding.tvProfileClassBadge.setVisibility(View.GONE);
         }
 
         // Contact & Profile Details
@@ -146,6 +162,9 @@ public class StudentProfileFragment extends Fragment {
 
         String location = user.getLocation();
         binding.tvProfileLocationValue.setText(location != null && !location.trim().isEmpty() ? location.trim() : "Not provided");
+
+        // Enrolled Class
+        binding.tvProfileClassValue.setText(className != null && !className.trim().isEmpty() ? className.trim() : "Unassigned");
 
         // Enrolled Academic Batch
         String academicYear = user.getAcademicYear();

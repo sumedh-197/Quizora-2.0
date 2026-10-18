@@ -37,17 +37,19 @@ $user = $userStmt->fetch();
 
 // Anti-enumeration protection: If user doesn't exist, return generic success
 if (!$user) {
-    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.");
+    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
+        'email' => $email
+    ]);
 }
 
-// User exists: verify account is active
-if ($user['status'] !== USER_ACTIVE) {
-    Response::error("Your account has been deactivated. Please contact support.", "ACCOUNT_INACTIVE", 403);
-}
-
-// Ensure email is verified
-if ((int)$user['is_email_verified'] !== 1) {
-    Response::error("Please verify your email address before resetting your password.", "EMAIL_NOT_VERIFIED", 403);
+// User exists: verify account is active and verified before dispatching OTP
+if ($user['status'] !== USER_ACTIVE || (int)$user['is_email_verified'] !== 1) {
+    ActivityLogger::log((int)$user['id'], 'PASSWORD_RESET_IGNORED', 'USER', (int)$user['id'], [
+        'reason' => ($user['status'] !== USER_ACTIVE) ? 'ACCOUNT_INACTIVE' : 'EMAIL_NOT_VERIFIED'
+    ]);
+    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
+        'email' => $email
+    ]);
 }
 
 // Send PASSWORD_RESET OTP via OtpService

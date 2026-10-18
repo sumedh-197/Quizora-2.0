@@ -7,30 +7,31 @@
     android:fitsSystemWindows="true"
     android:background="@color/bg_screen">
 
-    <!-- Top App Bar: Flat, clean header matching Image 2 -->
+    <!-- Top App Bar: Compact, clean header matching secondary toolbar design -->
     <LinearLayout
         android:id="@+id/headerBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="16dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="20dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="6dp"
-        android:background="@color/bg_screen"
-        android:elevation="0dp">
+        android:background="@color/bg_surface"
+        android:elevation="1dp">
 
         <ImageButton
             android:id="@+id/btnHeaderBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="6dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/desc_back"
             android:src="@drawable/ic_arrow_back"
             android:visibility="gone"
-            app:tint="#1E1B4B" />
+            app:tint="@color/header_icon_tint" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -42,37 +43,45 @@
                 android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Assessments"
-                android:textColor="#1E1B4B"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.Quizora.Toolbar.Title"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Quizora"
+                android:textColor="@color/brand_header_title"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false" />
 
             <TextView
                 android:id="@+id/tvAppSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Quizora.Toolbar.Subtitle"
                 android:layout_marginTop="2dp"
-                android:text="Available &amp; Upcoming Tests"
-                android:textColor="#64748B"
-                android:textSize="13sp" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Student Portal"
+                android:textColor="@color/header_subtitle"
+                android:textSize="13sp"
+                android:includeFontPadding="false" />
 
         </LinearLayout>
 
         <!-- Notification Bell Action with Red Badge Dot matching Image 2 -->
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:gravity="center">
 
             <ImageButton
                 android:id="@+id/btnNotifications"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/desc_notifications"
                 android:src="@drawable/ic_notifications"
-                app:tint="#334155" />
+                app:tint="@color/header_icon_tint" />
 
             <!-- Red badge dot shown only when unread notifications exist -->
             <View
@@ -80,7 +89,7 @@
                 android:layout_width="9dp"
                 android:layout_height="9dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_badge_dot_red"
                 android:visibility="gone" />
@@ -106,6 +115,12 @@
         </FrameLayout>
 
     </LinearLayout>
+
+    <!-- Subtle bottom divider matching secondary toolbar boundary -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/header_divider" />
 
     <!-- Fragment Host Container -->
     <FrameLayout

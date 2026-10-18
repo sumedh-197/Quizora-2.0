@@ -1,0 +1,85 @@
+package com.quizora.app.adapters;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.quizora.app.R;
+import com.quizora.app.databinding.ItemComplaintThreadMessageBinding;
+import com.quizora.app.models.ComplaintMessageModel;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ComplaintThreadAdapter extends RecyclerView.Adapter<ComplaintThreadAdapter.MessageViewHolder> {
+
+    private final List<ComplaintMessageModel> messages = new ArrayList<>();
+
+    public void setMessages(List<ComplaintMessageModel> list) {
+        this.messages.clear();
+        if (list != null) {
+            this.messages.addAll(list);
+        }
+        notifyDataSetChanged();
+    }
+
+    public void addMessage(ComplaintMessageModel msg) {
+        if (msg != null) {
+            this.messages.add(msg);
+            notifyItemInserted(messages.size() - 1);
+        }
+    }
+
+    @NonNull
+    @Override
+    public MessageViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        ItemComplaintThreadMessageBinding binding = ItemComplaintThreadMessageBinding.inflate(
+                LayoutInflater.from(parent.getContext()), parent, false);
+        return new MessageViewHolder(binding);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull MessageViewHolder holder, int position) {
+        ComplaintMessageModel item = messages.get(position);
+        Context context = holder.itemView.getContext();
+
+        boolean isAdmin = item.isAdmin();
+
+        holder.binding.tvMessageContent.setText(item.getMessage());
+        holder.binding.tvMessageTime.setText(item.getCreatedAt());
+
+        if (isAdmin) {
+            holder.binding.tvMessageSender.setText("Support Team (Admin)");
+            holder.binding.tvMessageSender.setTextColor(Color.parseColor("#4338CA"));
+            holder.binding.layoutMessageRoot.setGravity(Gravity.START);
+            holder.binding.cardMessageBubble.setCardBackgroundColor(Color.parseColor("#EEF2FF"));
+            holder.binding.cardMessageBubble.setStrokeColor(Color.parseColor("#C7D2FE"));
+        } else {
+            holder.binding.tvMessageSender.setText("You");
+            holder.binding.tvMessageSender.setTextColor(ContextCompat.getColor(context, R.color.brand_primary));
+            holder.binding.layoutMessageRoot.setGravity(Gravity.END);
+            holder.binding.cardMessageBubble.setCardBackgroundColor(Color.parseColor("#F5F3FF"));
+            holder.binding.cardMessageBubble.setStrokeColor(Color.parseColor("#DDD6FE"));
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return messages.size();
+    }
+
+    static class MessageViewHolder extends RecyclerView.ViewHolder {
+        final ItemComplaintThreadMessageBinding binding;
+        MessageViewHolder(ItemComplaintThreadMessageBinding b) {
+            super(b.getRoot());
+            this.binding = b;
+        }
+    }
+}

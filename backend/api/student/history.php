@@ -28,7 +28,7 @@ $stmt = $pdo->prepare("
     FROM test_attempts a
     JOIN tests t ON t.id = a.test_id
     WHERE a.student_id = :student_id AND a.status IN ('SUBMITTED', 'TIMED_OUT')
-    ORDER BY a.submission_time DESC
+    ORDER BY a.submission_time DESC, a.id DESC
 ");
 $stmt->execute([':student_id' => $studentId]);
 $attempts = $stmt->fetchAll();

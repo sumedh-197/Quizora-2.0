@@ -38,21 +38,21 @@ if ($newPassword !== $confirmPassword) {
 
 $pdo = Database::getConnection();
 
-// Check user
+// 1. Verify OTP via OtpService first (marks OTP used atomically on success and throttles attempts)
+OtpService::verifyOtp($email, $otpCandidate, OTP_PURPOSE_PASSWORD_RESET, true);
+
+// 2. Lookup user record upon valid OTP
 $userStmt = $pdo->prepare("SELECT id, status, is_email_verified FROM users WHERE email = :email LIMIT 1");
 $userStmt->execute([':email' => $email]);
 $user = $userStmt->fetch();
 
 if (!$user) {
-    Response::error("Account not found.", "USER_NOT_FOUND", 404);
+    Response::error("Invalid or expired password reset request.", "INVALID_REQUEST", 400);
 }
 
 if ($user['status'] !== USER_ACTIVE) {
     Response::error("Your account has been deactivated. Please contact support.", "ACCOUNT_INACTIVE", 403);
 }
-
-// Verify OTP via OtpService (marks OTP used atomically on success)
-OtpService::verifyOtp($email, $otpCandidate, OTP_PURPOSE_PASSWORD_RESET, true);
 
 // Hash new password
 $newPasswordHash = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => 12]);

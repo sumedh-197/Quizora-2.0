@@ -64,20 +64,17 @@ public class StudentMainActivity extends AppCompatActivity {
                 }
                 currentTabId = itemId;
                 Fragment fragment = null;
+                binding.btnHeaderBack.setVisibility(View.GONE);
                 if (itemId == R.id.nav_student_home) {
-                    binding.btnHeaderBack.setVisibility(View.GONE);
                     updateHeader("Quizora", "Student Portal");
                     fragment = new StudentHomeFragment();
                 } else if (itemId == R.id.nav_student_tests) {
-                    binding.btnHeaderBack.setVisibility(View.VISIBLE);
                     updateHeader("Assessments", "Available & Upcoming Tests");
                     fragment = new StudentTestsFragment();
                 } else if (itemId == R.id.nav_student_history) {
-                    binding.btnHeaderBack.setVisibility(View.VISIBLE);
                     updateHeader("My Results", "Your Completed Tests");
                     fragment = new StudentHistoryFragment();
                 } else if (itemId == R.id.nav_student_profile) {
-                    binding.btnHeaderBack.setVisibility(View.VISIBLE);
                     updateHeader("Student Profile", "Account & Institutional Details");
                     fragment = new StudentProfileFragment();
                 }

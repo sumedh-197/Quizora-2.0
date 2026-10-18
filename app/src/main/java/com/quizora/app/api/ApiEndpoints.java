@@ -265,4 +265,35 @@ public interface ApiEndpoints {
 
     @POST("api/auth/sessions.php")
     Call<ApiResponse<Map<String, Object>>> manageSessions(@Body Map<String, Object> request);
+
+    // --- QUIZORA 2.0 SUPPORT & CHATBOT ECOSYSTEM ---
+    @GET("api/help/faqs.php")
+    Call<ApiResponse<Map<String, Object>>> getHelpFaqs(@Query("lang") String lang);
+
+    @GET("api/help/categories.php")
+    Call<ApiResponse<Map<String, Object>>> getHelpCategories(@Query("lang") String lang);
+
+    @POST("api/chatbot/message.php")
+    Call<ApiResponse<Map<String, Object>>> sendChatMessage(@Body Map<String, Object> request);
+
+    @POST("api/complaints/create.php")
+    Call<ApiResponse<Map<String, Object>>> createComplaint(@Body Map<String, Object> request);
+
+    @GET("api/complaints/list.php")
+    Call<ApiResponse<Map<String, Object>>> getComplaints(@Query("status") String status, @Query("search") String search);
+
+    @GET("api/complaints/details.php")
+    Call<ApiResponse<Map<String, Object>>> getComplaintDetails(@Query("id") int complaintId);
+
+    @POST("api/complaints/reply.php")
+    Call<ApiResponse<Map<String, Object>>> replyToComplaint(@Body Map<String, Object> request);
+
+    @GET("api/admin/complaints.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminComplaints(@Query("status") String status, @Query("category") String category, @Query("search") String search);
+
+    @POST("api/admin/complaints/reply.php")
+    Call<ApiResponse<Map<String, Object>>> adminReplyToComplaint(@Body Map<String, Object> request);
+
+    @POST("api/admin/complaints/status.php")
+    Call<ApiResponse<Map<String, Object>>> updateAdminComplaintStatus(@Body Map<String, Object> request);
 }
