@@ -48,6 +48,19 @@ if (mb_strlen($description) < 10) {
 
 $pdo = Database::getConnection();
 
+// Duplicate submission protection: prevent identical tickets within 60 seconds
+$dupStmt = $pdo->prepare("
+    SELECT id FROM support_complaints 
+    WHERE student_id = :student_id 
+      AND title = :title 
+      AND created_at > DATE_SUB(NOW(), INTERVAL 60 SECOND)
+    LIMIT 1
+");
+$dupStmt->execute([':student_id' => $studentId, ':title' => $title]);
+if ($dupStmt->fetch()) {
+    Response::error("Duplicate complaint detected. Please wait a minute before submitting again.", "DUPLICATE_SUBMISSION", 429);
+}
+
 try {
     $pdo->beginTransaction();
 

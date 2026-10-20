@@ -127,7 +127,7 @@ def main():
     # =========================================================================
     otp_svc = open("backend/helpers/otp_service.php").read()
     mailer_code = open("backend/config/mailer.php").read()
-    smtp_local = open("backend/config/smtp.local.php").read()
+    smtp_local = open("backend/config/smtp.local.php").read() if os.path.exists("backend/config/smtp.local.php") else ""
 
     purposes_supported = all(
         p in mailer_code and p in otp_svc

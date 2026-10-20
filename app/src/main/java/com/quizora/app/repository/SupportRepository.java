@@ -238,4 +238,144 @@ public class SupportRepository {
             }
         });
     }
+
+    public void getAdminHelpArticles(ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.getAdminHelpArticles().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to load help articles";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void updateAdminHelpArticle(Map<String, Object> req, ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.updateAdminHelpArticle(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to save help article";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void getAdminFaqs(ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.getAdminFaqs().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to load FAQs";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void saveAdminFaq(Map<String, Object> req, ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.saveAdminFaq(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to save FAQ";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void deleteAdminFaq(int faqId, ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.deleteAdminFaq(faqId).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to delete FAQ";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void getAdminCategories(ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.getAdminCategories().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to load categories";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void saveAdminCategory(Map<String, Object> req, ApiCallback<Map<String, Object>> callback) {
+        this.endpoints.saveAdminCategory(req).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to save category";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
 }

@@ -38,6 +38,7 @@ public class HelpChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         void onProblemSelected(String problemKey, String problemTitle);
         void onSolveAction(String action, String problemKey);
         void onCandidateSelected(String problemKey, String problemTitle);
+        void onScreenshotClicked(String imageUrl, String caption);
     }
 
     private static final int VIEW_TYPE_USER = 1;
@@ -285,6 +286,27 @@ public class HelpChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 stepRow.addView(stepText);
                 holder.binding.containerNumberedSteps.addView(stepRow);
             }
+        }
+
+        // Bind screenshot preview if available
+        final String shotUrl = msg.getScreenshotUrl();
+        final String shotCaption = msg.getScreenshotCaption();
+        final String shotAlt = msg.getScreenshotAlt();
+
+        if (shotUrl != null && !shotUrl.trim().isEmpty()) {
+            holder.binding.cardStepScreenshot.setVisibility(View.VISIBLE);
+            holder.binding.tvStepScreenshotCaption.setText(shotCaption != null && !shotCaption.trim().isEmpty() ? shotCaption : "Troubleshooting Reference Screenshot");
+            holder.binding.ivStepScreenshot.setContentDescription(shotAlt != null && !shotAlt.trim().isEmpty() ? shotAlt : "Reference screenshot for troubleshooting steps");
+
+            com.quizora.app.utils.ImageLoaderHelper.loadImage(context, shotUrl, holder.binding.ivStepScreenshot, R.drawable.ic_help);
+
+            View.OnClickListener fullScreenClick = v -> {
+                if (listener != null) listener.onScreenshotClicked(shotUrl, shotCaption);
+            };
+            holder.binding.btnFullscreenScreenshot.setOnClickListener(fullScreenClick);
+            holder.binding.ivStepScreenshot.setOnClickListener(fullScreenClick);
+        } else {
+            holder.binding.cardStepScreenshot.setVisibility(View.GONE);
         }
 
         final String pKey = msg.getProblemKey();

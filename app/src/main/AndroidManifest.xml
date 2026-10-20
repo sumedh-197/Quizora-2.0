@@ -267,5 +267,21 @@
             android:theme="@style/Theme.Quizora"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name="com.quizora.app.activities.AdminComplaintsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
+        <activity
+            android:name="com.quizora.app.activities.AdminComplaintDetailsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.quizora.app.activities.AdminHelpContentActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Quizora" />
+
     </application>
 </manifest>

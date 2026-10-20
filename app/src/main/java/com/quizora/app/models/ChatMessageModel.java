@@ -37,6 +37,10 @@ public class ChatMessageModel implements Serializable {
     private List<Map<String, String>> candidates = new ArrayList<>();
     private List<Map<String, String>> options = new ArrayList<>();
     private String solvePrompt;
+    private String screenshotPath;
+    private String screenshotUrl;
+    private String screenshotCaption;
+    private String screenshotAlt;
     private long timestamp;
 
     public ChatMessageModel(Sender sender, Type type, String content) {
@@ -80,6 +84,18 @@ public class ChatMessageModel implements Serializable {
 
     public String getSolvePrompt() { return solvePrompt; }
     public void setSolvePrompt(String solvePrompt) { this.solvePrompt = solvePrompt; }
+
+    public String getScreenshotPath() { return screenshotPath; }
+    public void setScreenshotPath(String screenshotPath) { this.screenshotPath = screenshotPath; }
+
+    public String getScreenshotUrl() { return screenshotUrl; }
+    public void setScreenshotUrl(String screenshotUrl) { this.screenshotUrl = screenshotUrl; }
+
+    public String getScreenshotCaption() { return screenshotCaption; }
+    public void setScreenshotCaption(String screenshotCaption) { this.screenshotCaption = screenshotCaption; }
+
+    public String getScreenshotAlt() { return screenshotAlt; }
+    public void setScreenshotAlt(String screenshotAlt) { this.screenshotAlt = screenshotAlt; }
 
     public long getTimestamp() { return timestamp; }
 }

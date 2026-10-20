@@ -159,8 +159,17 @@ if ($action === 'WELCOME') {
 if ($action === 'SELECT_CATEGORY' && !empty($categoryKey)) {
     $catalog = ChatbotEngine::getProblemCatalog();
     $matchedProblems = [];
+
+    $unpublishedKeys = [];
+    if ($pdo) {
+        try {
+            $unpubStmt = $pdo->query("SELECT problem_key FROM help_articles WHERE is_published = 0");
+            $unpublishedKeys = $unpubStmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        } catch (Throwable $e) {}
+    }
+
     foreach ($catalog as $key => $item) {
-        if ($item['category'] === $categoryKey) {
+        if ($item['category'] === $categoryKey && !in_array($key, $unpublishedKeys, true)) {
             $matchedProblems[] = [
                 'problem_key' => $key,
                 'title' => $item['title'][$lang] ?? $item['title']['en'],

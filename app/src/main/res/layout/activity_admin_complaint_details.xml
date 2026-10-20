@@ -259,10 +259,10 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/bg_btn_primary"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Send Reply"
             android:src="@drawable/ic_send"
-            app:tint="@color/white" />
+            app:tint="@color/brand_primary" />
 
     </LinearLayout>
 

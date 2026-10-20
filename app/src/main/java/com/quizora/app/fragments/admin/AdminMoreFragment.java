@@ -93,6 +93,14 @@ public class AdminMoreFragment extends Fragment {
             startActivity(new Intent(requireContext(), AdminFeedbackActivity.class));
         });
 
+        binding.rowAdminComplaints.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), com.quizora.app.activities.AdminComplaintsActivity.class));
+        });
+
+        binding.rowAdminHelpContent.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), com.quizora.app.activities.AdminHelpContentActivity.class));
+        });
+
         binding.rowNotifications.setOnClickListener(v -> {
             startActivity(new Intent(requireContext(), AdminNotificationsActivity.class));
         });
@@ -125,12 +133,14 @@ public class AdminMoreFragment extends Fragment {
         // Load live dynamic data from backend
         loadAdminProfile();
         loadPendingProfileRequests();
+        loadPendingComplaints();
     }
 
     @Override
     public void onResume() {
         super.onResume();
         loadPendingProfileRequests();
+        loadPendingComplaints();
     }
 
     private void setAdminDisplay(String name, String email) {
@@ -207,6 +217,37 @@ public class AdminMoreFragment extends Fragment {
             public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
                 if (!isAdded() || binding == null) return;
                 binding.tvPendingRequestsBadge.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void loadPendingComplaints() {
+        apiEndpoints.getAdminComplaints("PENDING", "ALL", "").enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (!isAdded() || binding == null) return;
+                if (response.isSuccessful() && response.body() != null && response.body().getData() != null) {
+                    Map<String, Object> data = response.body().getData();
+                    if (data.containsKey("counts") && data.get("counts") instanceof Map) {
+                        Map<?, ?> counts = (Map<?, ?>) data.get("counts");
+                        Object pending = counts.get("pending");
+                        int pCount = pending instanceof Number ? ((Number) pending).intValue() : 0;
+                        if (pCount > 0) {
+                            binding.tvPendingComplaintsBadge.setVisibility(View.VISIBLE);
+                            binding.tvPendingComplaintsBadge.setText(pCount + " Pending");
+                            return;
+                        }
+                    }
+                }
+                if (binding != null) {
+                    binding.tvPendingComplaintsBadge.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                if (!isAdded() || binding == null) return;
+                binding.tvPendingComplaintsBadge.setVisibility(View.GONE);
             }
         });
     }

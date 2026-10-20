@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import retrofit2.Call;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.Query;
@@ -296,4 +297,25 @@ public interface ApiEndpoints {
 
     @POST("api/admin/complaints/status.php")
     Call<ApiResponse<Map<String, Object>>> updateAdminComplaintStatus(@Body Map<String, Object> request);
+
+    @GET("api/admin/help/articles.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminHelpArticles();
+
+    @POST("api/admin/help/articles.php")
+    Call<ApiResponse<Map<String, Object>>> updateAdminHelpArticle(@Body Map<String, Object> request);
+
+    @GET("api/admin/help/faqs.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminFaqs();
+
+    @POST("api/admin/help/faqs.php")
+    Call<ApiResponse<Map<String, Object>>> saveAdminFaq(@Body Map<String, Object> request);
+
+    @DELETE("api/admin/help/faqs.php")
+    Call<ApiResponse<Map<String, Object>>> deleteAdminFaq(@Query("id") int faqId);
+
+    @GET("api/admin/help/categories.php")
+    Call<ApiResponse<Map<String, Object>>> getAdminCategories();
+
+    @POST("api/admin/help/categories.php")
+    Call<ApiResponse<Map<String, Object>>> saveAdminCategory(@Body Map<String, Object> request);
 }

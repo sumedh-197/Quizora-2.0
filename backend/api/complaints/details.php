@@ -28,28 +28,39 @@ if ($complaintId <= 0) {
 
 $pdo = Database::getConnection();
 
-$stmt = $pdo->prepare("
-    SELECT c.*,
-           u.first_name as student_first_name, u.last_name as student_last_name, u.email as student_email,
-           t.title as test_title,
-           adm.first_name as admin_first_name, adm.last_name as admin_last_name
-    FROM support_complaints c
-    JOIN users u ON u.id = c.student_id
-    LEFT JOIN tests t ON t.id = c.related_test_id
-    LEFT JOIN users adm ON adm.id = c.resolved_by_admin_id
-    WHERE c.id = :id
-    LIMIT 1
-");
-$stmt->execute([':id' => $complaintId]);
+if ($currentUserRole !== 'ADMIN') {
+    $stmt = $pdo->prepare("
+        SELECT c.*,
+               u.first_name as student_first_name, u.last_name as student_last_name, u.email as student_email,
+               t.title as test_title,
+               adm.first_name as admin_first_name, adm.last_name as admin_last_name
+        FROM support_complaints c
+        JOIN users u ON u.id = c.student_id
+        LEFT JOIN tests t ON t.id = c.related_test_id
+        LEFT JOIN users adm ON adm.id = c.resolved_by_admin_id
+        WHERE c.id = :id AND c.student_id = :student_id
+        LIMIT 1
+    ");
+    $stmt->execute([':id' => $complaintId, ':student_id' => $currentUserId]);
+} else {
+    $stmt = $pdo->prepare("
+        SELECT c.*,
+               u.first_name as student_first_name, u.last_name as student_last_name, u.email as student_email,
+               t.title as test_title,
+               adm.first_name as admin_first_name, adm.last_name as admin_last_name
+        FROM support_complaints c
+        JOIN users u ON u.id = c.student_id
+        LEFT JOIN tests t ON t.id = c.related_test_id
+        LEFT JOIN users adm ON adm.id = c.resolved_by_admin_id
+        WHERE c.id = :id
+        LIMIT 1
+    ");
+    $stmt->execute([':id' => $complaintId]);
+}
 $complaint = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$complaint) {
-    Response::error("Complaint ticket not found.", "NOT_FOUND", 404);
-}
-
-// Strict IDOR authorization check
-if ($currentUserRole !== 'ADMIN' && (int)$complaint['student_id'] !== $currentUserId) {
-    Response::error("Access denied. You do not own this complaint.", "FORBIDDEN", 403);
+    Response::error("Complaint ticket not found or access denied.", "NOT_FOUND", 404);
 }
 
 // Fetch thread messages

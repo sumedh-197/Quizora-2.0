@@ -36,16 +36,12 @@ if (empty($messageText)) {
 $pdo = Database::getConnection();
 
 // Verify complaint ownership and status
-$stmt = $pdo->prepare("SELECT id, student_id, status FROM support_complaints WHERE id = :id LIMIT 1");
-$stmt->execute([':id' => $complaintId]);
+$stmt = $pdo->prepare("SELECT id, student_id, status FROM support_complaints WHERE id = :id AND student_id = :student_id LIMIT 1");
+$stmt->execute([':id' => $complaintId, ':student_id' => $studentId]);
 $complaint = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$complaint) {
-    Response::error("Complaint ticket not found.", "NOT_FOUND", 404);
-}
-
-if ((int)$complaint['student_id'] !== $studentId) {
-    Response::error("Access denied. You do not own this complaint.", "FORBIDDEN", 403);
+    Response::error("Complaint ticket not found or access denied.", "NOT_FOUND", 404);
 }
 
 if ($complaint['status'] === 'CLOSED') {

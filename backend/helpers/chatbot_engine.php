@@ -111,6 +111,17 @@ class ChatbotEngine {
                     'otp नहीं आया', 'ओटीपी नहीं मिला', 'ओटीपी कोड', 'ओटीपी समस्या',
                     'otp आला नाही', 'ओटीपी मिळाला नाही', 'ओटीपी येत नाही', 'कोड आला नाही',
                     'otp ala nahi', 'otp yet nahi', 'code ala nahi', 'otp nahi aya', 'otp bhetla nahi'
+                ],
+                'screenshot_path' => 'screenshots/guide_otp_verification.png',
+                'screenshot_caption' => [
+                    'en' => 'OTP Verification and countdown timer screen',
+                    'hi' => 'ओटीपी सत्यापन और काउंटडाउन टाइमर स्क्रीन',
+                    'mr' => 'ओटीपी पडताळणी आणि टाइमर स्क्रीन'
+                ],
+                'screenshot_alt' => [
+                    'en' => 'Quizora OTP verification screen with countdown timer and resend button',
+                    'hi' => 'क्विज़ोरा ओटीपी सत्यापन स्क्रीन',
+                    'mr' => 'Quizora ओटीपी पडताळणी स्क्रीन'
                 ]
             ],
             'login_failed' => [
@@ -189,6 +200,17 @@ class ChatbotEngine {
                     'परीक्षा शुरू नहीं हो रही', 'टेस्ट ओपन नहीं हो रहा', 'एग्जाम नहीं आ रहा',
                     'परीक्षा सुरू होत नाही', 'एक्झाम उघडत नाही', 'टेस्ट सुरू होत नाही', 'पेपर दिसत नाही',
                     'exam start hot nahi', 'test start hot nahi', 'paper suru hot nahi', 'exam open hot nahi'
+                ],
+                'screenshot_path' => 'screenshots/guide_available_tests.png',
+                'screenshot_caption' => [
+                    'en' => 'Assessments list with Available Tests and schedule timings',
+                    'hi' => 'परीक्षा सूची और समय सारिणी',
+                    'mr' => 'उपलब्ध परीक्षा आणि वेळापत्रक'
+                ],
+                'screenshot_alt' => [
+                    'en' => 'Quizora Assessments tab showing Available Tests list and schedule',
+                    'hi' => 'क्विज़ोरा उपलब्ध परीक्षा सूची',
+                    'mr' => 'Quizora उपलब्ध परीक्षा यादी'
                 ]
             ],
             'network_disconnect' => [
@@ -267,6 +289,17 @@ class ChatbotEngine {
                     'रिजल्ट नहीं दिख रहा', 'मार्क्स नहीं दिख रहे', 'रिजल्ट पेंडिंग', 'नंबर कब आएंगे',
                     'निकाल दिसत नाही', 'गुण दिसत नाहीत', 'रिझल्ट पेंडिंग', 'गुण कधी दिसणार',
                     'result disat nahi', 'marks disat nahit', 'result pending', 'result kadhi lagnar', 'marks problem'
+                ],
+                'screenshot_path' => 'screenshots/guide_results_pending.png',
+                'screenshot_caption' => [
+                    'en' => 'My Results tab showing Results Pending Release badge',
+                    'hi' => 'My Results टैब में रिजल्ट पेंडिंग स्थिति',
+                    'mr' => 'निकाल प्रलंबित स्थिती'
+                ],
+                'screenshot_alt' => [
+                    'en' => 'Quizora My Results showing test awaiting evaluation release',
+                    'hi' => 'क्विज़ोरा रिजल्ट पेंडिंग स्क्रीन',
+                    'mr' => 'Quizora निकाल प्रलंबित स्क्रीन'
                 ]
             ],
             'profile_update' => [
@@ -306,6 +339,17 @@ class ChatbotEngine {
                     'प्रोफाइल बदलना है', 'नाम कैसे बदलें', 'क्लास बदलनी है', 'मोबाइल नंबर अपडेट',
                     'प्रोफाइल बदलायची आहे', 'नाव कसे बदलावे', 'वर्ग बदलायचा आहे', 'मोबाईल नंबर बदल',
                     'profile update hot nahi', 'nav badlayche ahe', 'varg badlaycha ahe', 'class change', 'profile change'
+                ],
+                'screenshot_path' => 'screenshots/guide_profile_request.png',
+                'screenshot_caption' => [
+                    'en' => 'Edit Profile screen showing Change Email and Submit Request',
+                    'hi' => 'प्रोफाइल एडिट और अनुरोध सबमिट स्क्रीन',
+                    'mr' => 'माहिती बदलणे आणि विनंती पाठवणे स्क्रीन'
+                ],
+                'screenshot_alt' => [
+                    'en' => 'Quizora Profile Change Request form with institutional approval notice',
+                    'hi' => 'क्विज़ोरा प्रोफाइल अनुरोध फॉर्म',
+                    'mr' => 'Quizora प्रोफाइल बदल विनंती अर्ज'
                 ]
             ],
             'app_crash' => [
@@ -430,6 +474,20 @@ class ChatbotEngine {
     }
 
     /**
+     * Resolve screenshot relative path to full URL
+     */
+    public static function getScreenshotUrl(?string $path): ?string {
+        if (empty($path)) {
+            return null;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+        $base = getenv('APP_URL') ?: 'https://ais-dev-bqubfucevwrgxfpec6lzql-490664202631.asia-southeast1.run.app';
+        return rtrim($base, '/') . '/' . ltrim($path, '/');
+    }
+
+    /**
      * Format a complete troubleshooting response for a problem key
      */
     public static function formatProblemResponse(string $problemKey, string $lang = self::LANG_EN): ?array {
@@ -439,9 +497,42 @@ class ChatbotEngine {
         }
 
         $item = $catalog[$problemKey];
+        $screenshotPath = $item['screenshot_path'] ?? null;
+
+        // Check if database overrides or unpublishes this problem
+        if (class_exists('Database')) {
+            try {
+                $pdo = Database::getConnection();
+                $artStmt = $pdo->prepare("SELECT screenshot_path, is_published FROM help_articles WHERE problem_key = :pk LIMIT 1");
+                $artStmt->execute([':pk' => $problemKey]);
+                $row = $artStmt->fetch(PDO::FETCH_ASSOC);
+                if ($row) {
+                    if (isset($row['is_published']) && !(bool)$row['is_published']) {
+                        return null; // Unpublished article is hidden from students
+                    }
+                    if (!empty($row['screenshot_path'])) {
+                        $screenshotPath = $row['screenshot_path'];
+                    }
+                }
+            } catch (Throwable $e) {
+                // Ignore DB error and fallback to static catalog
+            }
+        }
+
         $title = $item['title'][$lang] ?? $item['title']['en'];
         $summary = $item['summary'][$lang] ?? $item['summary']['en'];
         $steps = $item['steps'][$lang] ?? $item['steps']['en'];
+        $caption = $item['screenshot_caption'][$lang] ?? ($item['screenshot_caption']['en'] ?? null);
+        $alt = $item['screenshot_alt'][$lang] ?? ($item['screenshot_alt']['en'] ?? null);
+
+        // Verify if physical file exists or is remote URL
+        $screenshotUrl = null;
+        if (!empty($screenshotPath)) {
+            $realPath = __DIR__ . '/../../' . ltrim($screenshotPath, '/');
+            if (str_starts_with($screenshotPath, 'http://') || str_starts_with($screenshotPath, 'https://') || is_file($realPath)) {
+                $screenshotUrl = self::getScreenshotUrl($screenshotPath);
+            }
+        }
 
         return [
             'problem_key' => $problemKey,
@@ -449,6 +540,10 @@ class ChatbotEngine {
             'title' => $title,
             'summary' => $summary,
             'steps' => $steps,
+            'screenshot_path' => $screenshotPath,
+            'screenshot_url' => $screenshotUrl,
+            'screenshot_caption' => $caption,
+            'screenshot_alt' => $alt,
             'solve_prompt' => self::getSolvePrompt($lang),
             'options' => [
                 ['action' => 'SOLVED', 'label' => self::getLabel('btn_solved', $lang)],

@@ -1,17 +1,24 @@
 package com.quizora.app.activities;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.gson.Gson;
+import com.quizora.app.R;
 import com.quizora.app.adapters.HelpChatAdapter;
 import com.quizora.app.databinding.ActivityHelpChatBinding;
 import com.quizora.app.models.ChatMessageModel;
@@ -29,6 +36,10 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
     private HelpChatAdapter chatAdapter;
     private String currentLanguage = "en";
     private String currentSessionId = null;
+    private String lastFailedQuery = null;
+    private static final String PREF_NAME = "quizora_help_chat";
+    private static final String PREF_SESSION = "session_id";
+    private static final String PREF_LANG = "language";
     private final Gson gson = new Gson();
 
     @Override
@@ -38,6 +49,10 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
         setContentView(binding.getRoot());
 
         supportRepository = new SupportRepository(this);
+
+        SharedPreferences prefs = getSharedPreferences(PREF_NAME, MODE_PRIVATE);
+        currentLanguage = prefs.getString(PREF_LANG, "en");
+        currentSessionId = prefs.getString(PREF_SESSION, null);
 
         binding.toolbarChat.setNavigationOnClickListener(v -> finish());
         binding.btnChatMenu.setOnClickListener(this::showChatMenu);
@@ -93,6 +108,10 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
                 .setTitle("Select Assistant Language")
                 .setSingleChoiceItems(languages, checked, (dialog, which) -> {
                     currentLanguage = codes[which];
+                    getSharedPreferences(PREF_NAME, MODE_PRIVATE)
+                            .edit()
+                            .putString(PREF_LANG, currentLanguage)
+                            .apply();
                     dialog.dismiss();
                     Toast.makeText(this, "Language switched to " + languages[which], Toast.LENGTH_SHORT).show();
                     // Send language update welcome
@@ -104,6 +123,10 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
 
     private void startNewChat() {
         currentSessionId = null;
+        getSharedPreferences(PREF_NAME, MODE_PRIVATE)
+                .edit()
+                .remove(PREF_SESSION)
+                .apply();
         chatAdapter.clearMessages();
         loadWelcomeMessage();
     }
@@ -144,6 +167,7 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
         String query = binding.etChatMessage.getText() != null ? binding.etChatMessage.getText().toString().trim() : "";
         if (query.isEmpty()) return;
 
+        lastFailedQuery = query;
         binding.etChatMessage.setText("");
 
         // 1. Add user message bubble
@@ -164,6 +188,7 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
         supportRepository.sendChatMessage(req, new SupportRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
+                lastFailedQuery = null;
                 binding.layoutChatTyping.setVisibility(View.GONE);
                 if (data != null) {
                     handleBotResponse(data);
@@ -173,7 +198,12 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
             @Override
             public void onError(String errorCode, String message) {
                 binding.layoutChatTyping.setVisibility(View.GONE);
-                ChatMessageModel err = new ChatMessageModel(ChatMessageModel.Sender.BOT, ChatMessageModel.Type.TEXT, "Error: " + message);
+                // Safe retry recovery: restore failed text into input for effortless resend
+                if (lastFailedQuery != null) {
+                    binding.etChatMessage.setText(lastFailedQuery);
+                }
+                String errText = "Network interruption: " + (message != null ? message : "Unable to reach server") + ". Tap send to retry.";
+                ChatMessageModel err = new ChatMessageModel(ChatMessageModel.Sender.BOT, ChatMessageModel.Type.TEXT, errText);
                 chatAdapter.addMessage(err);
                 binding.rvChatMessages.scrollToPosition(chatAdapter.getItemCount() - 1);
             }
@@ -184,6 +214,11 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
     private void handleBotResponse(Map<String, Object> data) {
         if (data.containsKey("session_id") && data.get("session_id") != null) {
             currentSessionId = String.valueOf(data.get("session_id"));
+            getSharedPreferences(PREF_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putString(PREF_SESSION, currentSessionId)
+                    .putString(PREF_LANG, currentLanguage)
+                    .apply();
         }
 
         String typeStr = data.containsKey("type") ? String.valueOf(data.get("type")) : "TEXT";
@@ -208,6 +243,19 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
                     List<String> steps = new ArrayList<>();
                     for (Object o : rawSteps) steps.add(String.valueOf(o));
                     stepsMsg.setSteps(steps);
+                }
+
+                if (probData.containsKey("screenshot_url") && probData.get("screenshot_url") != null) {
+                    stepsMsg.setScreenshotUrl(String.valueOf(probData.get("screenshot_url")));
+                }
+                if (probData.containsKey("screenshot_path") && probData.get("screenshot_path") != null) {
+                    stepsMsg.setScreenshotPath(String.valueOf(probData.get("screenshot_path")));
+                }
+                if (probData.containsKey("screenshot_caption") && probData.get("screenshot_caption") != null) {
+                    stepsMsg.setScreenshotCaption(String.valueOf(probData.get("screenshot_caption")));
+                }
+                if (probData.containsKey("screenshot_alt") && probData.get("screenshot_alt") != null) {
+                    stepsMsg.setScreenshotAlt(String.valueOf(probData.get("screenshot_alt")));
                 }
 
                 chatAdapter.addMessage(stepsMsg);
@@ -352,5 +400,36 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
     @Override
     public void onCandidateSelected(String problemKey, String problemTitle) {
         onProblemSelected(problemKey, problemTitle);
+    }
+
+    @Override
+    public void onScreenshotClicked(String imageUrl, String caption) {
+        showFullscreenScreenshot(imageUrl, caption);
+    }
+
+    private void showFullscreenScreenshot(String imageUrl, String caption) {
+        if (imageUrl == null || imageUrl.trim().isEmpty()) return;
+
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_fullscreen_screenshot, null);
+        TextView tvTitle = dialogView.findViewById(R.id.tvFullscreenTitle);
+        TextView tvCaption = dialogView.findViewById(R.id.tvFullscreenCaption);
+        ImageView ivImage = dialogView.findViewById(R.id.ivFullscreenImage);
+        ImageButton btnClose = dialogView.findViewById(R.id.btnCloseFullscreen);
+
+        if (caption != null && !caption.trim().isEmpty()) {
+            tvTitle.setText(caption);
+            tvCaption.setText(caption);
+        }
+
+        com.quizora.app.utils.ImageLoaderHelper.loadImage(this, imageUrl, ivImage, R.drawable.ic_help);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+                .setView(dialogView)
+                .create();
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        ivImage.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
     }
 }
