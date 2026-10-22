@@ -35,12 +35,17 @@ if (empty($messageText)) {
 
 $pdo = Database::getConnection();
 
-$stmt = $pdo->prepare("SELECT id, complaint_code, student_id, title FROM support_complaints WHERE id = :id LIMIT 1");
+$stmt = $pdo->prepare("SELECT id, complaint_code, student_id, title, status FROM support_complaints WHERE id = :id LIMIT 1");
 $stmt->execute([':id' => $complaintId]);
 $complaint = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$complaint) {
     Response::error("Complaint ticket not found.", "NOT_FOUND", 404);
+}
+
+$normalizedStatus = in_array($complaint['status'], ['PENDING', 'IN_REVIEW', 'OPEN'], true) ? 'OPEN' : $complaint['status'];
+if ($normalizedStatus !== 'OPEN') {
+    Response::error("This complaint is {$normalizedStatus} and is read-only. Further replies are disabled.", "COMPLAINT_READ_ONLY", 400);
 }
 
 $studentId = (int)$complaint['student_id'];
@@ -63,10 +68,10 @@ try {
         ':attachment_url' => $attachmentUrl
     ]);
 
-    // 2. Advance status to IN_REVIEW if PENDING
+    // 2. Keep status OPEN and update timestamp
     $upStmt = $pdo->prepare("
         UPDATE support_complaints
-        SET status = CASE WHEN status = 'PENDING' THEN 'IN_REVIEW' ELSE status END,
+        SET status = 'OPEN',
             updated_at = NOW()
         WHERE id = :id
     ");
@@ -100,7 +105,7 @@ try {
 
     Response::success("Admin reply posted and student notified", [
         'complaint_id' => $complaintId,
-        'status' => 'IN_REVIEW',
+        'status' => 'OPEN',
         'created_at' => date('Y-m-d H:i:s')
     ]);
 

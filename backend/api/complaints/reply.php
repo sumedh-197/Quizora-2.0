@@ -44,8 +44,9 @@ if (!$complaint) {
     Response::error("Complaint ticket not found or access denied.", "NOT_FOUND", 404);
 }
 
-if ($complaint['status'] === 'CLOSED') {
-    Response::error("This complaint has been closed and cannot accept further replies.", "TICKET_CLOSED", 400);
+$normalizedStatus = in_array($complaint['status'], ['PENDING', 'IN_REVIEW', 'OPEN'], true) ? 'OPEN' : $complaint['status'];
+if ($normalizedStatus !== 'OPEN') {
+    Response::error("This complaint is {$normalizedStatus} and is read-only. New messages cannot be added.", "COMPLAINT_READ_ONLY", 400);
 }
 
 try {
@@ -64,16 +65,15 @@ try {
         ':attachment_url' => $attachmentUrl
     ]);
 
-    // If ticket was resolved, reopening on student reply
-    $newStatus = $complaint['status'] === 'RESOLVED' ? 'IN_REVIEW' : $complaint['status'];
-    $upStmt = $pdo->prepare("UPDATE support_complaints SET status = :status, updated_at = NOW() WHERE id = :id");
-    $upStmt->execute([':status' => $newStatus, ':id' => $complaintId]);
+    // Update timestamp while keeping status OPEN
+    $upStmt = $pdo->prepare("UPDATE support_complaints SET status = 'OPEN', updated_at = NOW() WHERE id = :id");
+    $upStmt->execute([':id' => $complaintId]);
 
     $pdo->commit();
 
     Response::success("Reply added successfully", [
         'complaint_id' => $complaintId,
-        'status' => $newStatus,
+        'status' => 'OPEN',
         'created_at' => date('Y-m-d H:i:s')
     ]);
 

@@ -4,21 +4,26 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_screen"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Secondary Toolbar -->
+    <!-- Standardized Top App Bar: Restored clean header matching student-side screens -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarAdminHelp"
+        style="@style/Widget.Quizora.Toolbar.Secondary"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/bg_card"
+        android:background="@color/bg_surface"
         android:elevation="1dp"
+        app:navigationContentDescription="@string/desc_back"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:navigationIconTint="@color/brand_header_title"
-        app:title="Help &amp; FAQ Catalog"
-        app:titleTextColor="@color/brand_header_title" />
+        app:navigationIconTint="@color/header_icon_tint"
+        app:title="Help &amp; Support"
+        app:subtitle="Complaints &amp; Knowledge Base"
+        app:titleTextColor="@color/brand_header_title"
+        app:subtitleTextColor="@color/header_subtitle" />
 
-    <!-- Tabs: Articles vs FAQs -->
+    <!-- Two Primary Sections: Student FAQs (default) vs Admin FAQs -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayoutAdminHelp"
         android:layout_width="match_parent"
@@ -32,17 +37,12 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Troubleshooting Articles" />
+            android:text="Student FAQs" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="General FAQs" />
-
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Categories" />
+            android:text="Admin FAQs" />
 
     </com.google.android.material.tabs.TabLayout>
 
@@ -63,18 +63,48 @@
             android:layout_gravity="center"
             android:visibility="gone" />
 
-        <!-- Empty Indicator -->
-        <TextView
-            android:id="@+id/tvAdminHelpEmpty"
-            android:layout_width="wrap_content"
+        <!-- Empty State Container -->
+        <LinearLayout
+            android:id="@+id/layoutAdminHelpEmpty"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="No content items found"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            android:visibility="gone" />
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
 
-        <!-- Recycler for list of Articles / FAQs / Categories -->
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:alpha="0.6"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_help"
+                app:tint="@color/text_tertiary" />
+
+            <TextView
+                android:id="@+id/tvAdminHelpEmptyTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="No FAQs Available"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAdminHelpEmptySubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="Frequently asked questions will appear here."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <!-- Recycler for FAQs list -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAdminHelpItems"
             android:layout_width="match_parent"
@@ -82,14 +112,14 @@
             android:clipToPadding="false"
             android:padding="16dp" />
 
-        <!-- FAB for Adding Items -->
+        <!-- FAB for Adding Student FAQ -->
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fabAddFaq"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_margin="20dp"
-            android:text="Add Item"
+            android:text="Add FAQ"
             android:textColor="@color/white"
             android:visibility="visible"
             app:backgroundTint="@color/brand_primary"
@@ -99,3 +129,4 @@
     </FrameLayout>
 
 </LinearLayout>
+

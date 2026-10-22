@@ -43,6 +43,13 @@ public class TestResultActivity extends AppCompatActivity {
         this.binding.rvQuestionReview.setLayoutManager(new LinearLayoutManager(this));
         this.binding.rvQuestionReview.setAdapter(this.reviewAdapter);
 
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                finishToMain();
+            }
+        });
+
         loadResult();
     }
 
@@ -157,10 +164,5 @@ public class TestResultActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();
-    }
-
-    @Override
-    public void onBackPressed() {
-        finishToMain();
     }
 }

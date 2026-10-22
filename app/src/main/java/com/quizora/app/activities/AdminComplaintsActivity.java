@@ -56,10 +56,8 @@ public class AdminComplaintsActivity extends AppCompatActivity {
         binding.chipGroupAdminStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
-            if (id == R.id.chipAdminPending) {
-                currentStatus = "PENDING";
-            } else if (id == R.id.chipAdminInReview) {
-                currentStatus = "IN_REVIEW";
+            if (id == R.id.chipAdminOpen) {
+                currentStatus = "OPEN";
             } else if (id == R.id.chipAdminResolved) {
                 currentStatus = "RESOLVED";
             } else if (id == R.id.chipAdminClosed) {

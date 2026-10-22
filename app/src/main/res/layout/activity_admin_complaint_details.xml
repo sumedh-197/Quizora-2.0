@@ -4,17 +4,22 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_screen"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Secondary Toolbar -->
+    <!-- Standardized Secondary Toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarAdminComplaintDetails"
+        style="@style/Widget.Quizora.Toolbar.Secondary"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/bg_card"
+        android:background="@color/bg_surface"
         android:elevation="1dp"
+        app:navigationContentDescription="@string/desc_back"
         app:navigationIcon="@drawable/ic_arrow_back"
-        app:navigationIconTint="@color/brand_header_title"
+        app:navigationIconTint="@color/header_icon_tint"
+        app:subtitle="Ticket status &amp; updates"
+        app:subtitleTextColor="@color/header_subtitle"
         app:title="Complaint Review"
         app:titleTextColor="@color/brand_header_title" />
 
@@ -229,40 +234,103 @@
 
     <!-- Bottom Reply Composer -->
     <LinearLayout
+        android:id="@+id/layoutAdminReplyContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_card"
         android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="8dp">
+        android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/etAdminReplyMessage"
-            android:layout_width="0dp"
+        <!-- Attachment Preview Bar -->
+        <LinearLayout
+            android:id="@+id/layoutAdminAttachmentPreview"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/bg_input_outline"
-            android:hint="Type official reply to student..."
-            android:maxLines="4"
-            android:minHeight="44dp"
+            android:background="#F1F5F9"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="12dp"
-            android:paddingTop="8dp"
+            android:paddingTop="6dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="8dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_tertiary"
-            android:textSize="14sp" />
+            android:paddingBottom="6dp"
+            android:visibility="gone">
 
-        <ImageButton
-            android:id="@+id/btnAdminSendReply"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Send Reply"
-            android:src="@drawable/ic_send"
-            app:tint="@color/brand_primary" />
+            <ImageView
+                android:id="@+id/ivAdminAttachmentPreview"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_badge_info"
+                android:contentDescription="Attachment Preview"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/tvAdminAttachmentName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="middle"
+                android:singleLine="true"
+                android:text="attachment.jpg"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp" />
+
+            <ImageButton
+                android:id="@+id/btnAdminRemoveAttachment"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Remove Attachment"
+                android:src="@drawable/ic_close"
+                app:tint="@color/text_secondary" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="8dp">
+
+            <ImageButton
+                android:id="@+id/btnAdminAttachImage"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Attach Screenshot"
+                android:src="@drawable/ic_attach_image"
+                app:tint="@color/brand_primary" />
+
+            <EditText
+                android:id="@+id/etAdminReplyMessage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input_outline"
+                android:hint="Type official reply to student..."
+                android:maxLines="4"
+                android:minHeight="44dp"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_tertiary"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnAdminSendReply"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Send Reply"
+                android:src="@drawable/ic_send"
+                app:tint="@color/brand_primary" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

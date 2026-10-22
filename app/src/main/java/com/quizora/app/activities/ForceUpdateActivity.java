@@ -25,24 +25,18 @@ public class ForceUpdateActivity extends AppCompatActivity {
         if (releaseNotes != null && !releaseNotes.trim().isEmpty()) {
             this.binding.tvUpdateMessage.setText(releaseNotes);
         }
-        this.binding.btnUpdateNow.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.activities.ForceUpdateActivity$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                ForceUpdateActivity.this.m7382xbea97a2c(view);
+        this.binding.btnUpdateNow.setOnClickListener(v -> {
+            if (this.updateUrl != null && !this.updateUrl.trim().isEmpty()) {
+                Intent browserIntent = new Intent("android.intent.action.VIEW", Uri.parse(this.updateUrl));
+                startActivity(browserIntent);
             }
         });
-    }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7382xbea97a2c(View v) {
-        if (this.updateUrl != null && !this.updateUrl.trim().isEmpty()) {
-            Intent browserIntent = new Intent("android.intent.action.VIEW", Uri.parse(this.updateUrl));
-            startActivity(browserIntent);
-        }
-    }
-
-    @Override // androidx.activity.ComponentActivity, android.app.Activity
-    public void onBackPressed() {
-        finishAffinity();
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                finishAffinity();
+            }
+        });
     }
 }

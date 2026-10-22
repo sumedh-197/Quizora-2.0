@@ -37,9 +37,15 @@ $sql = "
 ";
 $params = [':student_id' => $studentId];
 
-if ($statusFilter !== 'ALL' && in_array($statusFilter, ['PENDING', 'IN_REVIEW', 'RESOLVED', 'CLOSED'], true)) {
-    $sql .= " AND c.status = :status";
-    $params[':status'] = $statusFilter;
+if ($statusFilter !== 'ALL') {
+    if ($statusFilter === 'OPEN') {
+        $sql .= " AND c.status IN ('OPEN', 'PENDING', 'IN_REVIEW')";
+    } elseif (in_array($statusFilter, ['RESOLVED', 'CLOSED'], true)) {
+        $sql .= " AND c.status = :status";
+        $params[':status'] = $statusFilter;
+    } elseif (in_array($statusFilter, ['PENDING', 'IN_REVIEW'], true)) {
+        $sql .= " AND c.status IN ('OPEN', 'PENDING', 'IN_REVIEW')";
+    }
 }
 
 if (!empty($search)) {
@@ -52,6 +58,13 @@ $sql .= " ORDER BY c.updated_at DESC, c.id DESC";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $complaints = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+foreach ($complaints as &$item) {
+    if ($item['status'] === 'PENDING' || $item['status'] === 'IN_REVIEW') {
+        $item['status'] = 'OPEN';
+    }
+}
+unset($item);
 
 Response::success("Complaints retrieved successfully", [
     'complaints' => $complaints

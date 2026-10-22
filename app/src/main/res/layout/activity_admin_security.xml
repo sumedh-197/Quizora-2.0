@@ -7,15 +7,21 @@
     android:fitsSystemWindows="true"
     android:background="@color/bg_screen">
 
+    <!-- Top App Bar: Standardized Secondary Toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarAdminSecurity"
+        style="@style/Widget.Quizora.Toolbar.Secondary"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/bg_surface"
-        android:elevation="4dp"
+        android:elevation="1dp"
+        app:navigationContentDescription="@string/desc_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationIconTint="@color/header_icon_tint"
+        app:subtitle="Administrator session management"
+        app:subtitleTextColor="@color/header_subtitle"
         app:title="Security &amp; Access"
-        app:titleTextColor="@color/text_primary"
-        app:navigationIcon="@drawable/ic_arrow_back" />
+        app:titleTextColor="@color/brand_header_title" />
 
     <ScrollView
         android:layout_width="match_parent"

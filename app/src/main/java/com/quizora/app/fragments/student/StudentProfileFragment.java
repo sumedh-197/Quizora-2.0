@@ -19,9 +19,11 @@ import com.quizora.app.activities.StudentRequestsActivity;
 import com.quizora.app.activities.StudentSecurityActivity;
 import com.quizora.app.databinding.FragmentStudentProfileBinding;
 import com.quizora.app.models.UserModel;
+import com.quizora.app.R;
 import com.quizora.app.repository.AuthRepository;
 import com.quizora.app.repository.StudentRepository;
 import com.quizora.app.session.SessionManager;
+import com.quizora.app.utils.StudentDialogHelper;
 
 import java.util.Locale;
 import java.util.Map;
@@ -178,12 +180,17 @@ public class StudentProfileFragment extends Fragment {
     }
 
     private void logout() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Sign out?")
-                .setMessage("Are you sure you want to sign out of Quizora?")
-                .setPositiveButton("Sign Out", (dialog, which) -> performLogout())
-                .setNegativeButton("Cancel", null)
-                .show();
+        if (getActivity() == null) return;
+        StudentDialogHelper.showConfirmationDialog(
+                getActivity(),
+                "Sign out?",
+                "Are you sure you want to sign out of Quizora?",
+                "Sign Out",
+                "Cancel",
+                R.drawable.ic_logout,
+                true,
+                () -> performLogout()
+        );
     }
 
     private void performLogout() {

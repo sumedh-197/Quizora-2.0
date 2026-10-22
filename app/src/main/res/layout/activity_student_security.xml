@@ -189,31 +189,6 @@
 
                     </LinearLayout>
 
-                    <!-- App Version -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="120dp"
-                            android:layout_height="wrap_content"
-                            android:text="App Version"
-                            android:textColor="#64748B"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/tvCurrentAppVersion"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="v2.0.0"
-                            android:textColor="#0F172A"
-                            android:textSize="13sp" />
-
-                    </LinearLayout>
 
                     <!-- Login Time -->
                     <LinearLayout

@@ -23,6 +23,7 @@ import com.quizora.app.adapters.QuestionGridAdapter;
 import com.quizora.app.databinding.ActivityTestAttemptBinding;
 import com.quizora.app.models.TestAttemptPayload;
 import com.quizora.app.repository.StudentRepository;
+import com.quizora.app.utils.StudentDialogHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -73,9 +74,14 @@ public class TestAttemptActivity extends AppCompatActivity {
         }
 
         this.binding.btnRetryAttempt.setOnClickListener(v -> startOrResumeAttempt());
-        this.binding.ivGridToggle.setOnClickListener(v -> {
-            int visibility = binding.layoutPalette.getVisibility();
-            binding.layoutPalette.setVisibility(visibility == View.VISIBLE ? View.GONE : View.VISIBLE);
+        this.binding.ivGridToggle.setOnClickListener(v -> togglePalette());
+        this.binding.layoutPaletteHeader.setOnClickListener(v -> togglePalette());
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                showExitConfirmationDialog();
+            }
         });
 
         this.binding.btnPreviousQuestion.setOnClickListener(v -> {
@@ -86,16 +92,23 @@ public class TestAttemptActivity extends AppCompatActivity {
         });
 
         this.binding.btnNextQuestion.setOnClickListener(v -> {
-            if (attemptPayload != null && attemptPayload.getQuestions() != null && currentQuestionIndex < attemptPayload.getQuestions().size() - 1) {
-                currentQuestionIndex++;
-                displayQuestion(currentQuestionIndex);
+            if (attemptPayload != null && attemptPayload.getQuestions() != null) {
+                int total = attemptPayload.getQuestions().size();
+                if (currentQuestionIndex < total - 1) {
+                    currentQuestionIndex++;
+                    displayQuestion(currentQuestionIndex);
+                } else if (currentQuestionIndex == total - 1) {
+                    confirmSubmit();
+                }
             }
         });
 
-        this.binding.cbMarkForReview.setOnCheckedChangeListener((buttonView, isChecked) -> {
+        this.binding.layoutMarkForReview.setOnClickListener(v -> {
             if (attemptPayload != null && attemptPayload.getQuestions() != null && currentQuestionIndex < attemptPayload.getQuestions().size()) {
                 TestAttemptPayload.AttemptQuestion q = attemptPayload.getQuestions().get(currentQuestionIndex);
-                q.setMarkedForReview(isChecked);
+                boolean newMarked = !q.isMarkedForReview();
+                q.setMarkedForReview(newMarked);
+                updateMarkForReviewUi(q);
                 if (gridAdapter != null) {
                     gridAdapter.notifyDataSetChanged();
                 }
@@ -106,6 +119,17 @@ public class TestAttemptActivity extends AppCompatActivity {
         this.binding.btnSubmitTest.setOnClickListener(v -> confirmSubmit());
 
         startOrResumeAttempt();
+    }
+
+    private void togglePalette() {
+        int visibility = binding.layoutPalette.getVisibility();
+        if (visibility == View.VISIBLE) {
+            binding.layoutPalette.setVisibility(View.GONE);
+            binding.ivPaletteChevron.setImageResource(R.drawable.ic_chevron_down);
+        } else {
+            binding.layoutPalette.setVisibility(View.VISIBLE);
+            binding.ivPaletteChevron.setImageResource(R.drawable.ic_chevron_up);
+        }
     }
 
     private void startOrResumeAttempt() {
@@ -208,8 +232,9 @@ public class TestAttemptActivity extends AppCompatActivity {
             currentQuestionIndex = index;
             displayQuestion(currentQuestionIndex);
             binding.layoutPalette.setVisibility(View.GONE);
+            binding.ivPaletteChevron.setImageResource(R.drawable.ic_chevron_down);
         });
-        binding.rvQuestionGrid.setLayoutManager(new GridLayoutManager(this, 5));
+        binding.rvQuestionGrid.setLayoutManager(new GridLayoutManager(this, 8));
         binding.rvQuestionGrid.setAdapter(gridAdapter);
     }
 
@@ -223,15 +248,31 @@ public class TestAttemptActivity extends AppCompatActivity {
         }
 
         TestAttemptPayload.AttemptQuestion q = attemptPayload.getQuestions().get(index);
-        binding.tvQuestionNumber.setText("Question " + (index + 1) + " of " + attemptPayload.getQuestions().size());
+        int total = attemptPayload.getQuestions().size();
+        binding.tvQuestionNumber.setText("Question " + (index + 1) + " of " + total);
         binding.tvQuestionMarks.setText(q.getMarks() + " Marks");
         binding.tvQuestionText.setText(q.getQuestionText());
-        binding.cbMarkForReview.setChecked(q.isMarkedForReview());
+
+        updateMarkForReviewUi(q);
 
         binding.btnPreviousQuestion.setEnabled(index > 0);
-        binding.btnNextQuestion.setEnabled(index < attemptPayload.getQuestions().size() - 1);
+        binding.btnNextQuestion.setEnabled(true);
 
         renderOptions(q);
+    }
+
+    private void updateMarkForReviewUi(TestAttemptPayload.AttemptQuestion q) {
+        boolean isMarked = q.isMarkedForReview();
+        binding.cbMarkForReview.setChecked(isMarked);
+        if (isMarked) {
+            binding.ivMarkBookmark.setColorFilter(Color.parseColor("#F59E0B"));
+            binding.tvMarkForReviewText.setText("Marked for Review");
+            binding.tvMarkForReviewText.setTextColor(Color.parseColor("#D97706"));
+        } else {
+            binding.ivMarkBookmark.setColorFilter(ContextCompat.getColor(this, R.color.text_tertiary));
+            binding.tvMarkForReviewText.setText("Mark for Review");
+            binding.tvMarkForReviewText.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        }
     }
 
     private void renderOptions(final TestAttemptPayload.AttemptQuestion q) {
@@ -248,20 +289,18 @@ public class TestAttemptActivity extends AppCompatActivity {
         if (q.getOptions() == null) return;
 
         LayoutInflater inflater = LayoutInflater.from(this);
-        char letter = 'A';
 
         for (final TestAttemptPayload.QuestionOption opt : q.getOptions()) {
             View optView = inflater.inflate(R.layout.item_attempt_option, binding.optionsContainer, false);
             final MaterialCardView cardOption = optView.findViewById(R.id.cardOption);
-            final TextView tvBadge = optView.findViewById(R.id.tvOptionBadge);
+            final ImageView ivRadio = optView.findViewById(R.id.ivOptionRadio);
             final TextView tvText = optView.findViewById(R.id.tvOptionText);
             final ImageView ivCheck = optView.findViewById(R.id.ivOptionCheck);
 
-            tvBadge.setText(String.valueOf(letter++));
             tvText.setText(opt.getOptionText());
 
             boolean isChecked = selected.contains(opt.getOptionId());
-            updateOptionCardVisual(cardOption, tvBadge, ivCheck, isChecked);
+            updateOptionCardVisual(cardOption, ivRadio, ivCheck, isChecked);
 
             optView.setOnClickListener(v -> {
                 List<Integer> currentSel = q.getSelectedOptionIds();
@@ -276,12 +315,12 @@ public class TestAttemptActivity extends AppCompatActivity {
                     } else {
                         currentSel.add(opt.getOptionId());
                     }
-                    renderOptions(q);
                 } else {
                     currentSel.clear();
                     currentSel.add(opt.getOptionId());
-                    renderOptions(q);
                 }
+
+                renderOptions(q);
 
                 if (gridAdapter != null) {
                     gridAdapter.notifyDataSetChanged();
@@ -293,31 +332,49 @@ public class TestAttemptActivity extends AppCompatActivity {
         }
     }
 
-    private void updateOptionCardVisual(MaterialCardView card, TextView badge, ImageView check, boolean isChecked) {
+    private void updateOptionCardVisual(MaterialCardView card, ImageView radio, ImageView check, boolean isChecked) {
         if (isChecked) {
             card.setStrokeColor(ContextCompat.getColor(this, R.color.brand_primary));
-            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.brand_primary_light));
-            check.setVisibility(View.VISIBLE);
-            badge.setBackgroundResource(R.drawable.bg_badge_primary);
-            badge.setTextColor(Color.WHITE);
+            card.setStrokeWidth((int) (2 * getResources().getDisplayMetrics().density));
+            card.setCardBackgroundColor(Color.parseColor("#EFF6FF"));
+            if (radio != null) {
+                radio.setImageResource(R.drawable.ic_radio_checked);
+            }
+            if (check != null) {
+                check.setVisibility(View.VISIBLE);
+            }
         } else {
             card.setStrokeColor(ContextCompat.getColor(this, R.color.border_light));
+            card.setStrokeWidth((int) (1.5f * getResources().getDisplayMetrics().density));
             card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.bg_surface));
-            check.setVisibility(View.INVISIBLE);
-            badge.setBackgroundResource(R.drawable.bg_badge_info);
-            badge.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            if (radio != null) {
+                radio.setImageResource(R.drawable.ic_radio_unchecked);
+            }
+            if (check != null) {
+                check.setVisibility(View.INVISIBLE);
+            }
         }
     }
 
     private void saveCurrentAnswer(TestAttemptPayload.AttemptQuestion q) {
         if (attemptPayload == null) return;
         List<Integer> sel = q.getSelectedOptionIds() != null ? q.getSelectedOptionIds() : new ArrayList<>();
+        binding.tvSaveStatus.setVisibility(View.VISIBLE);
+        binding.tvSaveStatus.setText("Saving...");
+        binding.tvSaveStatus.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+
         studentRepository.saveAnswer(attemptPayload.getAttemptId(), q.getQuestionId(), sel, q.isMarkedForReview(), new StudentRepository.ApiCallback<Void>() {
             @Override
-            public void onSuccess(Void data, String message) {}
+            public void onSuccess(Void data, String message) {
+                binding.tvSaveStatus.setText("Saved ✓");
+                binding.tvSaveStatus.setTextColor(ContextCompat.getColor(TestAttemptActivity.this, R.color.status_success));
+            }
 
             @Override
-            public void onError(String errorCode, String message) {}
+            public void onError(String errorCode, String message) {
+                binding.tvSaveStatus.setText("Save pending");
+                binding.tvSaveStatus.setTextColor(ContextCompat.getColor(TestAttemptActivity.this, R.color.status_warning));
+            }
         });
     }
 
@@ -337,12 +394,18 @@ public class TestAttemptActivity extends AppCompatActivity {
         int total = attemptPayload.getQuestions().size();
         int unanswered = total - answered;
 
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Submit assessment?")
-                .setMessage("Summary:\n• Answered: " + answered + "\n• Unanswered: " + unanswered + "\n• Marked for Review: " + review + "\n\nOnce submitted, you cannot change your answers.")
-                .setPositiveButton("Submit Assessment", (dialog, which) -> performSubmit())
-                .setNegativeButton("Keep Working", null)
-                .show();
+        String name = (testTitle != null && !testTitle.trim().isEmpty())
+                ? testTitle.trim()
+                : (attemptPayload.getTitle() != null ? attemptPayload.getTitle().trim() : "Assessment");
+
+        StudentDialogHelper.showSubmitTestDialog(
+                this,
+                name,
+                answered,
+                unanswered,
+                review,
+                dialog -> performSubmit()
+        );
     }
 
     private void performSubmit() {
@@ -390,14 +453,17 @@ public class TestAttemptActivity extends AppCompatActivity {
         outState.putInt("saved_q_index", currentQuestionIndex);
     }
 
-    @Override
-    public void onBackPressed() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Exit Assessment?")
-                .setMessage("Your timer is running and cannot be paused. Would you like to submit your answers before leaving?")
-                .setPositiveButton("Submit & Leave", (dialog, which) -> performSubmit())
-                .setNegativeButton("Stay in Test", null)
-                .show();
+    private void showExitConfirmationDialog() {
+        StudentDialogHelper.showConfirmationDialog(
+                this,
+                "Exit Assessment?",
+                "Your timer is running on the server and cannot be paused. Would you like to submit your answers before leaving?",
+                "Submit & Leave",
+                "Stay in Test",
+                R.drawable.ic_error,
+                true,
+                () -> performSubmit()
+        );
     }
 
     @Override

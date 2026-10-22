@@ -155,6 +155,64 @@
 
     </LinearLayout>
 
+    <!-- Read-Only Notice (when RESOLVED or CLOSED) -->
+    <TextView
+        android:id="@+id/tvComplaintReadOnlyNotice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#F1F5F9"
+        android:gravity="center"
+        android:padding="14dp"
+        android:text="This complaint is resolved and is read-only. Further replies are disabled."
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        android:textStyle="italic"
+        android:visibility="gone" />
+
+    <!-- Attachment Preview Container -->
+    <LinearLayout
+        android:id="@+id/layoutAttachmentPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/ivAttachmentPreview"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_input_outline"
+            android:contentDescription="Attachment preview"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/tvAttachmentName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:text="Image attached"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <ImageButton
+            android:id="@+id/btnRemoveAttachment"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Remove attachment"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_secondary" />
+    </LinearLayout>
+
     <!-- Reply Input Bar at bottom -->
     <LinearLayout
         android:id="@+id/layoutReplyBar"
@@ -165,6 +223,16 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="8dp">
+
+        <ImageButton
+            android:id="@+id/btnAttachImage"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Attach image"
+            android:src="@drawable/ic_attach_image"
+            app:tint="@color/brand_primary" />
 
         <EditText
             android:id="@+id/etReplyMessage"

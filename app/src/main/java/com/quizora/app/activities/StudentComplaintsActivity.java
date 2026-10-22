@@ -51,12 +51,12 @@ public class StudentComplaintsActivity extends AppCompatActivity {
         binding.chipGroupStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
-            if (id == R.id.chipPending) {
-                currentStatusFilter = "PENDING";
-            } else if (id == R.id.chipInReview) {
-                currentStatusFilter = "IN_REVIEW";
+            if (id == R.id.chipOpen) {
+                currentStatusFilter = "OPEN";
             } else if (id == R.id.chipResolved) {
                 currentStatusFilter = "RESOLVED";
+            } else if (id == R.id.chipClosed) {
+                currentStatusFilter = "CLOSED";
             } else {
                 currentStatusFilter = null;
             }

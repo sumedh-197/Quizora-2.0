@@ -20,7 +20,16 @@ import java.util.List;
 
 public class ComplaintThreadAdapter extends RecyclerView.Adapter<ComplaintThreadAdapter.MessageViewHolder> {
 
+    public interface OnAttachmentClickListener {
+        void onAttachmentClick(String imageUrl);
+    }
+
     private final List<ComplaintMessageModel> messages = new ArrayList<>();
+    private OnAttachmentClickListener attachmentClickListener;
+
+    public void setOnAttachmentClickListener(OnAttachmentClickListener listener) {
+        this.attachmentClickListener = listener;
+    }
 
     public void setMessages(List<ComplaintMessageModel> list) {
         this.messages.clear();
@@ -67,6 +76,24 @@ public class ComplaintThreadAdapter extends RecyclerView.Adapter<ComplaintThread
             holder.binding.layoutMessageRoot.setGravity(Gravity.END);
             holder.binding.cardMessageBubble.setCardBackgroundColor(Color.parseColor("#F5F3FF"));
             holder.binding.cardMessageBubble.setStrokeColor(Color.parseColor("#DDD6FE"));
+        }
+
+        String attachmentUrl = item.getAttachmentUrl();
+        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+            holder.binding.cardMessageAttachment.setVisibility(android.view.View.VISIBLE);
+            String fullUrl = attachmentUrl;
+            if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
+                fullUrl = com.quizora.app.api.ApiClient.DEFAULT_BASE_URL + attachmentUrl.replaceFirst("^/", "");
+            }
+            com.quizora.app.utils.ImageLoaderHelper.loadImage(context, fullUrl, holder.binding.ivMessageAttachment, R.drawable.ic_help);
+            final String finalUrl = fullUrl;
+            holder.binding.cardMessageAttachment.setOnClickListener(v -> {
+                if (attachmentClickListener != null) {
+                    attachmentClickListener.onAttachmentClick(finalUrl);
+                }
+            });
+        } else {
+            holder.binding.cardMessageAttachment.setVisibility(android.view.View.GONE);
         }
     }
 

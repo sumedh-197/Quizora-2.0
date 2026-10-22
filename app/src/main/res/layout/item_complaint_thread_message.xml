@@ -43,6 +43,26 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMessageAttachment"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:visibility="gone"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_light"
+                app:strokeWidth="1dp">
+
+                <ImageView
+                    android:id="@+id/ivMessageAttachment"
+                    android:layout_width="220dp"
+                    android:layout_height="140dp"
+                    android:contentDescription="Attached image"
+                    android:scaleType="centerCrop" />
+
+            </com.google.android.material.card.MaterialCardView>
+
             <TextView
                 android:id="@+id/tvMessageTime"
                 android:layout_width="wrap_content"

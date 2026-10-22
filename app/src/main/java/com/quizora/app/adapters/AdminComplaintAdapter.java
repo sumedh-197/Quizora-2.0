@@ -73,16 +73,16 @@ public class AdminComplaintAdapter extends RecyclerView.Adapter<AdminComplaintAd
         String status = item.getStatus();
         holder.binding.tvAdminComplaintStatus.setText(status);
 
-        if ("PENDING".equalsIgnoreCase(status)) {
+        if ("OPEN".equalsIgnoreCase(status) || "PENDING".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status)) {
+            holder.binding.tvAdminComplaintStatus.setText("OPEN");
             holder.binding.tvAdminComplaintStatus.getBackground().setTint(Color.parseColor("#F59E0B")); // Amber
             holder.binding.tvAdminComplaintStatus.setTextColor(Color.WHITE);
-        } else if ("IN_REVIEW".equalsIgnoreCase(status)) {
-            holder.binding.tvAdminComplaintStatus.getBackground().setTint(Color.parseColor("#3B82F6")); // Blue
-            holder.binding.tvAdminComplaintStatus.setTextColor(Color.WHITE);
         } else if ("RESOLVED".equalsIgnoreCase(status)) {
+            holder.binding.tvAdminComplaintStatus.setText("RESOLVED");
             holder.binding.tvAdminComplaintStatus.getBackground().setTint(Color.parseColor("#10B981")); // Green
             holder.binding.tvAdminComplaintStatus.setTextColor(Color.WHITE);
         } else {
+            holder.binding.tvAdminComplaintStatus.setText("CLOSED");
             holder.binding.tvAdminComplaintStatus.getBackground().setTint(Color.parseColor("#64748B")); // Slate
             holder.binding.tvAdminComplaintStatus.setTextColor(Color.WHITE);
         }

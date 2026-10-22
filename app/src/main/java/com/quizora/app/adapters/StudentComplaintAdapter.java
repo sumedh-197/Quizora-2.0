@@ -68,16 +68,16 @@ public class StudentComplaintAdapter extends RecyclerView.Adapter<StudentComplai
         String status = item.getStatus();
         holder.binding.tvItemComplaintStatus.setText(status);
 
-        if ("PENDING".equalsIgnoreCase(status)) {
+        if ("OPEN".equalsIgnoreCase(status) || "PENDING".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status)) {
+            holder.binding.tvItemComplaintStatus.setText("OPEN");
             holder.binding.tvItemComplaintStatus.getBackground().setTint(Color.parseColor("#F59E0B")); // Amber
             holder.binding.tvItemComplaintStatus.setTextColor(Color.WHITE);
-        } else if ("IN_REVIEW".equalsIgnoreCase(status)) {
-            holder.binding.tvItemComplaintStatus.getBackground().setTint(Color.parseColor("#3B82F6")); // Blue
-            holder.binding.tvItemComplaintStatus.setTextColor(Color.WHITE);
         } else if ("RESOLVED".equalsIgnoreCase(status)) {
+            holder.binding.tvItemComplaintStatus.setText("RESOLVED");
             holder.binding.tvItemComplaintStatus.getBackground().setTint(Color.parseColor("#10B981")); // Green
             holder.binding.tvItemComplaintStatus.setTextColor(Color.WHITE);
         } else {
+            holder.binding.tvItemComplaintStatus.setText("CLOSED");
             holder.binding.tvItemComplaintStatus.getBackground().setTint(Color.parseColor("#64748B")); // Slate
             holder.binding.tvItemComplaintStatus.setTextColor(Color.WHITE);
         }

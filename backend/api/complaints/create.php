@@ -73,7 +73,7 @@ try {
         INSERT INTO support_complaints
         (complaint_code, student_id, category, title, description, related_test_id, related_article_key, status, created_at)
         VALUES
-        (:code, :student_id, :category, :title, :description, :test_id, :article_key, 'PENDING', NOW())
+        (:code, :student_id, :category, :title, :description, :test_id, :article_key, 'OPEN', NOW())
     ");
     $stmt->execute([
         ':code' => $complaintCode,
@@ -108,7 +108,7 @@ try {
         'complaint_code' => $complaintCode,
         'category' => $category,
         'title' => $title,
-        'status' => 'PENDING',
+        'status' => 'OPEN',
         'created_at' => date('Y-m-d H:i:s')
     ], 201);
 

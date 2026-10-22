@@ -1,6 +1,7 @@
 package com.quizora.app.activities;
 
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,6 +10,9 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -23,6 +27,8 @@ import com.quizora.app.models.ComplaintMessageModel;
 import com.quizora.app.models.ComplaintModel;
 import com.quizora.app.repository.SupportRepository;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +42,25 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
     private int complaintId = 0;
     private final Gson gson = new Gson();
 
+    private Uri selectedImageUri;
+    private byte[] selectedImageBytes;
+    private String selectedImageFileName;
+    private String selectedImageMime = "image/jpeg";
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) {
+                    processSelectedUri(uri);
+                }
+            });
+
+    private final ActivityResultLauncher<String> getContentLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    processSelectedUri(uri);
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -47,6 +72,7 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         binding.toolbarAdminComplaintDetails.setNavigationOnClickListener(v -> finish());
 
         threadAdapter = new ComplaintThreadAdapter();
+        threadAdapter.setOnAttachmentClickListener(this::showFullscreenImage);
         LinearLayoutManager lm = new LinearLayoutManager(this);
         binding.rvAdminComplaintMessages.setLayoutManager(lm);
         binding.rvAdminComplaintMessages.setAdapter(threadAdapter);
@@ -60,6 +86,17 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         } else if (getIntent().hasExtra("complaint_id")) {
             complaintId = getIntent().getIntExtra("complaint_id", 0);
         }
+
+        binding.btnAdminAttachImage.setOnClickListener(v -> {
+            if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
+                pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build());
+            } else {
+                getContentLauncher.launch("image/*");
+            }
+        });
+        binding.btnAdminRemoveAttachment.setOnClickListener(v -> clearSelectedAttachment());
 
         binding.btnAdminUpdateStatus.setOnClickListener(v -> showUpdateStatusDialog());
         binding.btnAdminSendReply.setOnClickListener(v -> sendAdminReply());
@@ -82,26 +119,38 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         binding.tvAdminDetailDescription.setText(item.getDescription());
 
         String status = item.getStatus();
-        binding.tvAdminDetailStatus.setText(status);
-
-        if ("PENDING".equalsIgnoreCase(status)) {
+        if ("OPEN".equalsIgnoreCase(status) || "PENDING".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status)) {
+            binding.tvAdminDetailStatus.setText("OPEN");
             binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#F59E0B"));
             binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
-        } else if ("IN_REVIEW".equalsIgnoreCase(status)) {
-            binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#3B82F6"));
-            binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
+            binding.etAdminReplyMessage.setEnabled(true);
+            binding.btnAdminSendReply.setEnabled(true);
+            binding.btnAdminAttachImage.setEnabled(true);
+            binding.etAdminReplyMessage.setHint("Type official reply to student...");
         } else if ("RESOLVED".equalsIgnoreCase(status)) {
+            binding.tvAdminDetailStatus.setText("RESOLVED");
             binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#10B981"));
             binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
+            binding.etAdminReplyMessage.setEnabled(false);
+            binding.btnAdminSendReply.setEnabled(false);
+            binding.btnAdminAttachImage.setEnabled(false);
+            clearSelectedAttachment();
+            binding.etAdminReplyMessage.setHint("Complaint is resolved (read-only)");
         } else {
+            binding.tvAdminDetailStatus.setText("CLOSED");
             binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#64748B"));
             binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
+            binding.etAdminReplyMessage.setEnabled(false);
+            binding.btnAdminSendReply.setEnabled(false);
+            binding.btnAdminAttachImage.setEnabled(false);
+            clearSelectedAttachment();
+            binding.etAdminReplyMessage.setHint("Complaint is closed (read-only)");
         }
 
         if (item.getResolutionNotes() != null && !item.getResolutionNotes().trim().isEmpty()) {
             binding.tvAdminResolutionNotes.setText("Resolution: " + item.getResolutionNotes());
         } else {
-            binding.tvAdminResolutionNotes.setText("Status: " + status);
+            binding.tvAdminResolutionNotes.setText("Status: " + binding.tvAdminDetailStatus.getText().toString());
         }
     }
 
@@ -146,16 +195,86 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         });
     }
 
-    private void sendAdminReply() {
-        String msg = binding.etAdminReplyMessage.getText().toString().trim();
-        if (msg.isEmpty()) return;
+    private void processSelectedUri(Uri uri) {
+        try {
+            selectedImageUri = uri;
+            selectedImageMime = getContentResolver().getType(uri);
+            if (selectedImageMime == null) selectedImageMime = "image/jpeg";
 
+            selectedImageFileName = "admin_reply_" + System.currentTimeMillis() + (selectedImageMime.contains("png") ? ".png" : ".jpg");
+
+            InputStream is = getContentResolver().openInputStream(uri);
+            if (is == null) return;
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] data = new byte[8192];
+            int nRead;
+            while ((nRead = is.read(data, 0, data.length)) != -1) {
+                buffer.write(data, 0, nRead);
+            }
+            buffer.flush();
+            is.close();
+
+            byte[] bytes = buffer.toByteArray();
+            if (bytes.length > 5 * 1024 * 1024) {
+                Toast.makeText(this, "Attachment size exceeds 5MB limit", Toast.LENGTH_LONG).show();
+                clearSelectedAttachment();
+                return;
+            }
+
+            selectedImageBytes = bytes;
+            binding.ivAdminAttachmentPreview.setImageURI(uri);
+            binding.tvAdminAttachmentName.setText(selectedImageFileName);
+            binding.layoutAdminAttachmentPreview.setVisibility(View.VISIBLE);
+
+        } catch (Exception e) {
+            Toast.makeText(this, "Failed to load image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            clearSelectedAttachment();
+        }
+    }
+
+    private void clearSelectedAttachment() {
+        selectedImageUri = null;
+        selectedImageBytes = null;
+        binding.ivAdminAttachmentPreview.setImageDrawable(null);
+        binding.layoutAdminAttachmentPreview.setVisibility(View.GONE);
+    }
+
+    private void sendAdminReply() {
+        String msg = binding.etAdminReplyMessage.getText() != null ? binding.etAdminReplyMessage.getText().toString().trim() : "";
+        if (msg.isEmpty() && selectedImageBytes == null) return;
+        if (msg.isEmpty()) {
+            msg = "Attached screenshot";
+        }
+
+        final String finalMsg = msg;
         binding.btnAdminSendReply.setEnabled(false);
-        supportRepository.adminReplyToComplaint(complaintId, msg, new SupportRepository.ApiCallback<Map<String, Object>>() {
+
+        if (selectedImageBytes != null) {
+            supportRepository.uploadComplaintImage(complaintId, selectedImageBytes, selectedImageFileName, selectedImageMime, new SupportRepository.ApiCallback<Map<String, Object>>() {
+                @Override
+                public void onSuccess(Map<String, Object> data, String message) {
+                    String attachmentUrl = data != null && data.containsKey("attachment_url") ? String.valueOf(data.get("attachment_url")) : null;
+                    postAdminReplyMessage(finalMsg, attachmentUrl);
+                }
+
+                @Override
+                public void onError(String errorCode, String message) {
+                    binding.btnAdminSendReply.setEnabled(true);
+                    Toast.makeText(AdminComplaintDetailsActivity.this, "Failed to upload image: " + message, Toast.LENGTH_LONG).show();
+                }
+            });
+        } else {
+            postAdminReplyMessage(finalMsg, null);
+        }
+    }
+
+    private void postAdminReplyMessage(String message, String attachmentUrl) {
+        supportRepository.adminReplyToComplaint(complaintId, message, attachmentUrl, new SupportRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
                 binding.btnAdminSendReply.setEnabled(true);
                 binding.etAdminReplyMessage.setText("");
+                clearSelectedAttachment();
                 Toast.makeText(AdminComplaintDetailsActivity.this, "Reply dispatched to student", Toast.LENGTH_SHORT).show();
                 loadDetails();
             }
@@ -173,15 +292,13 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         RadioGroup rgStatus = dialogView.findViewById(R.id.rgComplaintStatus);
         EditText etNotes = dialogView.findViewById(R.id.etResolutionNotes);
 
-        String currentStatus = complaint != null ? complaint.getStatus() : "PENDING";
-        if ("PENDING".equalsIgnoreCase(currentStatus)) {
-            rgStatus.check(R.id.rbStatusPending);
-        } else if ("IN_REVIEW".equalsIgnoreCase(currentStatus)) {
-            rgStatus.check(R.id.rbStatusInReview);
-        } else if ("RESOLVED".equalsIgnoreCase(currentStatus)) {
+        String currentStatus = complaint != null ? complaint.getStatus() : "OPEN";
+        if ("RESOLVED".equalsIgnoreCase(currentStatus)) {
             rgStatus.check(R.id.rbStatusResolved);
         } else if ("CLOSED".equalsIgnoreCase(currentStatus)) {
             rgStatus.check(R.id.rbStatusClosed);
+        } else {
+            rgStatus.check(R.id.rbStatusOpen);
         }
 
         if (complaint != null && complaint.getResolutionNotes() != null) {
@@ -193,10 +310,8 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
                 .setView(dialogView)
                 .setPositiveButton("Save Status", (dialog, which) -> {
                     int checkedId = rgStatus.getCheckedRadioButtonId();
-                    String newStatus = "IN_REVIEW";
-                    if (checkedId == R.id.rbStatusPending) newStatus = "PENDING";
-                    else if (checkedId == R.id.rbStatusInReview) newStatus = "IN_REVIEW";
-                    else if (checkedId == R.id.rbStatusResolved) newStatus = "RESOLVED";
+                    String newStatus = "OPEN";
+                    if (checkedId == R.id.rbStatusResolved) newStatus = "RESOLVED";
                     else if (checkedId == R.id.rbStatusClosed) newStatus = "CLOSED";
 
                     String notes = etNotes.getText().toString().trim();
@@ -222,5 +337,29 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
                 Toast.makeText(AdminComplaintDetailsActivity.this, message != null ? message : "Failed to update status", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void showFullscreenImage(String imageUrl) {
+        if (imageUrl == null || imageUrl.trim().isEmpty()) return;
+
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_fullscreen_screenshot, null);
+        android.widget.TextView tvTitle = dialogView.findViewById(R.id.tvFullscreenTitle);
+        android.widget.TextView tvCaption = dialogView.findViewById(R.id.tvFullscreenCaption);
+        android.widget.ImageView ivImage = dialogView.findViewById(R.id.ivFullscreenImage);
+        android.widget.ImageButton btnClose = dialogView.findViewById(R.id.btnCloseFullscreen);
+
+        tvTitle.setText("Attachment");
+        tvCaption.setText("Attached screenshot");
+
+        com.quizora.app.utils.ImageLoaderHelper.loadImage(this, imageUrl, ivImage, R.drawable.ic_help);
+
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+                .setView(dialogView)
+                .create();
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        ivImage.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
     }
 }

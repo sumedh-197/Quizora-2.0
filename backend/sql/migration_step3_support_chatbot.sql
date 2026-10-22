@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS `support_complaints` (
   `description` TEXT NOT NULL,
   `related_test_id` BIGINT UNSIGNED NULL DEFAULT NULL,
   `related_article_key` VARCHAR(100) NULL DEFAULT NULL,
-  `status` ENUM('PENDING', 'IN_REVIEW', 'RESOLVED', 'CLOSED') NOT NULL DEFAULT 'PENDING',
+  `status` ENUM('OPEN', 'PENDING', 'IN_REVIEW', 'RESOLVED', 'CLOSED') NOT NULL DEFAULT 'OPEN',
   `resolution_notes` TEXT NULL DEFAULT NULL,
   `resolved_by_admin_id` BIGINT UNSIGNED NULL DEFAULT NULL,
   `resolved_at` TIMESTAMP NULL DEFAULT NULL,

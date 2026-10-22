@@ -63,6 +63,10 @@ if (!$complaint) {
     Response::error("Complaint ticket not found or access denied.", "NOT_FOUND", 404);
 }
 
+if ($complaint['status'] === 'PENDING' || $complaint['status'] === 'IN_REVIEW') {
+    $complaint['status'] = 'OPEN';
+}
+
 // Fetch thread messages
 $msgStmt = $pdo->prepare("
     SELECT m.id, m.complaint_id, m.sender_id, m.sender_role, m.message, m.attachment_url, m.created_at,

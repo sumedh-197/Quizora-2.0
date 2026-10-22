@@ -16,6 +16,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -148,9 +151,16 @@ public class SupportRepository {
     }
 
     public void replyToComplaint(int complaintId, String message, ApiCallback<Map<String, Object>> callback) {
+        replyToComplaint(complaintId, message, null, callback);
+    }
+
+    public void replyToComplaint(int complaintId, String message, String attachmentUrl, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> body = new HashMap<>();
         body.put("complaint_id", complaintId);
         body.put("message", message);
+        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+            body.put("attachment_url", attachmentUrl.trim());
+        }
         this.endpoints.replyToComplaint(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override
             public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
@@ -159,6 +169,29 @@ public class SupportRepository {
                 } else {
                     String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
                     String msg = response.body() != null ? response.body().getMessage() : "Failed to send reply";
+                    callback.onError(errCode, msg);
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                callback.onError("NETWORK_ERROR", t.getMessage() != null ? t.getMessage() : "Network connection failed");
+            }
+        });
+    }
+
+    public void uploadComplaintImage(int complaintId, byte[] imageBytes, String filename, String mimeType, ApiCallback<Map<String, Object>> callback) {
+        RequestBody cidBody = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(complaintId));
+        RequestBody fileBody = RequestBody.create(MediaType.parse(mimeType != null ? mimeType : "image/jpeg"), imageBytes);
+        MultipartBody.Part part = MultipartBody.Part.createFormData("image", filename != null ? filename : "attachment.jpg", fileBody);
+        this.endpoints.uploadComplaintImage(cidBody, part).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+            @Override
+            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    callback.onSuccess(response.body().getData(), response.body().getMessage());
+                } else {
+                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
+                    String msg = response.body() != null ? response.body().getMessage() : "Failed to upload image";
                     callback.onError(errCode, msg);
                 }
             }
@@ -191,9 +224,16 @@ public class SupportRepository {
     }
 
     public void adminReplyToComplaint(int complaintId, String message, ApiCallback<Map<String, Object>> callback) {
+        adminReplyToComplaint(complaintId, message, null, callback);
+    }
+
+    public void adminReplyToComplaint(int complaintId, String message, String attachmentUrl, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> body = new HashMap<>();
         body.put("complaint_id", complaintId);
         body.put("message", message);
+        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+            body.put("attachment_url", attachmentUrl.trim());
+        }
         this.endpoints.adminReplyToComplaint(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override
             public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {

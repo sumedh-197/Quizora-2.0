@@ -41,9 +41,15 @@ $sql = "
 ";
 $params = [];
 
-if ($statusFilter !== 'ALL' && in_array($statusFilter, ['PENDING', 'IN_REVIEW', 'RESOLVED', 'CLOSED'], true)) {
-    $sql .= " AND c.status = :status";
-    $params[':status'] = $statusFilter;
+if ($statusFilter !== 'ALL') {
+    if ($statusFilter === 'OPEN') {
+        $sql .= " AND c.status IN ('OPEN', 'PENDING', 'IN_REVIEW')";
+    } elseif (in_array($statusFilter, ['RESOLVED', 'CLOSED'], true)) {
+        $sql .= " AND c.status = :status";
+        $params[':status'] = $statusFilter;
+    } elseif (in_array($statusFilter, ['PENDING', 'IN_REVIEW'], true)) {
+        $sql .= " AND c.status IN ('OPEN', 'PENDING', 'IN_REVIEW')";
+    }
 }
 
 if ($categoryFilter !== 'ALL') {
@@ -56,19 +62,26 @@ if (!empty($search)) {
     $params[':search'] = "%{$search}%";
 }
 
-$sql .= " ORDER BY CASE WHEN c.status = 'PENDING' THEN 1 WHEN c.status = 'IN_REVIEW' THEN 2 ELSE 3 END, c.updated_at DESC";
+$sql .= " ORDER BY CASE WHEN c.status IN ('OPEN', 'PENDING', 'IN_REVIEW') THEN 1 WHEN c.status = 'RESOLVED' THEN 2 ELSE 3 END, c.updated_at DESC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $complaints = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+foreach ($complaints as &$item) {
+    if ($item['status'] === 'PENDING' || $item['status'] === 'IN_REVIEW') {
+        $item['status'] = 'OPEN';
+    }
+}
+unset($item);
+
 // Summary counts
 $countStmt = $pdo->query("
     SELECT
         COUNT(*) as total_count,
-        SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) as pending_count,
-        SUM(CASE WHEN status = 'IN_REVIEW' THEN 1 ELSE 0 END) as in_review_count,
-        SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) as resolved_count
+        SUM(CASE WHEN status IN ('OPEN', 'PENDING', 'IN_REVIEW') THEN 1 ELSE 0 END) as open_count,
+        SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) as resolved_count,
+        SUM(CASE WHEN status = 'CLOSED' THEN 1 ELSE 0 END) as closed_count
     FROM support_complaints
 ");
 $counts = $countStmt->fetch(PDO::FETCH_ASSOC);
@@ -77,8 +90,9 @@ Response::success("Complaints retrieved successfully", [
     'complaints' => $complaints,
     'counts' => [
         'total' => (int)($counts['total_count'] ?? 0),
-        'pending' => (int)($counts['pending_count'] ?? 0),
-        'in_review' => (int)($counts['in_review_count'] ?? 0),
-        'resolved' => (int)($counts['resolved_count'] ?? 0)
+        'open' => (int)($counts['open_count'] ?? 0),
+        'pending' => (int)($counts['open_count'] ?? 0), // legacy alias
+        'resolved' => (int)($counts['resolved_count'] ?? 0),
+        'closed' => (int)($counts['closed_count'] ?? 0)
     ]
 ]);

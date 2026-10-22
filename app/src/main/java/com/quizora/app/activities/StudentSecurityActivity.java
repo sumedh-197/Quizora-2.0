@@ -9,10 +9,12 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.quizora.app.R;
 import com.quizora.app.databinding.ActivityStudentSecurityBinding;
 import com.quizora.app.models.UserModel;
 import com.quizora.app.repository.AuthRepository;
 import com.quizora.app.session.SessionManager;
+import com.quizora.app.utils.StudentDialogHelper;
 
 import java.util.Map;
 
@@ -39,12 +41,9 @@ public class StudentSecurityActivity extends AppCompatActivity {
         binding.tvCurrentOsVersion.setText("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
 
         try {
-            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
-            String vName = pInfo.versionName != null ? pInfo.versionName : "2.0.0";
-            binding.tvCurrentAppVersion.setText("v" + vName);
-        } catch (Exception e) {
-            binding.tvCurrentAppVersion.setText("v2.0.0");
-        }
+            android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+        } catch (Exception ignored) {}
+
 
         // Location from session or user profile
         UserModel user = sessionManager.getUser();
@@ -109,10 +108,15 @@ public class StudentSecurityActivity extends AppCompatActivity {
     }
 
     private void confirmSignOut() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Sign out?")
-                .setMessage("Are you sure you want to sign out from Quizora on this device?")
-                .setPositiveButton("Sign Out", (dialog, which) -> {
+        StudentDialogHelper.showConfirmationDialog(
+                this,
+                "Sign out?",
+                "Are you sure you want to sign out from Quizora on this device?",
+                "Sign Out",
+                "Cancel",
+                R.drawable.ic_logout,
+                true,
+                () -> {
                     authRepository.logout(new AuthRepository.ApiCallback<Map<String, Object>>() {
                         @Override
                         public void onSuccess(Map<String, Object> data, String message) {
@@ -124,9 +128,8 @@ public class StudentSecurityActivity extends AppCompatActivity {
                             performLocalSignOut();
                         }
                     });
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                }
+        );
     }
 
     private void performLocalSignOut() {

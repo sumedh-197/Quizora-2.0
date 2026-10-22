@@ -1,27 +1,26 @@
 package com.quizora.app.adapters;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.quizora.app.R;
 import com.quizora.app.models.TestAttemptPayload;
 import java.util.List;
 
-/* loaded from: classes7.dex */
 public class QuestionGridAdapter extends RecyclerView.Adapter<QuestionGridAdapter.ViewHolder> {
-    private int currentIndex;
+    private int currentIndex = 0;
     private final OnQuestionSelectedListener listener;
     private final List<TestAttemptPayload.AttemptQuestion> questions;
 
-    /* loaded from: classes7.dex */
     public interface OnQuestionSelectedListener {
         void onQuestionSelected(int index);
     }
 
     public QuestionGridAdapter(List<TestAttemptPayload.AttemptQuestion> questions, int currentIndex, OnQuestionSelectedListener listener) {
-        this.currentIndex = 0;
         this.questions = questions;
         this.currentIndex = currentIndex;
         this.listener = listener;
@@ -32,66 +31,54 @@ public class QuestionGridAdapter extends RecyclerView.Adapter<QuestionGridAdapte
         notifyDataSetChanged();
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_question_grid, parent, false);
         return new ViewHolder(v);
     }
 
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
-    public void onBindViewHolder(ViewHolder holder, final int position) {
+    @Override
+    public void onBindViewHolder(ViewHolder holder, int position) {
         TestAttemptPayload.AttemptQuestion q = this.questions.get(position);
         holder.tvNumber.setText(String.valueOf(position + 1));
-        boolean isAnswered = false;
-        boolean isCurrent = position == this.currentIndex;
-        if (q.getSelectedOptionIds() != null && !q.getSelectedOptionIds().isEmpty()) {
-            isAnswered = true;
-        }
+
+        boolean isAnswered = q.getSelectedOptionIds() != null && !q.getSelectedOptionIds().isEmpty();
+        boolean isCurrent = (position == this.currentIndex);
         boolean isMarked = q.isMarkedForReview();
+
         if (isCurrent) {
             holder.tvNumber.setBackgroundResource(R.drawable.bg_grid_current);
-            holder.tvNumber.setTextColor(holder.itemView.getContext().getResources().getColor(android.R.color.white));
+            holder.tvNumber.setTextColor(Color.WHITE);
         } else if (isMarked) {
             holder.tvNumber.setBackgroundResource(R.drawable.bg_grid_review);
-            holder.tvNumber.setTextColor(holder.itemView.getContext().getResources().getColor(android.R.color.white));
+            holder.tvNumber.setTextColor(Color.parseColor("#B45309")); // Dark amber for readability
         } else if (isAnswered) {
             holder.tvNumber.setBackgroundResource(R.drawable.bg_grid_answered);
-            holder.tvNumber.setTextColor(holder.itemView.getContext().getResources().getColor(android.R.color.white));
+            holder.tvNumber.setTextColor(Color.parseColor("#047857")); // Dark emerald for readability
         } else {
             holder.tvNumber.setBackgroundResource(R.drawable.bg_grid_unanswered);
-            holder.tvNumber.setTextColor(holder.itemView.getContext().getResources().getColor(R.color.text_primary));
+            holder.tvNumber.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_primary));
         }
-        holder.itemView.setOnClickListener(new View.OnClickListener() { // from class: com.quizora.app.adapters.QuestionGridAdapter$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                QuestionGridAdapter.this.m7516x8365fff5(position, view);
+
+        holder.itemView.setOnClickListener(v -> {
+            int pos = holder.getBindingAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION && this.listener != null) {
+                this.listener.onQuestionSelected(pos);
             }
         });
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    public /* synthetic */ void m7516x8365fff5(int position, View v) {
-        if (this.listener != null) {
-            this.listener.onQuestionSelected(position);
-        }
-    }
-
-    @Override // androidx.recyclerview.widget.RecyclerView.Adapter
+    @Override
     public int getItemCount() {
-        if (this.questions != null) {
-            return this.questions.size();
-        }
-        return 0;
+        return this.questions != null ? this.questions.size() : 0;
     }
 
-    /* JADX INFO: Access modifiers changed from: package-private */
-    /* loaded from: classes7.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvNumber;
+        public final TextView tvNumber;
 
-        ViewHolder(View itemView) {
+        public ViewHolder(View itemView) {
             super(itemView);
-            this.tvNumber = (TextView) itemView.findViewById(R.id.tvGridNumber);
+            this.tvNumber = itemView.findViewById(R.id.tvGridNumber);
         }
     }
 }

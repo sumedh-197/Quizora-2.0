@@ -3,43 +3,89 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:background="@color/bg_screen"
     android:fitsSystemWindows="true"
-    android:background="@color/bg_screen">
+    android:orientation="vertical">
 
-    <!-- Top App Bar with Assessment Title, Timer Pill and Palette Toggle -->
+    <!-- Top Header Bar: Quizora Branding, Assessment Title, Question Navigator Toggle, Timer -->
     <LinearLayout
         android:id="@+id/attemptHeaderBar"
         android:layout_width="match_parent"
         android:layout_height="64dp"
+        android:background="@color/bg_surface"
+        android:elevation="1dp"
+        android:gravity="center_vertical"
         android:minHeight="64dp"
         android:orientation="horizontal"
-        android:gravity="center_vertical"
         android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:background="@color/bg_surface"
-        android:elevation="@dimen/elevation_card">
+        android:paddingEnd="16dp">
 
-        <TextView
-            android:id="@+id/tvAttemptTitle"
+        <!-- Left: Quizora Logo/Branding & Assessment Title -->
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/title_active_test"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- Timer Pill -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvBrandQuizora"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Quizora"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAttemptTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxWidth="160dp"
+                    android:maxLines="1"
+                    android:text="@string/title_active_test"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Question Navigator Toggle Button: Placed immediately to the LEFT of the timer -->
+        <FrameLayout
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp">
+
+            <ImageButton
+                android:id="@+id/ivGridToggle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_sheet_rounded"
+                android:backgroundTint="#F1F5F9"
+                android:contentDescription="Question Navigator"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_grid"
+                app:tint="@color/brand_primary" />
+
+        </FrameLayout>
+
+        <!-- Right: Authoritative Server Timer Capsule Pill -->
         <LinearLayout
             android:id="@+id/timerContainer"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
+            android:background="@drawable/bg_timer_pill"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:background="@drawable/bg_timer_pill"
             android:paddingStart="10dp"
             android:paddingEnd="12dp">
 
@@ -57,27 +103,10 @@
                 android:layout_marginStart="6dp"
                 android:text="00:00:00"
                 android:textColor="@color/brand_primary"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
         </LinearLayout>
-
-        <!-- Question Palette Toggle Button -->
-        <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="10dp">
-
-            <ImageButton
-                android:id="@+id/ivGridToggle"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Question Palette"
-                android:src="@drawable/ic_grid"
-                app:tint="@color/text_secondary" />
-
-        </FrameLayout>
 
     </LinearLayout>
 
@@ -153,52 +182,76 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Question Palette Drawer (Collapsible) -->
-        <LinearLayout
+        <!-- Question Navigator Drawer / Card (Collapsible) -->
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/layoutPalette"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/bg_surface"
-            android:elevation="@dimen/elevation_card"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="14dp"
-            android:visibility="gone">
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/bg_card"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/border_light"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:padding="14dp">
 
-                <TextView
-                    android:layout_width="0dp"
+                <!-- Navigator Header Row with Chevron Toggle -->
+                <LinearLayout
+                    android:id="@+id/layoutPaletteHeader"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Question Navigator"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <!-- Palette Legend -->
-                <TextView
-                    android:layout_width="wrap_content"
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_grid"
+                        app:tint="@color/brand_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="Question Navigator"
+                        android:textColor="@color/brand_header_title"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/ivPaletteChevron"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_up"
+                        app:tint="@color/text_tertiary" />
+
+                </LinearLayout>
+
+                <!-- Multi-column compact grid -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvQuestionGrid"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Tap to jump"
-                    android:textColor="@color/text_tertiary"
-                    android:textSize="11sp" />
+                    android:layout_marginTop="10dp" />
 
             </LinearLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvQuestionGrid"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp" />
-
-        </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Question View Scrollable -->
         <ScrollView
@@ -206,7 +259,10 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:padding="16dp">
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -217,9 +273,9 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardCornerRadius="@dimen/radius_medium"
-                    app:cardElevation="1dp"
                     app:cardBackgroundColor="@color/bg_card"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp"
                     app:strokeColor="@color/border_light"
                     app:strokeWidth="1dp">
 
@@ -227,24 +283,37 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="16dp">
+                        android:padding="18dp">
 
-                        <!-- Question Meta Header -->
+                        <!-- Meta Header: Question Badge, Save Status, Marks -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
+                            <!-- Question X of Y Badge -->
                             <TextView
                                 android:id="@+id/tvQuestionNumber"
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
+                                android:background="@drawable/bg_sheet_rounded"
+                                android:backgroundTint="#EFF6FF"
+                                android:paddingStart="10dp"
+                                android:paddingTop="4dp"
+                                android:paddingEnd="10dp"
+                                android:paddingBottom="4dp"
+                                android:text="Question 1 of 20"
                                 android:textColor="@color/brand_primary"
-                                android:textSize="14sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
 
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="1dp"
+                                android:layout_weight="1" />
+
+                            <!-- Autosave Confirmation -->
                             <TextView
                                 android:id="@+id/tvSaveStatus"
                                 android:layout_width="wrap_content"
@@ -256,6 +325,7 @@
                                 android:textStyle="bold"
                                 android:visibility="gone" />
 
+                            <!-- Marks Badge -->
                             <TextView
                                 android:id="@+id/tvQuestionMarks"
                                 android:layout_width="wrap_content"
@@ -265,6 +335,7 @@
                                 android:paddingTop="3dp"
                                 android:paddingEnd="8dp"
                                 android:paddingBottom="3dp"
+                                android:text="1 Mark"
                                 android:textColor="@color/white"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -276,71 +347,59 @@
                             android:id="@+id/tvQuestionText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
+                            android:layout_marginTop="16dp"
                             android:lineSpacingExtra="4dp"
-                            android:textColor="@color/text_primary"
-                            android:textSize="16sp"
+                            android:textColor="@color/brand_header_title"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
-                    </LinearLayout>
+                        <!-- Options Dynamic Container -->
+                        <LinearLayout
+                            android:id="@+id/optionsContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:orientation="vertical" />
 
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Options Dynamic Container -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:text="Select Answer:"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/optionsContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
-
-                <!-- Mark for Review Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    app:cardCornerRadius="@dimen/radius_small"
-                    app:cardElevation="0dp"
-                    app:cardBackgroundColor="@color/bg_surface"
-                    app:strokeColor="@color/border_light"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp">
-
-                        <com.google.android.material.checkbox.MaterialCheckBox
-                            android:id="@+id/cbMarkForReview"
+                        <!-- Compact Mark for Review Control -->
+                        <LinearLayout
+                            android:id="@+id/layoutMarkForReview"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Mark for Review"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:layout_marginTop="8dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="6dp">
 
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
+                            <ImageView
+                                android:id="@+id/ivMarkBookmark"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_bookmark"
+                                app:tint="@color/text_tertiary" />
 
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_bookmark"
-                            app:tint="@color/status_warning" />
+                            <TextView
+                                android:id="@+id/tvMarkForReviewText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:text="Mark for Review"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp" />
+
+                            <!-- Hidden CheckBox to maintain checked state binding -->
+                            <CheckBox
+                                android:id="@+id/cbMarkForReview"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone" />
+
+                        </LinearLayout>
 
                     </LinearLayout>
 
@@ -354,42 +413,69 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:background="@color/bg_surface"
+            android:elevation="4dp"
+            android:orientation="vertical"
             android:paddingStart="16dp"
             android:paddingTop="12dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="12dp"
-            android:background="@color/bg_surface"
-            android:elevation="@dimen/elevation_floating">
+            android:paddingBottom="12dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPreviousQuestion"
-                style="@style/Widget.Quizora.Button.Outlined"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/button_height"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:text="@string/action_prev" />
+            <!-- Primary Navigation Row: ONLY Previous and Next -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnNextQuestion"
-                style="@style/Widget.Quizora.Button.Primary"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/button_height"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
-                android:text="@string/action_next" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviousQuestion"
+                    style="@style/Widget.Quizora.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Previous"
+                    android:textColor="@color/text_primary"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_chevron_left"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp"
+                    app:iconTint="@color/text_primary"
+                    app:strokeColor="@color/border_light" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNextQuestion"
+                    style="@style/Widget.Quizora.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="Next"
+                    android:textColor="@color/white"
+                    app:backgroundTint="@color/brand_primary"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_chevron_right"
+                    app:iconGravity="textEnd"
+                    app:iconPadding="6dp"
+                    app:iconTint="@color/white" />
+
+            </LinearLayout>
+
+            <!-- Secondary Action Area: Submit Test Button (Green Pill) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSubmitTest"
                 style="@style/Widget.Quizora.Button.Primary"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/button_height"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:backgroundTint="@color/status_success"
-                android:text="@string/action_submit_test" />
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:text="Submit Test"
+                android:textColor="@color/white"
+                app:backgroundTint="#10B981"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_send"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconTint="@color/white" />
 
         </LinearLayout>
 

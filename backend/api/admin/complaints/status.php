@@ -29,9 +29,12 @@ $complaintId = (int)$input['complaint_id'];
 $status = strtoupper(trim((string)$input['status']));
 $notes = isset($input['resolution_notes']) ? trim((string)$input['resolution_notes']) : null;
 
-$allowedStatuses = ['PENDING', 'IN_REVIEW', 'RESOLVED', 'CLOSED'];
+$allowedStatuses = ['OPEN', 'PENDING', 'IN_REVIEW', 'RESOLVED', 'CLOSED'];
 if (!in_array($status, $allowedStatuses, true)) {
-    Response::error("Invalid complaint status.", "INVALID_STATUS", 422);
+    Response::error("Invalid complaint status. Allowed: OPEN, RESOLVED, CLOSED.", "INVALID_STATUS", 422);
+}
+if ($status === 'PENDING' || $status === 'IN_REVIEW') {
+    $status = 'OPEN';
 }
 
 $pdo = Database::getConnection();

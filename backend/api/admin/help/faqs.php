@@ -20,12 +20,26 @@ $currentAdmin = RoleMiddleware::requireAdmin();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
-// 1. GET: List FAQs with translations
+// 1. GET: List FAQs with translations and audience distinction
 if ($method === 'GET') {
     $pdo = Database::getConnection();
 
+    $requestedAudience = isset($_GET['audience']) ? strtoupper(trim((string)$_GET['audience'])) : 'ALL';
+
+    // Safe detection if audience column exists
+    $hasAudienceCol = false;
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM help_faqs LIKE 'audience'");
+        if ($colCheck && $colCheck->fetch()) {
+            $hasAudienceCol = true;
+        }
+    } catch (Throwable $t) {
+        $hasAudienceCol = false;
+    }
+
+    $audienceSelect = $hasAudienceCol ? ", f.audience" : "";
     $stmt = $pdo->query("
-        SELECT f.id, f.category_key, f.display_order, f.is_published, f.created_at,
+        SELECT f.id, f.category_key, f.display_order, f.is_published, f.created_at {$audienceSelect},
                t.language_code, t.question, t.answer
         FROM help_faqs f
         LEFT JOIN help_faq_translations t ON t.faq_id = f.id
@@ -37,10 +51,18 @@ if ($method === 'GET') {
     if (!empty($rows)) {
         foreach ($rows as $r) {
             $id = (int)$r['id'];
+            $aud = 'STUDENT';
+            if ($hasAudienceCol && !empty($r['audience'])) {
+                $aud = strtoupper(trim((string)$r['audience']));
+            } elseif (strtolower($r['category_key']) === 'admin' || strpos(strtolower($r['category_key']), 'admin') === 0) {
+                $aud = 'ADMIN';
+            }
+
             if (!isset($faqs[$id])) {
                 $faqs[$id] = [
                     'id' => $id,
                     'category_key' => $r['category_key'],
+                    'audience' => $aud,
                     'display_order' => (int)$r['display_order'],
                     'is_published' => (bool)$r['is_published'],
                     'created_at' => $r['created_at'],
@@ -56,12 +78,13 @@ if ($method === 'GET') {
         }
         $faqs = array_values($faqs);
     } else {
-        // Fallback to static catalog from ChatbotEngine
+        // Fallback to static catalog from ChatbotEngine (strictly student-facing FAQs)
         $staticFaqs = ChatbotEngine::getFaqs('en');
         foreach ($staticFaqs as $sf) {
             $faqs[] = [
                 'id' => (int)$sf['id'],
                 'category_key' => 'general',
+                'audience' => 'STUDENT',
                 'display_order' => (int)$sf['id'] * 10,
                 'is_published' => true,
                 'created_at' => date('Y-m-d H:i:s'),
@@ -81,6 +104,13 @@ if ($method === 'GET') {
                 ]
             ];
         }
+    }
+
+    // Filter by requested audience if specified
+    if ($requestedAudience !== 'ALL') {
+        $faqs = array_values(array_filter($faqs, function($f) use ($requestedAudience) {
+            return ($f['audience'] ?? 'STUDENT') === $requestedAudience;
+        }));
     }
 
     Response::success("FAQs retrieved successfully", [
@@ -106,35 +136,58 @@ if ($method === 'POST') {
     $categoryKey = isset($input['category_key']) ? trim((string)$input['category_key']) : 'general';
     $displayOrder = isset($input['display_order']) ? (int)$input['display_order'] : 0;
     $isPublished = isset($input['is_published']) ? ((bool)$input['is_published'] ? 1 : 0) : 1;
+    $audience = isset($input['audience']) ? strtoupper(trim((string)$input['audience'])) : 'STUDENT';
     $translations = isset($input['translations']) && is_array($input['translations']) ? $input['translations'] : [];
 
     $pdo = Database::getConnection();
+
+    // Safe detection if audience column exists
+    $hasAudCol = false;
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM help_faqs LIKE 'audience'");
+        if ($colCheck && $colCheck->fetch()) {
+            $hasAudCol = true;
+        }
+    } catch (Throwable $t) {
+        $hasAudCol = false;
+    }
+
+    if (!$hasAudCol && $audience === 'ADMIN' && $categoryKey === 'general') {
+        $categoryKey = 'admin';
+    }
 
     try {
         $pdo->beginTransaction();
 
         if ($faqId > 0) {
-            $upStmt = $pdo->prepare("
-                UPDATE help_faqs
-                SET category_key = :cat, display_order = :ord, is_published = :pub
-                WHERE id = :id
-            ");
-            $upStmt->execute([
+            $sql = $hasAudCol
+                ? "UPDATE help_faqs SET category_key = :cat, audience = :aud, display_order = :ord, is_published = :pub WHERE id = :id"
+                : "UPDATE help_faqs SET category_key = :cat, display_order = :ord, is_published = :pub WHERE id = :id";
+            $params = [
                 ':cat' => $categoryKey,
                 ':ord' => $displayOrder,
                 ':pub' => $isPublished,
                 ':id' => $faqId
-            ]);
+            ];
+            if ($hasAudCol) {
+                $params[':aud'] = $audience;
+            }
+            $upStmt = $pdo->prepare($sql);
+            $upStmt->execute($params);
         } else {
-            $insStmt = $pdo->prepare("
-                INSERT INTO help_faqs (category_key, display_order, is_published, created_at)
-                VALUES (:cat, :ord, :pub, NOW())
-            ");
-            $insStmt->execute([
+            $sql = $hasAudCol
+                ? "INSERT INTO help_faqs (category_key, audience, display_order, is_published, created_at) VALUES (:cat, :aud, :ord, :pub, NOW())"
+                : "INSERT INTO help_faqs (category_key, display_order, is_published, created_at) VALUES (:cat, :ord, :pub, NOW())";
+            $params = [
                 ':cat' => $categoryKey,
                 ':ord' => $displayOrder,
                 ':pub' => $isPublished
-            ]);
+            ];
+            if ($hasAudCol) {
+                $params[':aud'] = $audience;
+            }
+            $insStmt = $pdo->prepare($sql);
+            $insStmt->execute($params);
             $faqId = (int)$pdo->lastInsertId();
         }
 

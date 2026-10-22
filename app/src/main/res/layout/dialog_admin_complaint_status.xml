@@ -23,17 +23,10 @@
         android:layout_marginTop="8dp">
 
         <RadioButton
-            android:id="@+id/rbStatusPending"
+            android:id="@+id/rbStatusOpen"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="PENDING (Awaiting Review)"
-            android:textSize="13sp" />
-
-        <RadioButton
-            android:id="@+id/rbStatusInReview"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="IN_REVIEW (Staff Investigating)"
+            android:text="OPEN (Active Discussion)"
             android:textSize="13sp" />
 
         <RadioButton

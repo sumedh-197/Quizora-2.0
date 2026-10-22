@@ -21,11 +21,15 @@ import com.quizora.app.models.TestResultModel;
 import com.quizora.app.models.UserModel;
 import java.util.List;
 import java.util.Map;
+import okhttp3.MultipartBody;
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
+import retrofit2.http.Multipart;
 import retrofit2.http.POST;
+import retrofit2.http.Part;
 import retrofit2.http.Query;
 
 /* loaded from: classes3.dex */
@@ -288,6 +292,13 @@ public interface ApiEndpoints {
 
     @POST("api/complaints/reply.php")
     Call<ApiResponse<Map<String, Object>>> replyToComplaint(@Body Map<String, Object> request);
+
+    @Multipart
+    @POST("api/complaints/upload.php")
+    Call<ApiResponse<Map<String, Object>>> uploadComplaintImage(
+            @Part("complaint_id") RequestBody complaintId,
+            @Part MultipartBody.Part image
+    );
 
     @GET("api/admin/complaints.php")
     Call<ApiResponse<Map<String, Object>>> getAdminComplaints(@Query("status") String status, @Query("category") String category, @Query("search") String search);
