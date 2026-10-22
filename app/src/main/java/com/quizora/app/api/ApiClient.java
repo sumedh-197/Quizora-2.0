@@ -134,6 +134,17 @@ public class ApiClient {
         return apiEndpoints;
     }
 
+    private static OkHttpClient sOkHttpClient = null;
+
+    public static synchronized OkHttpClient getOkHttpClient(Context context) {
+        synchronized (ApiClient.class) {
+            if (sOkHttpClient == null) {
+                getRetrofit(context);
+            }
+            return sOkHttpClient;
+        }
+    }
+
     public static synchronized Retrofit getRetrofit(Context context) {
         Retrofit retrofit;
         synchronized (ApiClient.class) {
@@ -154,7 +165,7 @@ public class ApiClient {
                     logging.redactHeader("Authorization");
                     okBuilder.addInterceptor(logging);
                 }
-                OkHttpClient okHttpClient = okBuilder.build();
+                sOkHttpClient = okBuilder.build();
                 Gson gson = new GsonBuilder()
                         .registerTypeAdapter(Boolean.TYPE, BOOLEAN_ADAPTER)
                         .registerTypeAdapter(Boolean.class, BOOLEAN_ADAPTER)
@@ -165,7 +176,7 @@ public class ApiClient {
                         .create();
                 sRetrofit = new Retrofit.Builder()
                         .baseUrl(sCurrentBaseUrl)
-                        .client(okHttpClient)
+                        .client(sOkHttpClient)
                         .addConverterFactory(GsonConverterFactory.create(gson))
                         .build();
             }

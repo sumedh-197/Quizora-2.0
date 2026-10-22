@@ -106,40 +106,28 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     }
 
     private void processSelectedUri(Uri uri) {
-        try {
-            selectedImageUri = uri;
-            selectedImageMime = getContentResolver().getType(uri);
-            if (selectedImageMime == null) selectedImageMime = "image/jpeg";
+        selectedImageUri = uri;
+        binding.ivAttachmentPreview.setImageURI(uri);
+        binding.tvAttachmentName.setText("Preparing attachment...");
+        binding.layoutAttachmentPreview.setVisibility(View.VISIBLE);
 
-            selectedImageFileName = "screenshot_" + System.currentTimeMillis() + (selectedImageMime.contains("png") ? ".png" : ".jpg");
+        com.quizora.app.utils.ImageUploadHelper.prepareImageForUpload(this, uri, new com.quizora.app.utils.ImageUploadHelper.PrepareCallback() {
+            @Override
+            public void onSuccess(@androidx.annotation.NonNull com.quizora.app.utils.ImageUploadHelper.PreparedImage preparedImage) {
+                selectedImageBytes = preparedImage.getBytes();
+                selectedImageFileName = preparedImage.getFileName();
+                selectedImageMime = preparedImage.getMimeType();
 
-            InputStream is = getContentResolver().openInputStream(uri);
-            if (is == null) return;
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] data = new byte[8192];
-            int nRead;
-            while ((nRead = is.read(data, 0, data.length)) != -1) {
-                buffer.write(data, 0, nRead);
+                long sizeKb = preparedImage.getFileSize() / 1024;
+                binding.tvAttachmentName.setText(selectedImageFileName + " (" + (sizeKb > 1024 ? String.format("%.1f MB", sizeKb / 1024.0) : sizeKb + " KB") + ")");
             }
-            buffer.flush();
-            is.close();
 
-            byte[] bytes = buffer.toByteArray();
-            if (bytes.length > 5 * 1024 * 1024) {
-                Toast.makeText(this, "Attachment size exceeds 5MB limit", Toast.LENGTH_LONG).show();
+            @Override
+            public void onError(@androidx.annotation.NonNull String errorMessage) {
+                Toast.makeText(StudentComplaintDetailsActivity.this, errorMessage, Toast.LENGTH_LONG).show();
                 clearSelectedAttachment();
-                return;
             }
-
-            selectedImageBytes = bytes;
-            binding.ivAttachmentPreview.setImageURI(uri);
-            binding.tvAttachmentName.setText(selectedImageFileName);
-            binding.layoutAttachmentPreview.setVisibility(View.VISIBLE);
-
-        } catch (Exception e) {
-            Toast.makeText(this, "Failed to load image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-            clearSelectedAttachment();
-        }
+        });
     }
 
     private void clearSelectedAttachment() {

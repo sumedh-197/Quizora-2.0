@@ -41,7 +41,12 @@ public class ImageLoaderHelper {
             return;
         }
 
-        final String url = urlString.trim();
+        String fullUrl = urlString.trim();
+        if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
+            fullUrl = com.quizora.app.api.ApiClient.DEFAULT_BASE_URL + fullUrl.replaceFirst("^/", "");
+        }
+
+        final String url = fullUrl;
 
         // 1. Check memory cache
         Bitmap cached = memoryCache.get(url);
@@ -54,23 +59,28 @@ public class ImageLoaderHelper {
         imageView.setImageResource(fallbackRes);
         imageView.setTag(url);
 
-        // 2. Fetch asynchronously
+        final Context appContext = context != null ? context.getApplicationContext() : null;
+
+        // 2. Fetch asynchronously using OkHttpClient for reliable session/user-agent support
         executor.execute(() -> {
             Bitmap bitmap = null;
             try {
-                URL imageUrl = new URL(url);
-                HttpURLConnection conn = (HttpURLConnection) imageUrl.openConnection();
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(10000);
-                conn.setInstanceFollowRedirects(true);
-                conn.connect();
+                okhttp3.OkHttpClient client = appContext != null 
+                        ? com.quizora.app.api.ApiClient.getOkHttpClient(appContext)
+                        : new okhttp3.OkHttpClient();
 
-                if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                    try (InputStream is = conn.getInputStream()) {
-                        bitmap = BitmapFactory.decodeStream(is);
+                okhttp3.Request request = new okhttp3.Request.Builder()
+                        .url(url)
+                        .get()
+                        .build();
+
+                try (okhttp3.Response response = client.newCall(request).execute()) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        try (InputStream is = response.body().byteStream()) {
+                            bitmap = BitmapFactory.decodeStream(is);
+                        }
                     }
                 }
-                conn.disconnect();
             } catch (Throwable ignored) {
                 // Network or decoding failed, keep fallback
             }

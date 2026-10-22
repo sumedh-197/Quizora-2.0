@@ -180,6 +180,10 @@ public class SupportRepository {
         });
     }
 
+    public void uploadComplaintImage(byte[] imageBytes, String filename, String mimeType, ApiCallback<Map<String, Object>> callback) {
+        uploadComplaintImage(0, imageBytes, filename, mimeType, callback);
+    }
+
     public void uploadComplaintImage(int complaintId, byte[] imageBytes, String filename, String mimeType, ApiCallback<Map<String, Object>> callback) {
         RequestBody cidBody = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(complaintId));
         RequestBody fileBody = RequestBody.create(MediaType.parse(mimeType != null ? mimeType : "image/jpeg"), imageBytes);

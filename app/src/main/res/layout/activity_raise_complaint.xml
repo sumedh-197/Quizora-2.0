@@ -180,6 +180,111 @@
 
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <!-- Optional Screenshot Attachment -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginBottom="20dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Attachment (Optional)"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="Attach a screenshot of the issue (JPEG, PNG, WebP, max 5MB)."
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAttachScreenshot"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Attach Screenshot / Photo"
+                            app:icon="@drawable/ic_attach_image"
+                            app:iconTint="@color/brand_primary"
+                            android:textColor="@color/brand_primary"
+                            app:strokeColor="@color/brand_primary"
+                            app:cornerRadius="10dp" />
+
+                        <!-- Attachment Preview Box -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/layoutAttachmentPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:visibility="gone"
+                            app:cardCornerRadius="10dp"
+                            app:cardElevation="0dp"
+                            app:cardBackgroundColor="@color/bg_screen"
+                            app:strokeColor="@color/border_light"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:padding="10dp">
+
+                                <ImageView
+                                    android:id="@+id/ivAttachmentPreview"
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:scaleType="centerCrop"
+                                    android:contentDescription="Attachment preview" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginStart="12dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvAttachmentName"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="screenshot.jpg"
+                                        android:textColor="@color/text_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold"
+                                        android:ellipsize="middle"
+                                        android:singleLine="true" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Ready to attach"
+                                        android:textColor="@color/status_success"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <ImageButton
+                                    android:id="@+id/btnRemoveAttachment"
+                                    android:layout_width="36dp"
+                                    android:layout_height="36dp"
+                                    android:background="?attr/selectableItemBackgroundBorderless"
+                                    android:src="@drawable/ic_close"
+                                    app:tint="@color/text_secondary"
+                                    android:contentDescription="Remove attachment" />
+
+                            </LinearLayout>
+
+                        </com.google.android.material.card.MaterialCardView>
+
+                    </LinearLayout>
+
                     <!-- Submit Button -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSubmitComplaint"

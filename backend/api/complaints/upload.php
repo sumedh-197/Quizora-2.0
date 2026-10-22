@@ -22,32 +22,39 @@ $currentUser = AuthMiddleware::authenticate();
 $userId = (int)$currentUser['id'];
 $userRole = (string)$currentUser['role'];
 
-$complaintId = isset($_POST['complaint_id']) ? (int)$_POST['complaint_id'] : 0;
-if ($complaintId <= 0) {
-    Response::error("Missing or invalid complaint_id.", "INVALID_COMPLAINT_ID", 400);
+// Support complaint_id from POST, GET, or REQUEST (0 allows pre-upload for new ticket creation)
+$complaintId = 0;
+if (isset($_POST['complaint_id']) && is_numeric($_POST['complaint_id'])) {
+    $complaintId = (int)$_POST['complaint_id'];
+} elseif (isset($_GET['complaint_id']) && is_numeric($_GET['complaint_id'])) {
+    $complaintId = (int)$_GET['complaint_id'];
+} elseif (isset($_REQUEST['complaint_id']) && is_numeric($_REQUEST['complaint_id'])) {
+    $complaintId = (int)$_REQUEST['complaint_id'];
 }
 
 $pdo = Database::getConnection();
 
-// Verify ticket ownership and read-only status
-$stmt = $pdo->prepare("SELECT id, student_id, status FROM support_complaints WHERE id = :id LIMIT 1");
-$stmt->execute([':id' => $complaintId]);
-$complaint = $stmt->fetch(PDO::FETCH_ASSOC);
+// If complaint_id is provided (> 0), verify ticket ownership and active status
+if ($complaintId > 0) {
+    $stmt = $pdo->prepare("SELECT id, student_id, status FROM support_complaints WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => $complaintId]);
+    $complaint = $stmt->fetch(PDO::FETCH_ASSOC);
 
-if (!$complaint) {
-    Response::error("Complaint not found.", "NOT_FOUND", 404);
+    if (!$complaint) {
+        Response::error("Complaint not found.", "NOT_FOUND", 404);
+    }
+
+    if ($userRole !== 'ADMIN' && (int)$complaint['student_id'] !== $userId) {
+        Response::error("Access denied. You do not own this complaint ticket.", "FORBIDDEN", 403);
+    }
+
+    $normalizedStatus = in_array($complaint['status'], ['PENDING', 'IN_REVIEW', 'OPEN'], true) ? 'OPEN' : $complaint['status'];
+    if ($normalizedStatus !== 'OPEN') {
+        Response::error("This complaint is {$normalizedStatus} and is read-only. Attachments cannot be added.", "COMPLAINT_READ_ONLY", 400);
+    }
 }
 
-if ($userRole !== 'ADMIN' && (int)$complaint['student_id'] !== $userId) {
-    Response::error("Access denied. You do not own this complaint ticket.", "FORBIDDEN", 403);
-}
-
-$normalizedStatus = in_array($complaint['status'], ['PENDING', 'IN_REVIEW', 'OPEN'], true) ? 'OPEN' : $complaint['status'];
-if ($normalizedStatus !== 'OPEN') {
-    Response::error("This complaint is {$normalizedStatus} and is read-only. Attachments cannot be added.", "COMPLAINT_READ_ONLY", 400);
-}
-
-// Locate uploaded file
+// Locate uploaded file from known form field names
 $fileKey = null;
 foreach (['image', 'attachment', 'file'] as $k) {
     if (isset($_FILES[$k]) && is_array($_FILES[$k]) && isset($_FILES[$k]['tmp_name']) && is_uploaded_file($_FILES[$k]['tmp_name'])) {
@@ -57,7 +64,7 @@ foreach (['image', 'attachment', 'file'] as $k) {
 }
 
 if (!$fileKey) {
-    Response::error("No image file uploaded. Use field 'image' or 'attachment'.", "MISSING_FILE", 422);
+    Response::error("No image file uploaded. Use multipart field 'image' or 'attachment'.", "MISSING_FILE", 422);
 }
 
 $file = $_FILES[$fileKey];
@@ -74,28 +81,46 @@ if ($file['size'] > $maxBytes) {
 
 $tmpPath = (string)$file['tmp_name'];
 
-// 2. MIME Type Verification using finfo
-$finfo = finfo_open(FILEINFO_MIME_TYPE);
-$mimeType = finfo_file($finfo, $tmpPath);
-finfo_close($finfo);
+// 2. MIME Type Verification with robust fallbacks
+$mimeType = null;
+if (function_exists('finfo_open')) {
+    $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+    if ($finfo) {
+        $mimeType = @finfo_file($finfo, $tmpPath);
+        @finfo_close($finfo);
+    }
+}
+
+if ((empty($mimeType) || !is_string($mimeType)) && function_exists('mime_content_type')) {
+    $mimeType = @mime_content_type($tmpPath);
+}
+
+$imageInfo = @getimagesize($tmpPath);
+if ($imageInfo !== false && !empty($imageInfo['mime'])) {
+    if (empty($mimeType)) {
+        $mimeType = $imageInfo['mime'];
+    }
+}
 
 $allowedMimes = [
     'image/jpeg' => 'jpg',
+    'image/jpg'  => 'jpg',
+    'image/pjpeg' => 'jpg',
     'image/png'  => 'png',
+    'image/x-png' => 'png',
     'image/webp' => 'webp'
 ];
 
-if (!isset($allowedMimes[$mimeType])) {
+if (!$mimeType || !isset($allowedMimes[strtolower((string)$mimeType)])) {
     Response::error("Invalid file format. Only JPEG, PNG, and WebP images are allowed.", "INVALID_FORMAT", 422);
 }
 
 // 3. Genuine Image Header / Magic Bytes Verification
-$imageInfo = @getimagesize($tmpPath);
 if ($imageInfo === false || $imageInfo[0] <= 0 || $imageInfo[1] <= 0) {
     Response::error("Corrupted or invalid image contents.", "INVALID_IMAGE", 422);
 }
 
-$ext = $allowedMimes[$mimeType];
+$ext = $allowedMimes[strtolower((string)$mimeType)];
 
 // 4. Secure Target Directory Creation & Script Execution Protection
 $uploadDir = __DIR__ . '/../../uploads/complaints/';
@@ -118,7 +143,7 @@ if (!move_uploaded_file($tmpPath, $destination)) {
     Response::error("Failed to store uploaded image on server.", "STORAGE_ERROR", 500);
 }
 
-// Construct URL
+// Construct Relative URL for backend and Android app
 $relativeUrl = "uploads/complaints/" . $fileName;
 
 Response::success("Image uploaded successfully", [
