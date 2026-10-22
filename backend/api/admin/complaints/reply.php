@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../config/database.php';
+require_once __DIR__ . '/../../../helpers/fcm_sender.php';
 
 Response::init();
 
@@ -102,6 +103,18 @@ try {
     ]);
 
     $pdo->commit();
+
+    // Dispatch FCM push notification to the student
+    FcmSender::sendToUser(
+        $studentId,
+        $notifTitle,
+        $notifMsg,
+        [
+            'category'      => 'SUPPORT',
+            'target_screen' => 'complaint_details',
+            'complaint_id'  => (string)$complaintId
+        ]
+    );
 
     Response::success("Admin reply posted and student notified", [
         'complaint_id' => $complaintId,

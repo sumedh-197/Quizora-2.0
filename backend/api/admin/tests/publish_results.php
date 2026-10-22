@@ -13,6 +13,7 @@ require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
 require_once __DIR__ . '/../../../helpers/pin_verifier.php';
+require_once __DIR__ . '/../../../helpers/fcm_sender.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
@@ -75,6 +76,20 @@ try {
     }
 
     $pdo->commit();
+
+    // Dispatch FCM push notifications to students who attempted this test
+    if ($publish && !$alreadyPublished) {
+        FcmSender::sendToTestAttemptStudents(
+            $testId,
+            "Results Published: " . $test['title'],
+            "Official results and score evaluation for '{$test['title']}' are now available in your results portal.",
+            [
+                'category'      => 'RESULT',
+                'target_screen' => 'test_result',
+                'test_id'       => (string)$testId
+            ]
+        );
+    }
 
     ActivityLogger::log($admin['id'], $publish ? 'RESULTS_PUBLISHED' : 'RESULTS_UNPUBLISHED', 'TEST', $testId);
 

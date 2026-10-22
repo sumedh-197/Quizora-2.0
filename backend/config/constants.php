@@ -79,3 +79,7 @@ define('PROFILE_REQ_REJECTED', 'REJECTED');
 
 // CORS allowed origins (override in .env or web server)
 define('CORS_ALLOWED_ORIGIN', getenv('CORS_ALLOWED_ORIGIN') ?: '*');
+
+// Firebase Cloud Messaging (FCM) Configuration
+define('FCM_PROJECT_ID', getenv('FCM_PROJECT_ID') ?: 'quizora-e0c94');
+define('FCM_CREDENTIALS_FILE', getenv('FCM_CREDENTIALS_FILE') ?: __DIR__ . '/firebase_service_account.json');

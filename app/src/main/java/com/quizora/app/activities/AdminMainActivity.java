@@ -32,6 +32,7 @@ public class AdminMainActivity extends AppCompatActivity {
         setContentView(this.binding.getRoot());
         this.sessionManager = SessionManager.getInstance(this);
         this.authRepository = new AuthRepository(this);
+        com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(this);
         this.binding.btnAdminNotifications.setOnClickListener(v -> {
             startActivity(new Intent(AdminMainActivity.this, AdminNotificationsActivity.class));
         });

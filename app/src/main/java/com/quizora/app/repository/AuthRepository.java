@@ -34,8 +34,10 @@ public class AuthRepository {
 
     private final ApiEndpoints mApi;
     private final Gson mGson;
+    private final Context mContext;
 
     public AuthRepository(Context context) {
+        mContext = context != null ? context.getApplicationContext() : null;
         mApi = ApiClient.getEndpoints(context);
         mGson = new Gson();
     }
@@ -169,26 +171,34 @@ public class AuthRepository {
     }
 
     public void logout(ApiCallback<Map<String, Object>> callback) {
-        mApi.logout().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
-            @Override
-            public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    ApiResponse<Map<String, Object>> body = response.body();
-                    if (body.isSuccess()) {
-                        callback.onSuccess(body.getData(), body.getMessage());
+        Runnable executeServerLogout = () -> {
+            mApi.logout().enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
+                @Override
+                public void onResponse(Call<ApiResponse<Map<String, Object>>> call, Response<ApiResponse<Map<String, Object>>> response) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        ApiResponse<Map<String, Object>> body = response.body();
+                        if (body.isSuccess()) {
+                            callback.onSuccess(body.getData(), body.getMessage());
+                        } else {
+                            callback.onError(body.getErrorCode(), body.getMessage());
+                        }
                     } else {
-                        callback.onError(body.getErrorCode(), body.getMessage());
+                        parseError(response, callback);
                     }
-                } else {
-                    parseError(response, callback);
                 }
-            }
 
-            @Override
-            public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
-                callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network connection failed."));
-            }
-        });
+                @Override
+                public void onFailure(Call<ApiResponse<Map<String, Object>>> call, Throwable t) {
+                    callback.onError("NETWORK_ERROR", sanitizeNetworkError(t, "Network connection failed."));
+                }
+            });
+        };
+
+        if (mContext != null) {
+            com.quizora.app.notifications.NotificationTokenManager.deactivateTokenOnLogout(mContext, executeServerLogout);
+        } else {
+            executeServerLogout.run();
+        }
     }
 
     public void forgotPassword(String email, ApiCallback<Map<String, Object>> callback) {

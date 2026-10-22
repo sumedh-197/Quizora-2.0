@@ -20,12 +20,24 @@ import com.quizora.app.repository.StudentRepository;
 import com.quizora.app.session.SessionManager;
 
 import java.util.List;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
+import com.quizora.app.notifications.NotificationTokenManager;
 
 public class StudentMainActivity extends AppCompatActivity {
     private ActivityStudentMainBinding binding;
     private SessionManager sessionManager;
     private StudentRepository studentRepository;
     private int currentTabId = R.id.nav_student_home;
+
+    private final ActivityResultLauncher<String> requestPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                NotificationTokenManager.syncDeviceToken(StudentMainActivity.this);
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +55,7 @@ public class StudentMainActivity extends AppCompatActivity {
 
         updateNotificationBadge(0);
         refreshNotificationBadge();
+        checkNotificationPermission();
 
         this.binding.btnNotifications.setOnClickListener(v -> {
             Intent intent = new Intent(StudentMainActivity.this, NotificationsActivity.class);
@@ -170,11 +183,26 @@ public class StudentMainActivity extends AppCompatActivity {
         }
     }
 
+    private void checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            } else {
+                NotificationTokenManager.syncDeviceToken(this);
+            }
+        } else {
+            NotificationTokenManager.syncDeviceToken(this);
+        }
+    }
+
     public void logout() {
-        this.sessionManager.clearSession();
-        Intent intent = new Intent(this, AuthActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
+        NotificationTokenManager.deactivateTokenOnLogout(this, () -> {
+            this.sessionManager.clearSession();
+            Intent intent = new Intent(StudentMainActivity.this, AuthActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        });
     }
 }

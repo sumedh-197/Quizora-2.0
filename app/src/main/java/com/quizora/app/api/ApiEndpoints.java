@@ -329,4 +329,11 @@ public interface ApiEndpoints {
 
     @POST("api/admin/help/categories.php")
     Call<ApiResponse<Map<String, Object>>> saveAdminCategory(@Body Map<String, Object> request);
+
+    // --- DEVICE TOKEN / FCM ENDPOINTS ---
+    @POST("api/device/token.php")
+    Call<ApiResponse<Map<String, Object>>> registerDeviceToken(@Body Map<String, Object> request);
+
+    @POST("api/device/deactivate.php")
+    Call<ApiResponse<Map<String, Object>>> deactivateDeviceToken(@Body Map<String, Object> request);
 }

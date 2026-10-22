@@ -87,6 +87,7 @@ public class LoginFragment extends Fragment {
 
                 if (data != null && data.getToken() != null && data.getUser() != null) {
                     sessionManager.saveSession(data.getToken(), data.getUser());
+                    com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(requireContext());
 
                     UserModel user = data.getUser();
                     if ("ADMIN".equalsIgnoreCase(user.getRole())) {

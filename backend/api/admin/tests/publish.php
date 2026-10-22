@@ -17,6 +17,7 @@ require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
 require_once __DIR__ . '/../../../helpers/pin_verifier.php';
+require_once __DIR__ . '/../../../helpers/fcm_sender.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error("Method not allowed. Use POST.", "METHOD_NOT_ALLOWED", 405);
@@ -113,6 +114,18 @@ try {
     $userNotifStmt->execute([':nid' => $notifId, ':tid' => $testId]);
 
     $pdo->commit();
+
+    // Dispatch FCM push notifications to assigned students
+    FcmSender::sendToTestAssignedStudents(
+        $testId,
+        "New Test Available: " . $test['title'],
+        "A new assessment in {$test['subject']} has been scheduled. Check your dashboard for details.",
+        [
+            'category'      => 'TEST',
+            'target_screen' => 'test_details',
+            'test_id'       => (string)$testId
+        ]
+    );
 
     ActivityLogger::log($admin['id'], 'TEST_PUBLISHED', 'TEST', $testId, [
         'title'       => $test['title'],

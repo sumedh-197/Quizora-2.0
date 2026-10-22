@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../../middleware/role_middleware.php';
 require_once __DIR__ . '/../../../helpers/response.php';
 require_once __DIR__ . '/../../../helpers/validator.php';
 require_once __DIR__ . '/../../../helpers/activity_logger.php';
+require_once __DIR__ . '/../../../helpers/fcm_sender.php';
 
 $admin = RoleMiddleware::requireAdmin();
 $pdo = Database::getConnection();
@@ -325,6 +326,12 @@ try {
     }
 
     $pdo->commit();
+
+    // Dispatch FCM push notifications to active devices
+    FcmSender::sendToNotificationRecipients($notifId, $title, $message, $category, [
+        'target_screen'   => 'announcements',
+        'notification_id' => (string)$notifId
+    ]);
 
     ActivityLogger::log($admin['id'], 'NOTIFICATION_BROADCAST', 'NOTIFICATION', $notifId, [
         'title'            => $title,

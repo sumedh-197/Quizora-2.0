@@ -18,6 +18,7 @@ SET foreign_key_checks = 0;
 DROP TABLE IF EXISTS `activity_logs`;
 DROP TABLE IF EXISTS `app_versions`;
 DROP TABLE IF EXISTS `feedbacks`;
+DROP TABLE IF EXISTS `user_device_tokens`;
 DROP TABLE IF EXISTS `user_notifications`;
 DROP TABLE IF EXISTS `notifications`;
 DROP TABLE IF EXISTS `attempt_answers`;
@@ -421,6 +422,26 @@ CREATE TABLE `activity_logs` (
   CONSTRAINT `fk_activity_user_id`
     FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
     ON UPDATE CASCADE ON DELETE SET NULL
+-- ============================================================================
+-- 17. USER DEVICE TOKENS TABLE (FCM Push Notifications)
+-- Stores client registration tokens with unique constraint to prevent
+-- cross-account delivery on shared devices.
+-- ============================================================================
+CREATE TABLE `user_device_tokens` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `fcm_token` VARCHAR(255) NOT NULL,
+  `platform` VARCHAR(20) NOT NULL DEFAULT 'ANDROID',
+  `device_info` VARCHAR(255) NULL DEFAULT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `last_seen_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_fcm_token` (`fcm_token`),
+  KEY `idx_tokens_user_active` (`user_id`, `is_active`),
+  CONSTRAINT `fk_udt_user_id`
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
