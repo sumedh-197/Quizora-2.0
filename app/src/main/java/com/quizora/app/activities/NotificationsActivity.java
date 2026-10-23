@@ -28,6 +28,14 @@ public class NotificationsActivity extends AppCompatActivity {
         this.studentRepository = new StudentRepository(this);
 
         this.binding.toolbarNotifications.setNavigationOnClickListener(v -> finish());
+        this.binding.toolbarNotifications.inflateMenu(R.menu.menu_notifications);
+        this.binding.toolbarNotifications.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_notif_diagnostics) {
+                showNotificationSettingsDialog();
+                return true;
+            }
+            return false;
+        });
 
         this.adapter = new NotificationsAdapter(notification -> {
             boolean wasUnread = !notification.isRead();
@@ -133,5 +141,67 @@ public class NotificationsActivity extends AppCompatActivity {
             binding.emptyViewNotif.setVisibility(View.GONE);
             binding.rvNotifications.setVisibility(View.VISIBLE);
         }
+    }
+
+    private void showNotificationSettingsDialog() {
+        android.view.View dialogView = getLayoutInflater().inflate(R.layout.dialog_notification_settings, null);
+        android.widget.TextView tvPermission = dialogView.findViewById(R.id.tvSystemPermissionStatus);
+        android.widget.TextView tvToken = dialogView.findViewById(R.id.tvDeviceTokenPreview);
+        android.widget.TextView tvSync = dialogView.findViewById(R.id.tvServerSyncStatus);
+        com.google.android.material.button.MaterialButton btnCopy = dialogView.findViewById(R.id.btnCopyFcmToken);
+        com.google.android.material.button.MaterialButton btnResync = dialogView.findViewById(R.id.btnResyncToken);
+        com.google.android.material.button.MaterialButton btnSettings = dialogView.findViewById(R.id.btnOpenSystemSettings);
+
+        boolean enabled = com.quizora.app.notifications.NotificationHelper.areNotificationsEnabled(this);
+        if (enabled) {
+            tvPermission.setText("Notifications: Enabled");
+            tvPermission.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.status_success));
+            btnSettings.setVisibility(View.GONE);
+        } else {
+            tvPermission.setText("Notifications: Disabled / Blocked");
+            tvPermission.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.status_warning));
+            btnSettings.setVisibility(View.VISIBLE);
+        }
+
+        String token = com.quizora.app.notifications.NotificationTokenManager.getCachedToken(this);
+        if (token != null && !token.trim().isEmpty()) {
+            tvToken.setText(token);
+            tvSync.setText("Token registered with backend");
+            tvSync.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.status_success));
+        } else {
+            tvToken.setText("Fetching token...");
+            tvSync.setText("Requesting token from Google...");
+        }
+
+        btnCopy.setOnClickListener(v -> com.quizora.app.notifications.NotificationTokenManager.copyTokenToClipboard(this));
+
+        btnResync.setOnClickListener(v -> {
+            btnResync.setEnabled(false);
+            tvSync.setText("Syncing with backend...");
+            com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(this, true, new com.quizora.app.notifications.NotificationTokenManager.TokenSyncCallback() {
+                @Override
+                public void onSuccess(String syncedToken) {
+                    btnResync.setEnabled(true);
+                    tvToken.setText(syncedToken);
+                    tvSync.setText("Successfully registered with backend server");
+                    tvSync.setTextColor(androidx.core.content.ContextCompat.getColor(NotificationsActivity.this, R.color.status_success));
+                }
+
+                @Override
+                public void onError(String message) {
+                    btnResync.setEnabled(true);
+                    tvSync.setText("Sync error: " + message);
+                    tvSync.setTextColor(androidx.core.content.ContextCompat.getColor(NotificationsActivity.this, R.color.status_danger));
+                }
+            });
+        });
+
+        btnSettings.setOnClickListener(v -> com.quizora.app.notifications.NotificationHelper.openNotificationSettings(this));
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Notification Status & Settings")
+                .setView(dialogView)
+                .setPositiveButton("Done", null)
+                .show();
     }
 }

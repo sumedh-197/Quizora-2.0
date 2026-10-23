@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Quizora 2.0 - Database Configuration Template
  *
- * Copy this file to `backend/config/db.local.php` on your InfinityFree server:
+ * Copy this file to 'backend/config/db.local.php' on your InfinityFree server:
  * htdocs/Quizora/backend/config/db.local.php
  *
  * NOTE: InfinityFree shared hosting does NOT support system environment variables.

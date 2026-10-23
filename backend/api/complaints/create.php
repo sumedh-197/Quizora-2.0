@@ -103,6 +103,25 @@ try {
 
     $pdo->commit();
 
+    // FCM Push Notification to Active Admins
+    try {
+        require_once __DIR__ . '/../../helpers/fcm_sender.php';
+        FcmSender::sendToAdmins(
+            "New Support Ticket: {$complaintCode}",
+            "Student raised: " . (mb_strlen($title) > 60 ? mb_substr($title, 0, 57) . '...' : $title),
+            [
+                'type' => 'SUPPORT_NEW',
+                'target_screen' => 'ADMIN_COMPLAINTS',
+                'complaint_id' => (string)$complaintId,
+                'complaint_code' => $complaintCode,
+                'category' => 'SUPPORT',
+                'channel_id' => 'quizora_support_channel'
+            ]
+        );
+    } catch (Throwable $fcmErr) {
+        error_log("FCM notify admin error: " . $fcmErr->getMessage());
+    }
+
     Response::success("Complaint submitted successfully", [
         'id' => $complaintId,
         'complaint_code' => $complaintCode,

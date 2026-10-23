@@ -18,4 +18,7 @@ local.properties
 debug.keystore
 backend/config/db.local.php
 backend/config/smtp.local.php
+backend/config/fcm.local.php
 backend/config/firebase_service_account.json
+backend/config/firebase_credentials.json
+backend/config/*.local.php

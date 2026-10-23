@@ -1,11 +1,15 @@
 package com.quizora.app.notifications;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
@@ -24,17 +28,24 @@ import retrofit2.Response;
 
 /**
  * Manages FCM registration tokens:
- * - Persistent client-side caching
- * - Authenticated server registration
- * - Clean deactivation upon logout / account switching
- * - Safe logging (never logs complete tokens or credentials)
+ * - Persistent client-side caching & accurate backend sync tracking
+ * - Authenticated server registration via /api/device/token.php
+ * - Clean server deactivation upon logout / account switching
+ * - Safe logging with preview redaction
+ * - Diagnostic token inspection and clipboard utilities for Firebase Console tests
  */
 public class NotificationTokenManager {
 
     private static final String TAG = "NotificationTokenMgr";
     private static final String PREF_NAME = "quizora_fcm_prefs";
     private static final String KEY_CACHED_TOKEN = "cached_fcm_token";
-    private static final String KEY_REGISTERED_USER_ID = "registered_user_id";
+    private static final String KEY_LAST_SYNCED_TOKEN = "last_synced_fcm_token";
+    private static final String KEY_LAST_SYNCED_USER_ID = "last_synced_user_id";
+
+    public interface TokenSyncCallback {
+        void onSuccess(String token);
+        void onError(String message);
+    }
 
     /**
      * Retrieves the locally cached FCM token, or null if none is saved.
@@ -73,19 +84,24 @@ public class NotificationTokenManager {
 
         SessionManager session = SessionManager.getInstance(context);
         if (session.isLoggedIn()) {
-            registerTokenWithBackend(context, token);
+            registerTokenWithBackend(context, token, true, null);
         }
     }
 
     /**
-     * Syncs the current FCM registration token with the backend if the user is authenticated.
+     * Syncs the current FCM registration token with the backend.
      */
     public static void syncDeviceToken(Context context) {
+        syncDeviceToken(context, false, null);
+    }
+
+    public static void syncDeviceToken(Context context, boolean force, @Nullable TokenSyncCallback callback) {
         if (context == null) return;
 
         Context appCtx = context.getApplicationContext();
         SessionManager session = SessionManager.getInstance(appCtx);
         if (!session.isLoggedIn()) {
+            if (callback != null) callback.onError("User not logged in");
             return;
         }
 
@@ -94,7 +110,15 @@ public class NotificationTokenManager {
                 @Override
                 public void onComplete(@NonNull Task<String> task) {
                     if (!task.isSuccessful() || task.getResult() == null) {
-                        Log.w(TAG, "Fetching FCM registration token failed: " + (task.getException() != null ? task.getException().getMessage() : "Unknown"));
+                        String err = task.getException() != null ? task.getException().getMessage() : "Unknown error";
+                        Log.w(TAG, "Fetching FCM registration token failed: " + err);
+                        String cached = getCachedToken(appCtx);
+                        if (cached != null && !cached.trim().isEmpty()) {
+                            Log.i(TAG, "Falling back to cached FCM token for server registration");
+                            registerTokenWithBackend(appCtx, cached, force, callback);
+                            return;
+                        }
+                        if (callback != null) callback.onError("FCM token fetch failed: " + err);
                         return;
                     }
 
@@ -102,33 +126,45 @@ public class NotificationTokenManager {
                     saveCachedToken(appCtx, token);
                     logSafeToken("Retrieved FCM token", token);
 
-                    registerTokenWithBackend(appCtx, token);
+                    registerTokenWithBackend(appCtx, token, force, callback);
                 }
             });
         } catch (Exception e) {
             Log.e(TAG, "Failed to initialize FirebaseMessaging getToken: " + e.getMessage());
+            if (callback != null) callback.onError("FirebaseMessaging init error: " + e.getMessage());
         }
     }
 
     /**
      * Registers the token with the backend server via authenticated HTTPS POST.
      */
-    public static void registerTokenWithBackend(Context context, String token) {
-        if (context == null || token == null || token.trim().isEmpty()) return;
+    public static void registerTokenWithBackend(
+            Context context,
+            String token,
+            boolean force,
+            @Nullable TokenSyncCallback callback
+    ) {
+        if (context == null || token == null || token.trim().isEmpty()) {
+            if (callback != null) callback.onError("Token is empty");
+            return;
+        }
 
         Context appCtx = context.getApplicationContext();
         SessionManager session = SessionManager.getInstance(appCtx);
         if (!session.isLoggedIn()) {
+            if (callback != null) callback.onError("Session is not logged in");
             return;
         }
 
         int currentUserId = session.getUserId();
         SharedPreferences prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        int lastRegisteredUser = prefs.getInt(KEY_REGISTERED_USER_ID, -1);
-        String lastToken = prefs.getString(KEY_CACHED_TOKEN, "");
+        int lastSyncedUser = prefs.getInt(KEY_LAST_SYNCED_USER_ID, -1);
+        String lastSyncedToken = prefs.getString(KEY_LAST_SYNCED_TOKEN, "");
 
-        // If already registered for this user with same token, skip redundant network call
-        if (currentUserId == lastRegisteredUser && token.equals(lastToken)) {
+        // If not forced and already confirmed synced for this user with same token, skip redundant call
+        if (!force && currentUserId == lastSyncedUser && token.equals(lastSyncedToken)) {
+            Log.d(TAG, "Token already verified synced with backend for user " + currentUserId);
+            if (callback != null) callback.onSuccess(token);
             return;
         }
 
@@ -137,7 +173,7 @@ public class NotificationTokenManager {
         Map<String, Object> body = new HashMap<>();
         body.put("fcm_token", token);
         body.put("platform", "ANDROID");
-        body.put("device_info", Build.MANUFACTURER + " " + Build.MODEL + " (Android " + Build.VERSION.RELEASE + ")");
+        body.put("device_info", Build.MANUFACTURER + " " + Build.MODEL + " (Android " + Build.VERSION.RELEASE + ", SDK " + Build.VERSION.SDK_INT + ")");
 
         api.registerDeviceToken(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override
@@ -145,25 +181,29 @@ public class NotificationTokenManager {
                                    @NonNull Response<ApiResponse<Map<String, Object>>> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     prefs.edit()
-                            .putInt(KEY_REGISTERED_USER_ID, currentUserId)
+                            .putInt(KEY_LAST_SYNCED_USER_ID, currentUserId)
+                            .putString(KEY_LAST_SYNCED_TOKEN, token)
                             .putString(KEY_CACHED_TOKEN, token)
                             .apply();
                     Log.d(TAG, "Device token registered with server successfully.");
+                    if (callback != null) callback.onSuccess(token);
                 } else {
-                    Log.w(TAG, "Server returned failure registering device token: " + response.code());
+                    String msg = response.body() != null ? response.body().getMessage() : "HTTP " + response.code();
+                    Log.w(TAG, "Server returned failure registering device token: " + msg);
+                    if (callback != null) callback.onError("Server registration failed: " + msg);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse<Map<String, Object>>> call, @NonNull Throwable t) {
                 Log.w(TAG, "Network failure registering device token: " + t.getMessage());
+                if (callback != null) callback.onError("Network error: " + t.getMessage());
             }
         });
     }
 
     /**
      * Deactivates the token on the server upon user logout.
-     * Guarantees subsequent notifications for this user will not deliver to this device.
      */
     public static void deactivateTokenOnLogout(Context context, Runnable onComplete) {
         if (context == null) {
@@ -199,6 +239,26 @@ public class NotificationTokenManager {
                 if (onComplete != null) onComplete.run();
             }
         });
+    }
+
+    /**
+     * Copies the device's FCM token to the system clipboard for testing in Firebase Console.
+     */
+    public static void copyTokenToClipboard(Context context) {
+        if (context == null) return;
+        String token = getCachedToken(context);
+        if (token == null || token.trim().isEmpty()) {
+            Toast.makeText(context, "FCM token not available yet. Please wait...", Toast.LENGTH_SHORT).show();
+            syncDeviceToken(context, true, null);
+            return;
+        }
+
+        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            ClipData clip = ClipData.newPlainText("Quizora FCM Token", token);
+            clipboard.setPrimaryClip(clip);
+            Toast.makeText(context, "FCM Token copied to clipboard!", Toast.LENGTH_SHORT).show();
+        }
     }
 
     /**

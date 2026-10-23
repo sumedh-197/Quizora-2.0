@@ -32,6 +32,7 @@ public class SplashActivity extends AppCompatActivity {
         setContentView(this.binding.getRoot());
         this.sessionManager = SessionManager.getInstance(this);
         this.apiEndpoints = ApiClient.getEndpoints(this);
+        com.quizora.app.notifications.NotificationHelper.createNotificationChannels(this);
         checkVersionAndProceed();
     }
 
@@ -89,11 +90,19 @@ public class SplashActivity extends AppCompatActivity {
                 navigateToAuth("ACCOUNT_INACTIVE", "Your account has been deactivated.");
                 return;
             } else if ("ADMIN".equalsIgnoreCase(role)) {
-                startActivity(new Intent(this, (Class<?>) AdminMainActivity.class));
+                Intent intent = new Intent(this, (Class<?>) AdminMainActivity.class);
+                if (getIntent() != null && getIntent().getExtras() != null) {
+                    intent.putExtras(getIntent().getExtras());
+                }
+                startActivity(intent);
                 finish();
                 return;
             } else if ("APPROVED".equalsIgnoreCase(approval)) {
-                startActivity(new Intent(this, (Class<?>) StudentMainActivity.class));
+                Intent intent = new Intent(this, (Class<?>) StudentMainActivity.class);
+                if (getIntent() != null && getIntent().getExtras() != null) {
+                    intent.putExtras(getIntent().getExtras());
+                }
+                startActivity(intent);
                 finish();
                 return;
             } else {
@@ -120,7 +129,11 @@ public class SplashActivity extends AppCompatActivity {
                     }
                     if ("APPROVED".equalsIgnoreCase(user.getApprovalStatus())) {
                         sessionManager.saveUser(user);
-                        startActivity(new Intent(SplashActivity.this, (Class<?>) StudentMainActivity.class));
+                        Intent intent = new Intent(SplashActivity.this, (Class<?>) StudentMainActivity.class);
+                        if (getIntent() != null && getIntent().getExtras() != null) {
+                            intent.putExtras(getIntent().getExtras());
+                        }
+                        startActivity(intent);
                         finish();
                         return;
                     }

@@ -1,0 +1,11 @@
+# Protect all sensitive configuration files, database credentials, and Firebase service account keys
+# Compatible with Apache 2.2, Apache 2.4, LiteSpeed, and OpenLiteSpeed
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order Deny,Allow
+    Deny from all
+</IfModule>
+
+Options -Indexes -ExecCGI

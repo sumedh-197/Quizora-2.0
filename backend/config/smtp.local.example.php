@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Quizora 2.0 - Local SMTP Configuration Template
  *
- * Copy this file to `backend/config/smtp.local.php` to configure local SMTP settings.
+ * Copy this file to 'backend/config/smtp.local.php' to configure local SMTP settings.
  * This file is excluded from version control (.gitignore) to keep credentials secure.
  * NEVER hardcode actual credentials into repository files or public reports.
  */

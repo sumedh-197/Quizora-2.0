@@ -14,6 +14,13 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 class AuthMiddleware {
+    /**
+     * Alias for authenticate()
+     */
+    public static function requireAuth(): array {
+        return self::authenticate();
+    }
+
     public static function authenticate(): array {
         $authHeader = '';
         if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {

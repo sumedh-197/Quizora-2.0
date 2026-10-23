@@ -19,7 +19,13 @@
     CGIPassAuth On
 </IfModule>
 
-# Security: Deny direct access to hidden files (.env, .git, etc.)
-<FilesMatch "^\.">
-    Require all denied
+# Security: Deny direct access to hidden files (.env, .git, etc.) and credential/schema extensions
+<FilesMatch "^\.|\.(json|sql|example|log|key|pem)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Deny,Allow
+        Deny from all
+    </IfModule>
 </FilesMatch>

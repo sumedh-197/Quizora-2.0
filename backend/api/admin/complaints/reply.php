@@ -112,7 +112,8 @@ try {
         [
             'category'      => 'SUPPORT',
             'target_screen' => 'complaint_details',
-            'complaint_id'  => (string)$complaintId
+            'complaint_id'  => (string)$complaintId,
+            'channel_id'    => 'quizora_support_channel'
         ]
     );
 

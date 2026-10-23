@@ -24,6 +24,11 @@ public class AdminMainActivity extends AppCompatActivity {
     private ActivityAdminMainBinding binding;
     private SessionManager sessionManager;
 
+    private final androidx.activity.result.ActivityResultLauncher<String> requestPermissionLauncher =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), isGranted -> {
+                com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(AdminMainActivity.this, true, null);
+            });
+
     /* JADX INFO: Access modifiers changed from: protected */
     @Override // androidx.fragment.app.FragmentActivity, androidx.activity.ComponentActivity, androidx.core.app.ComponentActivity, android.app.Activity
     public void onCreate(Bundle savedInstanceState) {
@@ -32,7 +37,10 @@ public class AdminMainActivity extends AppCompatActivity {
         setContentView(this.binding.getRoot());
         this.sessionManager = SessionManager.getInstance(this);
         this.authRepository = new AuthRepository(this);
-        com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(this);
+
+        checkNotificationPermission();
+        handleNotificationPayload(getIntent());
+
         this.binding.btnAdminNotifications.setOnClickListener(v -> {
             startActivity(new Intent(AdminMainActivity.this, AdminNotificationsActivity.class));
         });
@@ -61,12 +69,61 @@ public class AdminMainActivity extends AppCompatActivity {
         }
     }
 
+    private void checkNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(this);
+            } else {
+                android.content.SharedPreferences prefs = getSharedPreferences("quizora_fcm_prefs", MODE_PRIVATE);
+                boolean hasPrompted = prefs.getBoolean("has_prompted_admin_notifications", false);
+                if (!hasPrompted) {
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                            .setTitle("Institutional Alerts & Inquiries")
+                            .setMessage("Enable notifications to receive alerts when students submit urgent support complaints, assessment submissions, or registration requests.")
+                            .setPositiveButton("Enable Notifications", (dialog, which) -> {
+                                prefs.edit().putBoolean("has_prompted_admin_notifications", true).apply();
+                                requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+                            })
+                            .setNegativeButton("Not Now", (dialog, which) -> {
+                                prefs.edit().putBoolean("has_prompted_admin_notifications", true).apply();
+                            })
+                            .setCancelable(false)
+                            .show();
+                }
+            }
+        } else {
+            com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(this);
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleNotificationPayload(intent);
         if (intent != null && "PENDING_STUDENTS".equals(intent.getStringExtra("NAVIGATE_TO"))) {
             navigateToStudentsTab("PENDING");
+        }
+    }
+
+    private void handleNotificationPayload(Intent intent) {
+        if (intent == null || intent.getExtras() == null) return;
+        Bundle extras = intent.getExtras();
+
+        String targetScreen = extras.getString("target_screen");
+        int complaintId = 0;
+        try {
+            if (extras.containsKey("complaint_id")) {
+                Object v = extras.get("complaint_id");
+                complaintId = v instanceof Integer ? (Integer) v : Integer.parseInt(String.valueOf(v));
+            }
+        } catch (Throwable ignored) {}
+
+        if (("admin_complaint_details".equalsIgnoreCase(targetScreen) || "complaint_details".equalsIgnoreCase(targetScreen)) && complaintId > 0) {
+            Intent dIntent = new Intent(this, AdminComplaintDetailsActivity.class);
+            dIntent.putExtra("complaint_id", complaintId);
+            startActivity(dIntent);
         }
     }
 

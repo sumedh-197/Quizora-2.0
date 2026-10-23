@@ -36,7 +36,7 @@ public class StudentMainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String> requestPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                NotificationTokenManager.syncDeviceToken(StudentMainActivity.this);
+                NotificationTokenManager.syncDeviceToken(StudentMainActivity.this, true, null);
             });
 
     @Override
@@ -56,6 +56,7 @@ public class StudentMainActivity extends AppCompatActivity {
         updateNotificationBadge(0);
         refreshNotificationBadge();
         checkNotificationPermission();
+        handleNotificationPayload(getIntent());
 
         this.binding.btnNotifications.setOnClickListener(v -> {
             Intent intent = new Intent(StudentMainActivity.this, NotificationsActivity.class);
@@ -186,13 +187,83 @@ public class StudentMainActivity extends AppCompatActivity {
     private void checkNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED) {
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-            } else {
+                    == PackageManager.PERMISSION_GRANTED) {
                 NotificationTokenManager.syncDeviceToken(this);
+            } else {
+                android.content.SharedPreferences prefs = getSharedPreferences("quizora_fcm_prefs", MODE_PRIVATE);
+                boolean hasPrompted = prefs.getBoolean("has_prompted_notifications", false);
+                if (!hasPrompted) {
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                            .setTitle("Stay Updated on Exams & Results")
+                            .setMessage("Enable notifications to receive timely alerts for upcoming assessments, live test deadlines, published results, and institutional announcements.")
+                            .setPositiveButton("Enable Notifications", (dialog, which) -> {
+                                prefs.edit().putBoolean("has_prompted_notifications", true).apply();
+                                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                            })
+                            .setNegativeButton("Not Now", (dialog, which) -> {
+                                prefs.edit().putBoolean("has_prompted_notifications", true).apply();
+                            })
+                            .setCancelable(false)
+                            .show();
+                }
             }
         } else {
             NotificationTokenManager.syncDeviceToken(this);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationPayload(intent);
+    }
+
+    public void handleNotificationPayload(Intent intent) {
+        if (intent == null || intent.getExtras() == null) return;
+        Bundle extras = intent.getExtras();
+
+        String targetScreen = extras.getString("target_screen");
+        String category = extras.getString("category");
+
+        int testId = 0;
+        int attemptId = 0;
+        int complaintId = 0;
+
+        try {
+            if (extras.containsKey("test_id")) {
+                Object v = extras.get("test_id");
+                testId = v instanceof Integer ? (Integer) v : Integer.parseInt(String.valueOf(v));
+            }
+            if (extras.containsKey("attempt_id")) {
+                Object v = extras.get("attempt_id");
+                attemptId = v instanceof Integer ? (Integer) v : Integer.parseInt(String.valueOf(v));
+            }
+            if (extras.containsKey("complaint_id")) {
+                Object v = extras.get("complaint_id");
+                complaintId = v instanceof Integer ? (Integer) v : Integer.parseInt(String.valueOf(v));
+            }
+        } catch (Throwable ignored) {}
+
+        if ("test_details".equalsIgnoreCase(targetScreen) || "TEST".equalsIgnoreCase(category)) {
+            if (testId > 0) {
+                Intent dIntent = new Intent(this, TestInstructionsActivity.class);
+                dIntent.putExtra(TestInstructionsActivity.EXTRA_TEST_ID, testId);
+                startActivity(dIntent);
+            }
+        } else if ("test_result".equalsIgnoreCase(targetScreen) || "RESULT".equalsIgnoreCase(category)) {
+            if (attemptId > 0 || testId > 0) {
+                Intent dIntent = new Intent(this, TestResultActivity.class);
+                if (attemptId > 0) dIntent.putExtra(TestResultActivity.EXTRA_ATTEMPT_ID, attemptId);
+                if (testId > 0) dIntent.putExtra(TestResultActivity.EXTRA_TEST_ID, testId);
+                startActivity(dIntent);
+            }
+        } else if ("complaint_details".equalsIgnoreCase(targetScreen) || "SUPPORT".equalsIgnoreCase(category)) {
+            if (complaintId > 0) {
+                Intent dIntent = new Intent(this, StudentComplaintDetailsActivity.class);
+                dIntent.putExtra(StudentComplaintDetailsActivity.EXTRA_COMPLAINT_ID, complaintId);
+                startActivity(dIntent);
+            }
         }
     }
 
