@@ -79,6 +79,22 @@ $msgStmt = $pdo->prepare("
 $msgStmt->execute([':id' => $complaintId]);
 $messages = $msgStmt->fetchAll(PDO::FETCH_ASSOC);
 
+foreach ($messages as &$msg) {
+    $rawUrl = $msg['attachment_url'] ?? null;
+    $urls = [];
+    if (!empty($rawUrl)) {
+        $parts = explode(',', (string)$rawUrl);
+        foreach ($parts as $p) {
+            $pt = trim($p);
+            if ($pt !== '') {
+                $urls[] = $pt;
+            }
+        }
+    }
+    $msg['attachment_urls'] = $urls;
+}
+unset($msg);
+
 Response::success("Complaint details retrieved successfully", [
     'complaint' => $complaint,
     'messages' => $messages

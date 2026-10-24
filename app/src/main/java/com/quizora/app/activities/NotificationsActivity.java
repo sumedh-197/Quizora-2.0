@@ -42,6 +42,10 @@ public class NotificationsActivity extends AppCompatActivity {
             if (wasUnread) {
                 notification.setRead(true);
                 adapter.notifyDataSetChanged();
+                com.quizora.app.notifications.NotificationBadgeManager.markAsRead(
+                        NotificationsActivity.this,
+                        String.valueOf(notification.getNotificationId())
+                );
                 studentRepository.markNotificationRead(notification.getNotificationId(), new StudentRepository.ApiCallback<Void>() {
                     @Override
                     public void onSuccess(Void data, String message) {
@@ -98,6 +102,7 @@ public class NotificationsActivity extends AppCompatActivity {
                 if (data != null) {
                     allNotifications.addAll(data);
                 }
+                com.quizora.app.notifications.NotificationBadgeManager.syncServerNotifications(NotificationsActivity.this, allNotifications);
                 applyFilter();
             }
 

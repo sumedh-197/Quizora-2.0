@@ -139,6 +139,15 @@ if ($method === 'POST') {
     $audience = isset($input['audience']) ? strtoupper(trim((string)$input['audience'])) : 'STUDENT';
     $translations = isset($input['translations']) && is_array($input['translations']) ? $input['translations'] : [];
 
+    // Enforce English-only rule: Multilingual translations are handled automatically by the assistant
+    if (isset($translations['en']) && is_array($translations['en'])) {
+        $qEn = trim((string)($translations['en']['question'] ?? ''));
+        $aEn = trim((string)($translations['en']['answer'] ?? ''));
+        if (preg_match('/[\x{0900}-\x{097F}]/u', $qEn) || preg_match('/[\x{0900}-\x{097F}]/u', $aEn)) {
+            Response::error("FAQs must be entered in English only. Multilingual translations are automatically handled by Quizora Assistant.", "ENGLISH_ONLY_REQUIRED", 422);
+        }
+    }
+
     $pdo = Database::getConnection();
 
     // Safe detection if audience column exists

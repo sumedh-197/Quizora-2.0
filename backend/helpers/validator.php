@@ -48,4 +48,66 @@ class Validator {
             Response::error("Password must be at least 6 characters long", "WEAK_PASSWORD", 422);
         }
     }
+
+    /**
+     * Validates and sanitizes complaint image attachment URLs.
+     * Enforces maximum of 3 attachments, safe pathing under uploads/complaints/,
+     * and valid image extensions (jpeg, jpg, png, webp).
+     *
+     * @param array $input JSON request payload
+     * @return array Array of sanitized relative attachment URLs (0 to 3 items)
+     */
+    public static function validateAttachmentUrls(array $input): array {
+        $urls = [];
+        if (isset($input['attachment_urls']) && is_array($input['attachment_urls'])) {
+            foreach ($input['attachment_urls'] as $item) {
+                if (is_string($item)) {
+                    $trimmed = trim($item);
+                    if ($trimmed !== '') {
+                        $urls[] = $trimmed;
+                    }
+                }
+            }
+        } elseif (!empty($input['attachment_url']) && is_string($input['attachment_url'])) {
+            $trimmed = trim($input['attachment_url']);
+            if ($trimmed !== '') {
+                $parts = explode(',', $trimmed);
+                foreach ($parts as $p) {
+                    $pt = trim($p);
+                    if ($pt !== '') {
+                        $urls[] = $pt;
+                    }
+                }
+            }
+        }
+
+        if (count($urls) > 3) {
+            Response::error(
+                "Maximum limit reached: You can attach at most 3 images.",
+                "ATTACHMENT_LIMIT_EXCEEDED",
+                422
+            );
+        }
+
+        $sanitized = [];
+        foreach ($urls as $url) {
+            $path = $url;
+            if (preg_match('#^https?://[^/]+/(.*)$#i', $url, $m)) {
+                $path = $m[1];
+            }
+            $path = ltrim($path, '/');
+
+            if (strpos($path, '..') !== false || strpos($path, '\\') !== false) {
+                Response::error("Invalid attachment URL: path traversal prohibited.", "INVALID_ATTACHMENT_URL", 422);
+            }
+
+            if (!preg_match('#^uploads/complaints/[a-zA-Z0-9_\-\.]+\.(jpe?g|png|webp)$#i', $path)) {
+                Response::error("Invalid attachment URL: must be an uploaded complaint image (JPEG, PNG, or WebP).", "INVALID_ATTACHMENT_URL", 422);
+            }
+
+            $sanitized[] = $path;
+        }
+
+        return $sanitized;
+    }
 }

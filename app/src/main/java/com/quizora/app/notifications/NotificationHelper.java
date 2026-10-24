@@ -173,6 +173,9 @@ public class NotificationHelper {
             channelId = CHANNEL_SUPPORT_ID;
         }
 
+        String notifIdStr = dataPayload != null ? (dataPayload.get("notification_id") != null ? dataPayload.get("notification_id") : dataPayload.get("id")) : null;
+        int unreadCount = NotificationBadgeManager.recordIncomingNotification(context, notifIdStr);
+
         int notificationId = NOTIFICATION_ID_GENERATOR.incrementAndGet();
 
         PendingIntent pendingIntent = createDeepLinkPendingIntent(context, targetScreen, category, dataPayload, notificationId);
@@ -192,6 +195,7 @@ public class NotificationHelper {
                 .setSound(defaultSoundUri)
                 .setShowWhen(true)
                 .setWhen(System.currentTimeMillis())
+                .setNumber(unreadCount)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pendingIntent);

@@ -457,6 +457,15 @@ class ChatbotEngine {
             ];
         }
 
+        // Check approved database/static FAQs
+        $faqMatches = self::searchFaqs($query, $lang);
+        if (!empty($faqMatches) && $faqMatches[0]['score'] >= 50) {
+            return [
+                'status' => 'FAQ_MATCH',
+                'faq' => $faqMatches[0]
+            ];
+        }
+
         // Multiple possible ambiguous matches
         $candidateKeys = array_slice(array_keys($scores), 0, 3);
         $candidates = [];
@@ -471,6 +480,116 @@ class ChatbotEngine {
             'status' => 'AMBIGUOUS',
             'candidates' => $candidates
         ];
+    }
+
+    /**
+     * Search database and static FAQs for matching student queries
+     */
+    public static function searchFaqs(string $query, string $lang = self::LANG_EN): array {
+        $normalized = mb_strtolower(trim($query), 'UTF-8');
+        $clean = preg_replace('/[?!.,;:_\-\/\\\\]+/u', ' ', $normalized);
+        $clean = preg_replace('/\s+/u', ' ', $clean);
+        $tokens = array_filter(explode(' ', $clean), function($t) { return mb_strlen($t) >= 3; });
+
+        if (empty($clean)) {
+            return [];
+        }
+
+        $results = [];
+
+        // 1. Search database if available
+        if (class_exists('Database')) {
+            try {
+                $pdo = Database::getConnection();
+                $stmt = $pdo->query("
+                    SELECT f.id, f.category_key, t.language_code, t.question, t.answer
+                    FROM help_faqs f
+                    JOIN help_faq_translations t ON t.faq_id = f.id
+                    WHERE f.is_published = 1
+                ");
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $byFaq = [];
+                foreach ($rows as $r) {
+                    $id = (int)$r['id'];
+                    if (!isset($byFaq[$id])) {
+                        $byFaq[$id] = [
+                            'id' => $id,
+                            'category' => $r['category_key'],
+                            'translations' => []
+                        ];
+                    }
+                    $byFaq[$id]['translations'][$r['language_code']] = [
+                        'question' => $r['question'],
+                        'answer' => $r['answer']
+                    ];
+                }
+
+                foreach ($byFaq as $id => $faq) {
+                    $score = 0;
+                    foreach ($faq['translations'] as $tLang => $tData) {
+                        $qNorm = mb_strtolower(trim($tData['question']), 'UTF-8');
+                        if ($clean === $qNorm || mb_strpos($clean, $qNorm) !== false || mb_strpos($qNorm, $clean) !== false) {
+                            $score = max($score, 80);
+                        } else {
+                            $qTokens = array_filter(explode(' ', preg_replace('/[?!.,;:_\-\/\\\\]+/u', ' ', $qNorm)));
+                            $intersect = array_intersect($tokens, $qTokens);
+                            if (!empty($intersect)) {
+                                $score = max($score, count($intersect) * 20);
+                            }
+                        }
+                    }
+                    if ($score >= 40) {
+                        $preferred = $faq['translations'][$lang] ?? ($faq['translations']['en'] ?? reset($faq['translations']));
+                        $results[] = [
+                            'id' => $id,
+                            'score' => $score,
+                            'category' => $faq['category'],
+                            'question' => $preferred['question'],
+                            'answer' => $preferred['answer']
+                        ];
+                    }
+                }
+            } catch (Throwable $e) {}
+        }
+
+        // 2. Also check static FAQs
+        if (empty($results)) {
+            foreach (self::getFaqs($lang) as $sf) {
+                $score = 0;
+                foreach (['en', 'hi', 'mr'] as $l) {
+                    if (isset($sf['question'][$l])) {
+                        $qNorm = mb_strtolower(trim($sf['question'][$l]), 'UTF-8');
+                        if ($clean === $qNorm || mb_strpos($clean, $qNorm) !== false || mb_strpos($qNorm, $clean) !== false) {
+                            $score = max($score, 80);
+                        } else {
+                            $qTokens = array_filter(explode(' ', preg_replace('/[?!.,;:_\-\/\\\\]+/u', ' ', $qNorm)));
+                            $intersect = array_intersect($tokens, $qTokens);
+                            if (!empty($intersect)) {
+                                $score = max($score, count($intersect) * 20);
+                            }
+                        }
+                    }
+                }
+                if ($score >= 40) {
+                    $results[] = [
+                        'id' => (int)$sf['id'],
+                        'score' => $score,
+                        'category' => 'general',
+                        'question' => $sf['question'][$lang] ?? $sf['question']['en'],
+                        'answer' => $sf['answer'][$lang] ?? $sf['answer']['en']
+                    ];
+                }
+            }
+        }
+
+        if (!empty($results)) {
+            usort($results, function($a, $b) {
+                return $b['score'] <=> $a['score'];
+            });
+        }
+
+        return $results;
     }
 
     /**

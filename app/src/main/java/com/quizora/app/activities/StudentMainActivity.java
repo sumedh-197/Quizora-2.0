@@ -53,7 +53,8 @@ public class StudentMainActivity extends AppCompatActivity {
             binding.bottomNavStudent.setSelectedItemId(R.id.nav_student_home);
         });
 
-        updateNotificationBadge(0);
+        com.quizora.app.notifications.NotificationBadgeManager.addListener(badgeListener);
+        updateNotificationBadge(com.quizora.app.notifications.NotificationBadgeManager.getUnreadCount(this));
         refreshNotificationBadge();
         checkNotificationPermission();
         handleNotificationPayload(getIntent());
@@ -122,32 +123,32 @@ public class StudentMainActivity extends AppCompatActivity {
         });
     }
 
+    private final com.quizora.app.notifications.NotificationBadgeManager.OnBadgeCountChangeListener badgeListener = this::updateNotificationBadge;
+
     @Override
     protected void onResume() {
         super.onResume();
         refreshNotificationBadge();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        com.quizora.app.notifications.NotificationBadgeManager.removeListener(badgeListener);
+    }
+
     public void refreshNotificationBadge() {
         if (studentRepository == null) return;
+        updateNotificationBadge(com.quizora.app.notifications.NotificationBadgeManager.getUnreadCount(this));
         studentRepository.getNotifications(new StudentRepository.ApiCallback<List<NotificationModel>>() {
             @Override
             public void onSuccess(List<NotificationModel> data, String message) {
-                int unread = 0;
-                if (data != null) {
-                    for (NotificationModel n : data) {
-                        if (!n.isRead()) {
-                            unread++;
-                        }
-                    }
-                }
-                updateNotificationBadge(unread);
+                com.quizora.app.notifications.NotificationBadgeManager.syncServerNotifications(StudentMainActivity.this, data);
             }
 
             @Override
             public void onError(String errorCode, String message) {
-                // On failure, do not falsely show unread indicator
-                updateNotificationBadge(0);
+                updateNotificationBadge(com.quizora.app.notifications.NotificationBadgeManager.getUnreadCount(StudentMainActivity.this));
             }
         });
     }
@@ -193,18 +194,10 @@ public class StudentMainActivity extends AppCompatActivity {
                 android.content.SharedPreferences prefs = getSharedPreferences("quizora_fcm_prefs", MODE_PRIVATE);
                 boolean hasPrompted = prefs.getBoolean("has_prompted_notifications", false);
                 if (!hasPrompted) {
-                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                            .setTitle("Stay Updated on Exams & Results")
-                            .setMessage("Enable notifications to receive timely alerts for upcoming assessments, live test deadlines, published results, and institutional announcements.")
-                            .setPositiveButton("Enable Notifications", (dialog, which) -> {
-                                prefs.edit().putBoolean("has_prompted_notifications", true).apply();
-                                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-                            })
-                            .setNegativeButton("Not Now", (dialog, which) -> {
-                                prefs.edit().putBoolean("has_prompted_notifications", true).apply();
-                            })
-                            .setCancelable(false)
-                            .show();
+                    prefs.edit().putBoolean("has_prompted_notifications", true).apply();
+                    requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                } else {
+                    NotificationTokenManager.syncDeviceToken(this);
                 }
             }
         } else {

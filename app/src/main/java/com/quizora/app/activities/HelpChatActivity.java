@@ -37,6 +37,7 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
     private String currentLanguage = "en";
     private String currentSessionId = null;
     private String lastFailedQuery = null;
+    private Map<String, String> lastPrefillContext = null;
     private static final String PREF_NAME = "quizora_help_chat";
     private static final String PREF_SESSION = "session_id";
     private static final String PREF_LANG = "language";
@@ -221,6 +222,20 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
                     .apply();
         }
 
+        if (data.containsKey("prefill_context") && data.get("prefill_context") instanceof Map) {
+            Map<?, ?> ctx = (Map<?, ?>) data.get("prefill_context");
+            lastPrefillContext = new HashMap<>();
+            if (ctx.containsKey("title") && ctx.get("title") != null) {
+                lastPrefillContext.put("title", String.valueOf(ctx.get("title")));
+            }
+            if (ctx.containsKey("description") && ctx.get("description") != null) {
+                lastPrefillContext.put("description", String.valueOf(ctx.get("description")));
+            }
+            if (ctx.containsKey("category") && ctx.get("category") != null) {
+                lastPrefillContext.put("category", String.valueOf(ctx.get("category")));
+            }
+        }
+
         String typeStr = data.containsKey("type") ? String.valueOf(data.get("type")) : "TEXT";
         String msgText = data.containsKey("message") ? String.valueOf(data.get("message")) : "";
 
@@ -282,7 +297,7 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
                 ambigMsg.setCandidates(candidates);
             }
             chatAdapter.addMessage(ambigMsg);
-        } else if ("WELCOME".equalsIgnoreCase(typeStr) || "NO_MATCH".equalsIgnoreCase(typeStr)) {
+        } else if ("WELCOME".equalsIgnoreCase(typeStr) || "NO_MATCH".equalsIgnoreCase(typeStr) || "CLARIFY".equalsIgnoreCase(typeStr)) {
             ChatMessageModel catMsg = new ChatMessageModel(
                     ChatMessageModel.Sender.BOT,
                     ChatMessageModel.Type.CATEGORIES,
@@ -292,14 +307,20 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
                 List<Map<String, String>> cats = (List<Map<String, String>>) data.get("categories");
                 catMsg.setCategories(cats);
             }
+            if (data.containsKey("options") && data.get("options") instanceof List) {
+                catMsg.setOptions((List<Map<String, String>>) data.get("options"));
+            }
             chatAdapter.addMessage(catMsg);
         } else {
-            // General text / resolved / escalation
+            // General text / resolved / escalation / FAQ_ANSWER
             ChatMessageModel textMsg = new ChatMessageModel(
                     ChatMessageModel.Sender.BOT,
                     ChatMessageModel.Type.TEXT,
                     msgText
             );
+            if (data.containsKey("options") && data.get("options") instanceof List) {
+                textMsg.setOptions((List<Map<String, String>>) data.get("options"));
+            }
             chatAdapter.addMessage(textMsg);
         }
 
@@ -369,6 +390,17 @@ public class HelpChatActivity extends AppCompatActivity implements HelpChatAdapt
             Intent intent = new Intent(this, RaiseComplaintActivity.class);
             if (problemKey != null) {
                 intent.putExtra("article_key", problemKey);
+            }
+            if (lastPrefillContext != null) {
+                if (lastPrefillContext.containsKey("title")) {
+                    intent.putExtra("prefill_title", lastPrefillContext.get("title"));
+                }
+                if (lastPrefillContext.containsKey("description")) {
+                    intent.putExtra("prefill_description", lastPrefillContext.get("description"));
+                }
+                if (lastPrefillContext.containsKey("category")) {
+                    intent.putExtra("prefill_category", lastPrefillContext.get("category"));
+                }
             }
             startActivity(intent);
             return;

@@ -151,15 +151,25 @@ public class SupportRepository {
     }
 
     public void replyToComplaint(int complaintId, String message, ApiCallback<Map<String, Object>> callback) {
-        replyToComplaint(complaintId, message, null, callback);
+        replyToComplaint(complaintId, message, (List<String>) null, callback);
     }
 
     public void replyToComplaint(int complaintId, String message, String attachmentUrl, ApiCallback<Map<String, Object>> callback) {
+        List<String> list = null;
+        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+            list = new ArrayList<>();
+            list.add(attachmentUrl.trim());
+        }
+        replyToComplaint(complaintId, message, list, callback);
+    }
+
+    public void replyToComplaint(int complaintId, String message, List<String> attachmentUrls, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> body = new HashMap<>();
         body.put("complaint_id", complaintId);
         body.put("message", message);
-        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
-            body.put("attachment_url", attachmentUrl.trim());
+        if (attachmentUrls != null && !attachmentUrls.isEmpty()) {
+            body.put("attachment_urls", attachmentUrls);
+            body.put("attachment_url", attachmentUrls.get(0));
         }
         this.endpoints.replyToComplaint(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override
@@ -228,15 +238,25 @@ public class SupportRepository {
     }
 
     public void adminReplyToComplaint(int complaintId, String message, ApiCallback<Map<String, Object>> callback) {
-        adminReplyToComplaint(complaintId, message, null, callback);
+        adminReplyToComplaint(complaintId, message, (List<String>) null, callback);
     }
 
     public void adminReplyToComplaint(int complaintId, String message, String attachmentUrl, ApiCallback<Map<String, Object>> callback) {
+        List<String> list = null;
+        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+            list = new ArrayList<>();
+            list.add(attachmentUrl.trim());
+        }
+        adminReplyToComplaint(complaintId, message, list, callback);
+    }
+
+    public void adminReplyToComplaint(int complaintId, String message, List<String> attachmentUrls, ApiCallback<Map<String, Object>> callback) {
         Map<String, Object> body = new HashMap<>();
         body.put("complaint_id", complaintId);
         body.put("message", message);
-        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
-            body.put("attachment_url", attachmentUrl.trim());
+        if (attachmentUrls != null && !attachmentUrls.isEmpty()) {
+            body.put("attachment_urls", attachmentUrls);
+            body.put("attachment_url", attachmentUrls.get(0));
         }
         this.endpoints.adminReplyToComplaint(body).enqueue(new Callback<ApiResponse<Map<String, Object>>>() {
             @Override

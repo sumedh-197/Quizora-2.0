@@ -78,18 +78,10 @@ public class AdminMainActivity extends AppCompatActivity {
                 android.content.SharedPreferences prefs = getSharedPreferences("quizora_fcm_prefs", MODE_PRIVATE);
                 boolean hasPrompted = prefs.getBoolean("has_prompted_admin_notifications", false);
                 if (!hasPrompted) {
-                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                            .setTitle("Institutional Alerts & Inquiries")
-                            .setMessage("Enable notifications to receive alerts when students submit urgent support complaints, assessment submissions, or registration requests.")
-                            .setPositiveButton("Enable Notifications", (dialog, which) -> {
-                                prefs.edit().putBoolean("has_prompted_admin_notifications", true).apply();
-                                requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
-                            })
-                            .setNegativeButton("Not Now", (dialog, which) -> {
-                                prefs.edit().putBoolean("has_prompted_admin_notifications", true).apply();
-                            })
-                            .setCancelable(false)
-                            .show();
+                    prefs.edit().putBoolean("has_prompted_admin_notifications", true).apply();
+                    requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+                } else {
+                    com.quizora.app.notifications.NotificationTokenManager.syncDeviceToken(this);
                 }
             }
         } else {

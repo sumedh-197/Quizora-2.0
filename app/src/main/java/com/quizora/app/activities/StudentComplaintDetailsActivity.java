@@ -5,6 +5,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -43,10 +46,7 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     private int complaintId = 0;
     private final Gson gson = new Gson();
 
-    private Uri selectedImageUri = null;
-    private byte[] selectedImageBytes = null;
-    private String selectedImageMime = "image/jpeg";
-    private String selectedImageFileName = "attachment.jpg";
+    private final List<RaiseComplaintActivity.AttachedImageItem> selectedAttachments = new ArrayList<>();
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -90,6 +90,12 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
         }
 
         binding.btnAttachImage.setOnClickListener(v -> {
+            if (selectedAttachments.size() >= 3) {
+                binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+                return;
+            }
+            binding.tvAttachmentLimitError.setVisibility(View.GONE);
+
             if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
                 pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
                         .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
@@ -106,35 +112,74 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     }
 
     private void processSelectedUri(Uri uri) {
-        selectedImageUri = uri;
-        binding.ivAttachmentPreview.setImageURI(uri);
-        binding.tvAttachmentName.setText("Preparing attachment...");
-        binding.layoutAttachmentPreview.setVisibility(View.VISIBLE);
+        if (selectedAttachments.size() >= 3) {
+            binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+            return;
+        }
 
         com.quizora.app.utils.ImageUploadHelper.prepareImageForUpload(this, uri, new com.quizora.app.utils.ImageUploadHelper.PrepareCallback() {
             @Override
             public void onSuccess(@androidx.annotation.NonNull com.quizora.app.utils.ImageUploadHelper.PreparedImage preparedImage) {
-                selectedImageBytes = preparedImage.getBytes();
-                selectedImageFileName = preparedImage.getFileName();
-                selectedImageMime = preparedImage.getMimeType();
-
-                long sizeKb = preparedImage.getFileSize() / 1024;
-                binding.tvAttachmentName.setText(selectedImageFileName + " (" + (sizeKb > 1024 ? String.format("%.1f MB", sizeKb / 1024.0) : sizeKb + " KB") + ")");
+                if (selectedAttachments.size() >= 3) {
+                    binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+                    return;
+                }
+                selectedAttachments.add(new RaiseComplaintActivity.AttachedImageItem(
+                        uri,
+                        preparedImage.getBytes(),
+                        preparedImage.getFileName(),
+                        preparedImage.getMimeType(),
+                        preparedImage.getFileSize()
+                ));
+                renderAttachmentThumbnails();
             }
 
             @Override
             public void onError(@androidx.annotation.NonNull String errorMessage) {
                 Toast.makeText(StudentComplaintDetailsActivity.this, errorMessage, Toast.LENGTH_LONG).show();
-                clearSelectedAttachment();
             }
         });
     }
 
+    private void renderAttachmentThumbnails() {
+        binding.containerAttachmentThumbnails.removeAllViews();
+        if (selectedAttachments.isEmpty()) {
+            binding.scrollAttachments.setVisibility(View.GONE);
+            binding.layoutAttachmentPreview.setVisibility(View.GONE);
+            binding.tvAttachmentLimitError.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.scrollAttachments.setVisibility(View.VISIBLE);
+
+        for (int i = 0; i < selectedAttachments.size(); i++) {
+            final int index = i;
+            RaiseComplaintActivity.AttachedImageItem item = selectedAttachments.get(i);
+            View thumbView = LayoutInflater.from(this).inflate(R.layout.item_attachment_thumbnail, binding.containerAttachmentThumbnails, false);
+            ImageView iv = thumbView.findViewById(R.id.ivThumbImage);
+            TextView tvName = thumbView.findViewById(R.id.tvThumbName);
+            TextView tvSize = thumbView.findViewById(R.id.tvThumbSize);
+            ImageButton btnRemove = thumbView.findViewById(R.id.btnRemoveThumb);
+
+            iv.setImageURI(item.uri);
+            tvName.setText(item.fileName != null ? item.fileName : ("image_" + (index + 1) + ".jpg"));
+            long sizeKb = item.fileSize / 1024;
+            tvSize.setText(sizeKb > 1024 ? String.format(java.util.Locale.US, "%.1f MB", sizeKb / 1024.0) : (sizeKb + " KB"));
+
+            btnRemove.setOnClickListener(v -> {
+                selectedAttachments.remove(index);
+                binding.tvAttachmentLimitError.setVisibility(View.GONE);
+                renderAttachmentThumbnails();
+            });
+
+            binding.containerAttachmentThumbnails.addView(thumbView);
+        }
+    }
+
     private void clearSelectedAttachment() {
-        selectedImageUri = null;
-        selectedImageBytes = null;
-        binding.ivAttachmentPreview.setImageDrawable(null);
-        binding.layoutAttachmentPreview.setVisibility(View.GONE);
+        selectedAttachments.clear();
+        binding.tvAttachmentLimitError.setVisibility(View.GONE);
+        renderAttachmentThumbnails();
     }
 
     private void populateHeader(ComplaintModel item) {
@@ -221,42 +266,67 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
         });
     }
 
+    private boolean isSendingReply = false;
+
     private void sendReply() {
+        if (isSendingReply) return;
+
         String msg = binding.etReplyMessage.getText() != null ? binding.etReplyMessage.getText().toString().trim() : "";
-        if (msg.isEmpty() && selectedImageBytes == null) {
+        if (msg.isEmpty() && selectedAttachments.isEmpty()) {
             return;
         }
         if (msg.isEmpty()) {
-            msg = "Attached image";
+            msg = "Attached " + (selectedAttachments.size() > 1 ? selectedAttachments.size() + " images" : "image");
         }
 
         final String finalMsg = msg;
-        binding.btnSendReply.setEnabled(false);
+        setReplySendingState(true);
 
-        if (selectedImageBytes != null) {
-            supportRepository.uploadComplaintImage(complaintId, selectedImageBytes, selectedImageFileName, selectedImageMime, new SupportRepository.ApiCallback<Map<String, Object>>() {
-                @Override
-                public void onSuccess(Map<String, Object> data, String message) {
-                    String attachmentUrl = data != null && data.containsKey("attachment_url") ? String.valueOf(data.get("attachment_url")) : null;
-                    postReplyMessage(finalMsg, attachmentUrl);
-                }
-
-                @Override
-                public void onError(String errorCode, String message) {
-                    binding.btnSendReply.setEnabled(true);
-                    Toast.makeText(StudentComplaintDetailsActivity.this, "Failed to upload image: " + message, Toast.LENGTH_LONG).show();
-                }
-            });
+        if (!selectedAttachments.isEmpty()) {
+            uploadAttachmentsAndReply(finalMsg, 0, new ArrayList<>());
         } else {
-            postReplyMessage(finalMsg, null);
+            postReplyMessage(finalMsg, new ArrayList<>());
         }
     }
 
-    private void postReplyMessage(String message, String attachmentUrl) {
-        supportRepository.replyToComplaint(complaintId, message, attachmentUrl, new SupportRepository.ApiCallback<Map<String, Object>>() {
+    private void setReplySendingState(boolean sending) {
+        isSendingReply = sending;
+        binding.btnSendReply.setEnabled(!sending);
+        binding.btnAttachImage.setEnabled(!sending);
+        binding.etReplyMessage.setEnabled(!sending);
+        binding.pbDetailsLoading.setVisibility(sending ? View.VISIBLE : View.GONE);
+    }
+
+    private void uploadAttachmentsAndReply(String message, int index, List<String> uploadedUrls) {
+        if (index >= selectedAttachments.size()) {
+            postReplyMessage(message, uploadedUrls);
+            return;
+        }
+
+        RaiseComplaintActivity.AttachedImageItem item = selectedAttachments.get(index);
+        supportRepository.uploadComplaintImage(complaintId, item.bytes, item.fileName, item.mimeType, new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String msg) {
+                String attachmentUrl = data != null && data.containsKey("attachment_url") ? String.valueOf(data.get("attachment_url")) : null;
+                if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+                    uploadedUrls.add(attachmentUrl.trim());
+                }
+                uploadAttachmentsAndReply(message, index + 1, uploadedUrls);
+            }
+
+            @Override
+            public void onError(String errorCode, String msg) {
+                setReplySendingState(false);
+                Toast.makeText(StudentComplaintDetailsActivity.this, "Failed to upload image " + (index + 1) + ": " + msg, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void postReplyMessage(String message, List<String> attachmentUrls) {
+        supportRepository.replyToComplaint(complaintId, message, attachmentUrls, new SupportRepository.ApiCallback<Map<String, Object>>() {
             @Override
             public void onSuccess(Map<String, Object> data, String message) {
-                binding.btnSendReply.setEnabled(true);
+                setReplySendingState(false);
                 binding.etReplyMessage.setText("");
                 clearSelectedAttachment();
                 Toast.makeText(StudentComplaintDetailsActivity.this, "Reply posted", Toast.LENGTH_SHORT).show();
@@ -265,7 +335,7 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
 
             @Override
             public void onError(String errorCode, String message) {
-                binding.btnSendReply.setEnabled(true);
+                setReplySendingState(false);
                 Toast.makeText(StudentComplaintDetailsActivity.this, message != null ? message : "Failed to send reply", Toast.LENGTH_SHORT).show();
             }
         });

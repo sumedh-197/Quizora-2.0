@@ -45,8 +45,7 @@ public class StudentComplaintsActivity extends AppCompatActivity {
         binding.rvComplaints.setAdapter(adapter);
 
         binding.btnRetryComplaints.setOnClickListener(v -> loadComplaints());
-        binding.btnEmptyRaiseComplaint.setOnClickListener(v -> openRaiseComplaint());
-        binding.fabRaiseComplaint.setOnClickListener(v -> openRaiseComplaint());
+        binding.btnEmptyRaiseComplaint.setOnClickListener(v -> openHelpChat());
 
         binding.chipGroupStatus.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
@@ -70,8 +69,8 @@ public class StudentComplaintsActivity extends AppCompatActivity {
         loadComplaints();
     }
 
-    private void openRaiseComplaint() {
-        Intent intent = new Intent(this, RaiseComplaintActivity.class);
+    private void openHelpChat() {
+        Intent intent = new Intent(this, HelpChatActivity.class);
         startActivity(intent);
     }
 

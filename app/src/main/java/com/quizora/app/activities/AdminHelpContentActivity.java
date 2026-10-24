@@ -212,6 +212,11 @@ public class AdminHelpContentActivity extends AppCompatActivity {
                         return;
                     }
 
+                    if (!isEnglishOnly(qEn) || !isEnglishOnly(aEn)) {
+                        Toast.makeText(this, "FAQs must be in English only. Multilingual translations are handled by Quizora Assistant.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
                     Map<String, Object> req = new HashMap<>();
                     if (existingId > 0) {
                         req.put("faq_id", existingId);
@@ -246,22 +251,143 @@ public class AdminHelpContentActivity extends AppCompatActivity {
                     }
 
                     req.put("translations", trans);
-
-                    supportRepository.saveAdminFaq(req, new SupportRepository.ApiCallback<Map<String, Object>>() {
-                        @Override
-                        public void onSuccess(Map<String, Object> data, String msg) {
-                            Toast.makeText(AdminHelpContentActivity.this, "Student FAQ saved successfully", Toast.LENGTH_SHORT).show();
-                            loadFaqs();
-                        }
-
-                        @Override
-                        public void onError(String errorCode, String msg) {
-                            Toast.makeText(AdminHelpContentActivity.this, "Save failed: " + msg, Toast.LENGTH_SHORT).show();
-                        }
-                    });
+                    saveAdminFaq(req);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private boolean isEnglishOnly(String text) {
+        if (text == null) return true;
+        for (char c : text.toCharArray()) {
+            if (Character.UnicodeBlock.of(c) == Character.UnicodeBlock.DEVANAGARI) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void loadArticles() {
+        supportRepository.getAdminHelpArticles(new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                // Articles loaded
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                Toast.makeText(AdminHelpContentActivity.this, "Failed to load articles: " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    public void loadCategories() {
+        supportRepository.getAdminCategories(new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                // Categories loaded
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                Toast.makeText(AdminHelpContentActivity.this, "Failed to load categories: " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    public void showEditArticleDialog(Map<String, Object> article) {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_edit_article, null);
+        EditText etKey = dialogView.findViewById(R.id.etArticleProblemKey);
+        EditText etCat = dialogView.findViewById(R.id.etArticleCategoryKey);
+        EditText etOrder = dialogView.findViewById(R.id.etArticleDisplayOrder);
+
+        if (article != null) {
+            if (article.containsKey("problem_key")) etKey.setText(String.valueOf(article.get("problem_key")));
+            if (article.containsKey("category_key")) etCat.setText(String.valueOf(article.get("category_key")));
+            if (article.containsKey("display_order")) etOrder.setText(String.valueOf(article.get("display_order")));
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(article == null ? "Add Help Article" : "Edit Help Article")
+                .setView(dialogView)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    Map<String, Object> req = new HashMap<>();
+                    req.put("problem_key", etKey.getText().toString().trim());
+                    req.put("category_key", etCat.getText().toString().trim());
+                    updateAdminHelpArticle(req);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    public void showAddCategoryDialog(Map<String, Object> category) {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_category, null);
+        EditText etKey = dialogView.findViewById(R.id.etCategoryKey);
+        EditText etIcon = dialogView.findViewById(R.id.etCategoryIcon);
+        EditText etOrder = dialogView.findViewById(R.id.etCategoryDisplayOrder);
+
+        if (category != null) {
+            if (category.containsKey("category_key")) etKey.setText(String.valueOf(category.get("category_key")));
+            if (category.containsKey("icon_name")) etIcon.setText(String.valueOf(category.get("icon_name")));
+            if (category.containsKey("display_order")) etOrder.setText(String.valueOf(category.get("display_order")));
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(category == null ? "Add Category" : "Edit Category")
+                .setView(dialogView)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    Map<String, Object> req = new HashMap<>();
+                    req.put("category_key", etKey.getText().toString().trim());
+                    req.put("icon_name", etIcon.getText().toString().trim());
+                    saveAdminCategory(req);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    public void updateAdminHelpArticle(Map<String, Object> req) {
+        supportRepository.updateAdminHelpArticle(req, new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String msg) {
+                Toast.makeText(AdminHelpContentActivity.this, "Help article updated", Toast.LENGTH_SHORT).show();
+                loadArticles();
+            }
+
+            @Override
+            public void onError(String errorCode, String msg) {
+                Toast.makeText(AdminHelpContentActivity.this, "Update failed: " + msg, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    public void saveAdminCategory(Map<String, Object> req) {
+        supportRepository.saveAdminCategory(req, new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String msg) {
+                Toast.makeText(AdminHelpContentActivity.this, "Category saved", Toast.LENGTH_SHORT).show();
+                loadCategories();
+            }
+
+            @Override
+            public void onError(String errorCode, String msg) {
+                Toast.makeText(AdminHelpContentActivity.this, "Save failed: " + msg, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    public void saveAdminFaq(Map<String, Object> req) {
+        supportRepository.saveAdminFaq(req, new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String msg) {
+                Toast.makeText(AdminHelpContentActivity.this, "Student FAQ saved successfully", Toast.LENGTH_SHORT).show();
+                loadFaqs();
+            }
+
+            @Override
+            public void onError(String errorCode, String msg) {
+                Toast.makeText(AdminHelpContentActivity.this, "Save failed: " + msg, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     class FaqAdapter extends RecyclerView.Adapter<FaqAdapter.ViewHolder> {

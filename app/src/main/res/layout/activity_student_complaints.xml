@@ -167,10 +167,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEmptyRaiseComplaint"
+                style="@style/Widget.Quizora.Button.Primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Raise a Complaint" />
+                android:text="Ask Quizora Assistant"
+                app:icon="@drawable/ic_chat"
+                app:iconTint="@color/white" />
         </LinearLayout>
 
         <!-- Complaints List -->
@@ -181,21 +184,8 @@
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingTop="8dp"
-            android:paddingBottom="80dp" />
+            android:paddingBottom="16dp" />
 
     </LinearLayout>
-
-    <!-- FAB for New Complaint -->
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fabRaiseComplaint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:text="New Ticket"
-        app:icon="@drawable/ic_chat"
-        app:backgroundTint="@color/brand_primary"
-        android:textColor="@color/white"
-        app:iconTint="@color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

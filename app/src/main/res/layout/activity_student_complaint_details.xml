@@ -169,6 +169,42 @@
         android:textStyle="italic"
         android:visibility="gone" />
 
+    <!-- Red validation error when attempting > 3 attachments -->
+    <TextView
+        android:id="@+id/tvAttachmentLimitError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_surface"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="2dp"
+        android:text="Maximum limit reached: You can attach at most 3 images."
+        android:textColor="#DC2626"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Multi-attachment horizontal preview container -->
+    <HorizontalScrollView
+        android:id="@+id/scrollAttachments"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_surface"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/containerAttachmentThumbnails"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <!-- Attachment Preview Container -->
     <LinearLayout
         android:id="@+id/layoutAttachmentPreview"

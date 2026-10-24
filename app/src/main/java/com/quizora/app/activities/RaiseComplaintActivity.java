@@ -2,8 +2,12 @@ package com.quizora.app.activities;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -12,24 +16,41 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.quizora.app.R;
 import com.quizora.app.databinding.ActivityRaiseComplaintBinding;
 import com.quizora.app.models.ComplaintModel;
 import com.quizora.app.repository.SupportRepository;
 import com.quizora.app.utils.ImageUploadHelper;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class RaiseComplaintActivity extends AppCompatActivity {
+
+    public static class AttachedImageItem {
+        public final Uri uri;
+        public final byte[] bytes;
+        public final String fileName;
+        public final String mimeType;
+        public final long fileSize;
+
+        public AttachedImageItem(Uri uri, byte[] bytes, String fileName, String mimeType, long fileSize) {
+            this.uri = uri;
+            this.bytes = bytes;
+            this.fileName = fileName;
+            this.mimeType = mimeType;
+            this.fileSize = fileSize;
+        }
+    }
 
     private ActivityRaiseComplaintBinding binding;
     private SupportRepository supportRepository;
     private String relatedArticleKey = null;
 
-    private Uri selectedImageUri = null;
-    private byte[] selectedImageBytes = null;
-    private String selectedImageFileName = null;
-    private String selectedImageMime = "image/jpeg";
+    private final List<AttachedImageItem> selectedAttachments = new ArrayList<>();
 
     private final String[] categoryLabels = {
             "Login & OTP",
@@ -73,13 +94,44 @@ public class RaiseComplaintActivity extends AppCompatActivity {
 
         binding.toolbarRaiseComplaint.setNavigationOnClickListener(v -> finish());
 
-        if (getIntent().hasExtra("article_key")) {
-            relatedArticleKey = getIntent().getStringExtra("article_key");
-        }
-
         setupCategoryDropdown();
 
+        if (getIntent().hasExtra("article_key")) {
+            relatedArticleKey = getIntent().getStringExtra("article_key");
+        } else if (getIntent().hasExtra("related_article_key")) {
+            relatedArticleKey = getIntent().getStringExtra("related_article_key");
+        }
+
+        String prefillTitle = getIntent().getStringExtra("prefill_title");
+        if (prefillTitle == null) prefillTitle = getIntent().getStringExtra("title");
+        if (prefillTitle != null && !prefillTitle.trim().isEmpty()) {
+            binding.etComplaintTitle.setText(prefillTitle);
+        }
+
+        String prefillDesc = getIntent().getStringExtra("prefill_description");
+        if (prefillDesc == null) prefillDesc = getIntent().getStringExtra("description");
+        if (prefillDesc != null && !prefillDesc.trim().isEmpty()) {
+            binding.etComplaintDescription.setText(prefillDesc);
+        }
+
+        String prefillCat = getIntent().getStringExtra("prefill_category");
+        if (prefillCat == null) prefillCat = getIntent().getStringExtra("category");
+        if (prefillCat != null && !prefillCat.trim().isEmpty()) {
+            for (int i = 0; i < categoryCodes.length; i++) {
+                if (categoryCodes[i].equalsIgnoreCase(prefillCat) || categoryLabels[i].equalsIgnoreCase(prefillCat)) {
+                    binding.actvComplaintCategory.setText(categoryLabels[i], false);
+                    break;
+                }
+            }
+        }
+
         binding.btnAttachScreenshot.setOnClickListener(v -> {
+            if (selectedAttachments.size() >= 3) {
+                binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+                return;
+            }
+            binding.tvAttachmentLimitError.setVisibility(View.GONE);
+
             if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
                 pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
                         .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
@@ -89,7 +141,7 @@ public class RaiseComplaintActivity extends AppCompatActivity {
             }
         });
 
-        binding.btnRemoveAttachment.setOnClickListener(v -> clearSelectedAttachment());
+        binding.btnRemoveAttachment.setOnClickListener(v -> clearAllAttachments());
 
         binding.btnSubmitComplaint.setOnClickListener(v -> submitComplaint());
     }
@@ -100,36 +152,74 @@ public class RaiseComplaintActivity extends AppCompatActivity {
     }
 
     private void processSelectedUri(Uri uri) {
-        selectedImageUri = uri;
-        binding.ivAttachmentPreview.setImageURI(uri);
-        binding.tvAttachmentName.setText("Preparing attachment...");
-        binding.layoutAttachmentPreview.setVisibility(View.VISIBLE);
+        if (selectedAttachments.size() >= 3) {
+            binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+            return;
+        }
 
         ImageUploadHelper.prepareImageForUpload(this, uri, new ImageUploadHelper.PrepareCallback() {
             @Override
             public void onSuccess(ImageUploadHelper.PreparedImage preparedImage) {
-                selectedImageBytes = preparedImage.getBytes();
-                selectedImageFileName = preparedImage.getFileName();
-                selectedImageMime = preparedImage.getMimeType();
-
-                long sizeKb = preparedImage.getFileSize() / 1024;
-                binding.tvAttachmentName.setText(selectedImageFileName + " (" + (sizeKb > 1024 ? String.format("%.1f MB", sizeKb / 1024.0) : sizeKb + " KB") + ")");
+                if (selectedAttachments.size() >= 3) {
+                    binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+                    return;
+                }
+                selectedAttachments.add(new AttachedImageItem(
+                        uri,
+                        preparedImage.getBytes(),
+                        preparedImage.getFileName(),
+                        preparedImage.getMimeType(),
+                        preparedImage.getFileSize()
+                ));
+                renderAttachmentThumbnails();
             }
 
             @Override
             public void onError(String errorMessage) {
                 Toast.makeText(RaiseComplaintActivity.this, errorMessage, Toast.LENGTH_LONG).show();
-                clearSelectedAttachment();
             }
         });
     }
 
-    private void clearSelectedAttachment() {
-        selectedImageUri = null;
-        selectedImageBytes = null;
-        selectedImageFileName = null;
-        binding.ivAttachmentPreview.setImageDrawable(null);
-        binding.layoutAttachmentPreview.setVisibility(View.GONE);
+    private void renderAttachmentThumbnails() {
+        binding.containerAttachmentThumbnails.removeAllViews();
+        if (selectedAttachments.isEmpty()) {
+            binding.scrollAttachments.setVisibility(View.GONE);
+            binding.layoutAttachmentPreview.setVisibility(View.GONE);
+            binding.tvAttachmentLimitError.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.scrollAttachments.setVisibility(View.VISIBLE);
+
+        for (int i = 0; i < selectedAttachments.size(); i++) {
+            final int index = i;
+            AttachedImageItem item = selectedAttachments.get(i);
+            View thumbView = LayoutInflater.from(this).inflate(R.layout.item_attachment_thumbnail, binding.containerAttachmentThumbnails, false);
+            ImageView iv = thumbView.findViewById(R.id.ivThumbImage);
+            TextView tvName = thumbView.findViewById(R.id.tvThumbName);
+            TextView tvSize = thumbView.findViewById(R.id.tvThumbSize);
+            ImageButton btnRemove = thumbView.findViewById(R.id.btnRemoveThumb);
+
+            iv.setImageURI(item.uri);
+            tvName.setText(item.fileName != null ? item.fileName : ("image_" + (index + 1) + ".jpg"));
+            long sizeKb = item.fileSize / 1024;
+            tvSize.setText(sizeKb > 1024 ? String.format(Locale.US, "%.1f MB", sizeKb / 1024.0) : (sizeKb + " KB"));
+
+            btnRemove.setOnClickListener(v -> {
+                selectedAttachments.remove(index);
+                binding.tvAttachmentLimitError.setVisibility(View.GONE);
+                renderAttachmentThumbnails();
+            });
+
+            binding.containerAttachmentThumbnails.addView(thumbView);
+        }
+    }
+
+    private void clearAllAttachments() {
+        selectedAttachments.clear();
+        binding.tvAttachmentLimitError.setVisibility(View.GONE);
+        renderAttachmentThumbnails();
     }
 
     private void submitComplaint() {
@@ -169,29 +259,42 @@ public class RaiseComplaintActivity extends AppCompatActivity {
             req.put("related_article_key", relatedArticleKey);
         }
 
-        if (selectedImageBytes != null) {
-            // Upload attachment first
-            supportRepository.uploadComplaintImage(selectedImageBytes, selectedImageFileName, selectedImageMime, new SupportRepository.ApiCallback<Map<String, Object>>() {
-                @Override
-                public void onSuccess(Map<String, Object> data, String message) {
-                    String attachmentUrl = data != null && data.containsKey("attachment_url") ? String.valueOf(data.get("attachment_url")) : null;
-                    if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
-                        req.put("attachment_url", attachmentUrl);
-                    }
-                    createTicket(req);
-                }
-
-                @Override
-                public void onError(String errorCode, String message) {
-                    binding.pbSubmitComplaint.setVisibility(View.GONE);
-                    binding.btnSubmitComplaint.setEnabled(true);
-                    binding.btnAttachScreenshot.setEnabled(true);
-                    Toast.makeText(RaiseComplaintActivity.this, "Attachment upload failed: " + message + ". You can retry or remove the attachment.", Toast.LENGTH_LONG).show();
-                }
-            });
+        if (!selectedAttachments.isEmpty()) {
+            uploadAttachmentsAndSubmit(req, 0, new ArrayList<>());
         } else {
             createTicket(req);
         }
+    }
+
+    private void uploadAttachmentsAndSubmit(Map<String, Object> req, int index, List<String> uploadedUrls) {
+        if (index >= selectedAttachments.size()) {
+            if (!uploadedUrls.isEmpty()) {
+                req.put("attachment_urls", uploadedUrls);
+                req.put("attachment_url", uploadedUrls.get(0));
+            }
+            createTicket(req);
+            return;
+        }
+
+        AttachedImageItem item = selectedAttachments.get(index);
+        supportRepository.uploadComplaintImage(item.bytes, item.fileName, item.mimeType, new SupportRepository.ApiCallback<Map<String, Object>>() {
+            @Override
+            public void onSuccess(Map<String, Object> data, String message) {
+                String attachmentUrl = data != null && data.containsKey("attachment_url") ? String.valueOf(data.get("attachment_url")) : null;
+                if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
+                    uploadedUrls.add(attachmentUrl.trim());
+                }
+                uploadAttachmentsAndSubmit(req, index + 1, uploadedUrls);
+            }
+
+            @Override
+            public void onError(String errorCode, String message) {
+                binding.pbSubmitComplaint.setVisibility(View.GONE);
+                binding.btnSubmitComplaint.setEnabled(true);
+                binding.btnAttachScreenshot.setEnabled(true);
+                Toast.makeText(RaiseComplaintActivity.this, "Attachment upload failed: " + message + ". You can retry or remove attachments.", Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void createTicket(Map<String, Object> req) {

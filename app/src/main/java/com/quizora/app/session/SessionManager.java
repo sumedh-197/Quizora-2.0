@@ -48,10 +48,12 @@ public class SessionManager {
     private static final String KEY_STATUS = "user_status";
 
     private static SessionManager sInstance;
+    private final Context mContext;
     private final SharedPreferences mPrefs;
 
     private SessionManager(Context context) {
-        mPrefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        this.mContext = context.getApplicationContext();
+        this.mPrefs = this.mContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         initKeyStore();
     }
 
@@ -252,5 +254,6 @@ public class SessionManager {
 
     public void clearSession() {
         mPrefs.edit().clear().apply();
+        com.quizora.app.notifications.NotificationBadgeManager.onAccountSwitchedOrLoggedOut(mContext);
     }
 }

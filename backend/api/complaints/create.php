@@ -36,7 +36,8 @@ $title = trim((string)$input['title']);
 $description = trim((string)$input['description']);
 $relatedTestId = !empty($input['related_test_id']) ? (int)$input['related_test_id'] : null;
 $relatedArticleKey = !empty($input['related_article_key']) ? trim((string)$input['related_article_key']) : null;
-$attachmentUrl = !empty($input['attachment_url']) ? trim((string)$input['attachment_url']) : null;
+$attachmentUrls = Validator::validateAttachmentUrls($input);
+$attachmentUrl = !empty($attachmentUrls) ? implode(',', $attachmentUrls) : null;
 
 if (mb_strlen($title) < 4 || mb_strlen($title) > 200) {
     Response::error("Title must be between 4 and 200 characters.", "INVALID_TITLE", 422);
@@ -128,6 +129,8 @@ try {
         'category' => $category,
         'title' => $title,
         'status' => 'OPEN',
+        'attachment_url' => $attachmentUrl,
+        'attachment_urls' => $attachmentUrls,
         'created_at' => date('Y-m-d H:i:s')
     ], 201);
 

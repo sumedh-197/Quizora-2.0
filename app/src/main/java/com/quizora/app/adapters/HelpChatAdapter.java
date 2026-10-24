@@ -129,6 +129,7 @@ public class HelpChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             BotViewHolder vh = (BotViewHolder) holder;
             vh.binding.tvBotMessage.setText(msg.getContent());
             vh.binding.tvBotTimestamp.setText(formattedTime);
+            bindBotActions(vh, msg);
         } else if (holder instanceof CategoriesViewHolder) {
             bindCategories((CategoriesViewHolder) holder, msg);
         } else if (holder instanceof ProblemsViewHolder) {
@@ -137,6 +138,58 @@ public class HelpChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             bindSteps((StepsViewHolder) holder, msg);
         } else if (holder instanceof CandidatesViewHolder) {
             bindCandidates((CandidatesViewHolder) holder, msg);
+        }
+    }
+
+    private void bindBotActions(BotViewHolder holder, ChatMessageModel msg) {
+        Context context = holder.itemView.getContext();
+        holder.binding.containerBotActions.removeAllViews();
+        List<Map<String, String>> options = msg.getOptions();
+        if (options == null || options.isEmpty()) {
+            holder.binding.containerBotActions.setVisibility(View.GONE);
+            return;
+        }
+
+        holder.binding.containerBotActions.setVisibility(View.VISIBLE);
+        for (Map<String, String> opt : options) {
+            final String action = opt.get("action");
+            final String label = opt.get("label");
+
+            MaterialButton btn = new MaterialButton(context);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, dpToPx(context, 6));
+            btn.setLayoutParams(lp);
+            btn.setText(label);
+            btn.setTextSize(13f);
+            btn.setCornerRadius(dpToPx(context, 10));
+
+            if ("RAISE_COMPLAINT".equalsIgnoreCase(action)) {
+                btn.setBackgroundColor(ContextCompat.getColor(context, R.color.brand_primary));
+                btn.setTextColor(Color.WHITE);
+                btn.setIconResource(R.drawable.ic_chat);
+                btn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+            } else if ("SOLVED".equalsIgnoreCase(action)) {
+                btn.setBackgroundColor(Color.parseColor("#10B981"));
+                btn.setTextColor(Color.WHITE);
+                btn.setIconResource(R.drawable.ic_check);
+            } else if ("UNSOLVED".equalsIgnoreCase(action)) {
+                btn.setStrokeColorResource(R.color.status_danger);
+                btn.setStrokeWidth(dpToPx(context, 1));
+                btn.setBackgroundColor(Color.TRANSPARENT);
+                btn.setTextColor(ContextCompat.getColor(context, R.color.status_danger));
+            } else {
+                btn.setStrokeColorResource(R.color.brand_primary);
+                btn.setStrokeWidth(dpToPx(context, 1));
+                btn.setBackgroundColor(Color.TRANSPARENT);
+                btn.setTextColor(ContextCompat.getColor(context, R.color.brand_primary));
+            }
+
+            btn.setOnClickListener(v -> {
+                if (listener != null) listener.onSolveAction(action, msg.getProblemKey());
+            });
+
+            holder.binding.containerBotActions.addView(btn);
         }
     }
 

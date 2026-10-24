@@ -24,14 +24,19 @@ $currentAdmin = RoleMiddleware::requireAdmin();
 $adminId = (int)$currentAdmin['id'];
 
 $input = Response::getJsonInput();
-Validator::requireFields($input, ['complaint_id', 'message']);
+Validator::requireFields($input, ['complaint_id']);
 
 $complaintId = (int)$input['complaint_id'];
-$messageText = trim((string)$input['message']);
-$attachmentUrl = !empty($input['attachment_url']) ? trim((string)$input['attachment_url']) : null;
+$messageText = isset($input['message']) ? trim((string)$input['message']) : '';
+$attachmentUrls = Validator::validateAttachmentUrls($input);
+$attachmentUrl = !empty($attachmentUrls) ? implode(',', $attachmentUrls) : null;
 
 if (empty($messageText)) {
-    Response::error("Reply message cannot be empty.", "EMPTY_MESSAGE", 422);
+    if (!empty($attachmentUrls)) {
+        $messageText = count($attachmentUrls) > 1 ? "Attached " . count($attachmentUrls) . " images" : "Attached image";
+    } else {
+        Response::error("Reply message cannot be empty.", "EMPTY_MESSAGE", 422);
+    }
 }
 
 $pdo = Database::getConnection();
@@ -120,6 +125,8 @@ try {
     Response::success("Admin reply posted and student notified", [
         'complaint_id' => $complaintId,
         'status' => 'OPEN',
+        'attachment_url' => $attachmentUrl,
+        'attachment_urls' => $attachmentUrls,
         'created_at' => date('Y-m-d H:i:s')
     ]);
 

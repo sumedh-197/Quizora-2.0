@@ -78,23 +78,66 @@ public class ComplaintThreadAdapter extends RecyclerView.Adapter<ComplaintThread
             holder.binding.cardMessageBubble.setStrokeColor(Color.parseColor("#DDD6FE"));
         }
 
-        String attachmentUrl = item.getAttachmentUrl();
-        if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
-            holder.binding.cardMessageAttachment.setVisibility(android.view.View.VISIBLE);
-            String fullUrl = attachmentUrl;
-            if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
-                fullUrl = com.quizora.app.api.ApiClient.DEFAULT_BASE_URL + attachmentUrl.replaceFirst("^/", "");
+        List<String> urls = item.getAttachmentUrls();
+        if (urls.size() > 1) {
+            holder.binding.cardMessageAttachment.setVisibility(android.view.View.GONE);
+            holder.binding.containerMultipleAttachments.setVisibility(android.view.View.VISIBLE);
+
+            if (urls.size() > 0) {
+                holder.binding.cardAttachmentThumb1.setVisibility(android.view.View.VISIBLE);
+                String u1 = resolveUrl(urls.get(0));
+                com.quizora.app.utils.ImageLoaderHelper.loadImage(context, u1, holder.binding.ivAttachmentThumb1, R.drawable.ic_help);
+                holder.binding.cardAttachmentThumb1.setOnClickListener(v -> {
+                    if (attachmentClickListener != null) attachmentClickListener.onAttachmentClick(u1);
+                });
+            } else {
+                holder.binding.cardAttachmentThumb1.setVisibility(android.view.View.GONE);
             }
+
+            if (urls.size() > 1) {
+                holder.binding.cardAttachmentThumb2.setVisibility(android.view.View.VISIBLE);
+                String u2 = resolveUrl(urls.get(1));
+                com.quizora.app.utils.ImageLoaderHelper.loadImage(context, u2, holder.binding.ivAttachmentThumb2, R.drawable.ic_help);
+                holder.binding.cardAttachmentThumb2.setOnClickListener(v -> {
+                    if (attachmentClickListener != null) attachmentClickListener.onAttachmentClick(u2);
+                });
+            } else {
+                holder.binding.cardAttachmentThumb2.setVisibility(android.view.View.GONE);
+            }
+
+            if (urls.size() > 2) {
+                holder.binding.cardAttachmentThumb3.setVisibility(android.view.View.VISIBLE);
+                String u3 = resolveUrl(urls.get(2));
+                com.quizora.app.utils.ImageLoaderHelper.loadImage(context, u3, holder.binding.ivAttachmentThumb3, R.drawable.ic_help);
+                holder.binding.cardAttachmentThumb3.setOnClickListener(v -> {
+                    if (attachmentClickListener != null) attachmentClickListener.onAttachmentClick(u3);
+                });
+            } else {
+                holder.binding.cardAttachmentThumb3.setVisibility(android.view.View.GONE);
+            }
+
+        } else if (urls.size() == 1) {
+            holder.binding.containerMultipleAttachments.setVisibility(android.view.View.GONE);
+            holder.binding.cardMessageAttachment.setVisibility(android.view.View.VISIBLE);
+            String fullUrl = resolveUrl(urls.get(0));
             com.quizora.app.utils.ImageLoaderHelper.loadImage(context, fullUrl, holder.binding.ivMessageAttachment, R.drawable.ic_help);
-            final String finalUrl = fullUrl;
             holder.binding.cardMessageAttachment.setOnClickListener(v -> {
                 if (attachmentClickListener != null) {
-                    attachmentClickListener.onAttachmentClick(finalUrl);
+                    attachmentClickListener.onAttachmentClick(fullUrl);
                 }
             });
         } else {
             holder.binding.cardMessageAttachment.setVisibility(android.view.View.GONE);
+            holder.binding.containerMultipleAttachments.setVisibility(android.view.View.GONE);
         }
+    }
+
+    private String resolveUrl(String url) {
+        if (url == null) return "";
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+        }
+        return com.quizora.app.api.ApiClient.DEFAULT_BASE_URL + url.replaceFirst("^/", "");
     }
 
     @Override

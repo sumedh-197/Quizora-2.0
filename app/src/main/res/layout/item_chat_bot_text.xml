@@ -50,6 +50,15 @@
 
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/containerBotActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="40dp"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/tvBotTimestamp"
         android:layout_width="wrap_content"

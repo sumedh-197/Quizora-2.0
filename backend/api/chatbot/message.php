@@ -215,9 +215,15 @@ if (($action === 'SELECT_PROBLEM' || !empty($problemKey)) && $action !== 'SOLVED
 
 // 4. RESOLUTION OUTCOMES
 if ($action === 'SOLVED') {
+    if ($pdo && $conversationId) {
+        try {
+            $pdo->prepare("UPDATE help_conversations SET current_step_index = 0 WHERE id = :id")->execute([':id' => $conversationId]);
+        } catch (Throwable $ignored) {}
+    }
     $dispatchResponse("Problem marked as solved", [
         'type' => 'RESOLVED',
         'message' => ChatbotEngine::getLabel('msg_solved', $lang),
+        'consecutive_failures' => 0,
         'options' => [
             ['action' => 'WELCOME', 'label' => ($lang === 'mr' ? 'नवीन चॅट सुरू करा' : ($lang === 'hi' ? 'नया चैट शुरू करें' : 'Start New Chat'))]
         ]
@@ -229,6 +235,12 @@ if ($action === 'UNSOLVED') {
         'type' => 'ESCALATION',
         'message' => ChatbotEngine::getLabel('msg_escalate', $lang),
         'problem_key' => $problemKey,
+        'consecutive_failures' => 3,
+        'prefill_context' => [
+            'title' => !empty($problemKey) ? ('Issue with ' . ucwords(str_replace('_', ' ', $problemKey))) : 'Assistance Needed',
+            'description' => !empty($problemKey) ? ('Followed troubleshooting steps for problem (' . $problemKey . '), but the issue remains unresolved.') : 'Troubleshooting steps did not solve my issue.',
+            'category' => 'OTHER'
+        ],
         'options' => [
             ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)],
             ['action' => 'WELCOME', 'label' => ($lang === 'mr' ? 'इतर पर्याय पहा' : ($lang === 'hi' ? 'अन्य विकल्प देखें' : 'View Other Topics'))]
@@ -250,35 +262,120 @@ if (!empty($userQuery)) {
         ]);
     }
 
+    $prevFailures = 0;
+    if (isset($input['consecutive_failures']) && is_numeric($input['consecutive_failures'])) {
+        $prevFailures = (int)$input['consecutive_failures'];
+    } elseif ($conv && isset($conv['current_step_index'])) {
+        $prevFailures = (int)$conv['current_step_index'];
+    }
+
     $matchResult = ChatbotEngine::matchProblem($userQuery, $lang);
 
     if ($matchResult['status'] === 'EXACT') {
+        if ($pdo && $conversationId) {
+            try {
+                $pdo->prepare("UPDATE help_conversations SET current_step_index = 0 WHERE id = :id")->execute([':id' => $conversationId]);
+            } catch (Throwable $ignored) {}
+        }
         $dispatchResponse("Problem matched", [
             'type' => 'TROUBLESHOOT_STEPS',
+            'consecutive_failures' => 0,
             'data' => $matchResult['problem']
         ]);
     }
 
-    if ($matchResult['status'] === 'AMBIGUOUS') {
-        $dispatchResponse("Multiple matches found", [
-            'type' => 'AMBIGUOUS_CHOICE',
-            'message' => ($lang === 'mr' ? 'तुमच्या प्रश्नाशी संबंधित खालील मुद्दे सापडले आहेत. कृपया योग्य पर्याय निवडा:' :
-                         ($lang === 'hi' ? 'आपके प्रश्न से संबंधित निम्न विकल्प मिले हैं। कृपया सही विकल्प चुनें:' :
-                          'We found a few topics related to your query. Please select the intended one:')),
-            'candidates' => $matchResult['candidates'],
+    if ($matchResult['status'] === 'FAQ_MATCH') {
+        if ($pdo && $conversationId) {
+            try {
+                $pdo->prepare("UPDATE help_conversations SET current_step_index = 0 WHERE id = :id")->execute([':id' => $conversationId]);
+            } catch (Throwable $ignored) {}
+        }
+        $faq = $matchResult['faq'];
+        $dispatchResponse("FAQ matched", [
+            'type' => 'FAQ_ANSWER',
+            'consecutive_failures' => 0,
+            'faq_id' => $faq['id'],
+            'category_key' => $faq['category'],
+            'question' => $faq['question'],
+            'message' => $faq['answer'],
+            'solve_prompt' => ChatbotEngine::getSolvePrompt($lang),
             'options' => [
-                ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)]
+                ['action' => 'SOLVED', 'label' => ChatbotEngine::getLabel('btn_solved', $lang)],
+                ['action' => 'UNSOLVED', 'label' => ChatbotEngine::getLabel('btn_unsolved', $lang)]
             ]
         ]);
     }
 
-    // NO_MATCH fallback
-    $dispatchResponse("No matching guide found", [
-        'type' => 'NO_MATCH',
-        'message' => ($lang === 'mr' ? 'या समस्येबाबत त्वरित मार्गदर्शक सापडले नाही. तुम्ही खालील श्रेणींमधून शोधू शकता किंवा तक्रार नोंदवू शकता.' :
-                     ($lang === 'hi' ? 'इस समस्या के लिए कोई सटीक गाइड नहीं मिला। आप नीचे श्रेणियों से चयन कर सकते हैं या शिकायत दर्ज कर सकते हैं।' :
-                      'I could not find an exact matching guide. You can select a problem category below or raise a formal support complaint.')),
-        'categories' => ChatbotEngine::getCategories($lang),
+    if ($matchResult['status'] === 'AMBIGUOUS') {
+        if ($pdo && $conversationId) {
+            try {
+                $pdo->prepare("UPDATE help_conversations SET current_step_index = 0 WHERE id = :id")->execute([':id' => $conversationId]);
+            } catch (Throwable $ignored) {}
+        }
+        $dispatchResponse("Multiple matches found", [
+            'type' => 'AMBIGUOUS_CHOICE',
+            'consecutive_failures' => 0,
+            'message' => ($lang === 'mr' ? 'तुमच्या प्रश्नाशी संबंधित खालील मुद्दे सापडले आहेत. कृपया योग्य पर्याय निवडा:' :
+                         ($lang === 'hi' ? 'आपके प्रश्न से संबंधित निम्न विकल्प मिले हैं। कृपया सही विकल्प चुनें:' :
+                          'We found a few topics related to your query. Please select the intended one:')),
+            'candidates' => $matchResult['candidates'],
+            'options' => []
+        ]);
+    }
+
+    // NO_MATCH: Track consecutive understanding failures
+    $failCount = $prevFailures + 1;
+    if ($pdo && $conversationId) {
+        try {
+            $pdo->prepare("UPDATE help_conversations SET current_step_index = :fail WHERE id = :id")
+                ->execute([':fail' => $failCount, ':id' => $conversationId]);
+        } catch (Throwable $ignored) {}
+    }
+
+    if ($failCount === 1) {
+        // First understanding failure: politely request clarification, no escalation button yet
+        $clarifyMsg = ($lang === 'mr' ? 'मला तुमचा प्रश्न व्यवस्थित समजला नाही. कृपया थोडा अधिक तपशील देऊन किंवा वेगळ्या शब्दांत पुन्हा विचारा.' :
+                      ($lang === 'hi' ? 'मुझे आपका प्रश्न समझ नहीं आया। क्या आप कृपया अपनी समस्या को अधिक विस्तार से या किसी अन्य तरीके से लिख सकते हैं?' :
+                       'I did not quite understand that. Could you please rephrase your question with a bit more detail?'));
+
+        $dispatchResponse("Clarification requested (attempt 1)", [
+            'type' => 'CLARIFY',
+            'consecutive_failures' => 1,
+            'message' => $clarifyMsg,
+            'categories' => ChatbotEngine::getCategories($lang),
+            'options' => []
+        ]);
+    }
+
+    if ($failCount === 2) {
+        // Second understanding failure: ask for clarification again, no escalation button yet
+        $clarifyMsg2 = ($lang === 'mr' ? 'मला अजूनही तुमची अडचण समजण्यात अडचण येत आहे. कृपया वेगळ्या पद्धतीने विचारा किंवा खालील श्रेणींपैकी निवडा.' :
+                       ($lang === 'hi' ? 'मुझे अभी भी आपकी बात समझने में कठिनाई हो रही है। कृपया किसी अन्य तरीके से पूछें या नीचे दी गई श्रेणियों में से चुनें।' :
+                        'I am still having trouble understanding your query. Please try asking in a different way or choose a category below.'));
+
+        $dispatchResponse("Clarification requested (attempt 2)", [
+            'type' => 'CLARIFY',
+            'consecutive_failures' => 2,
+            'message' => $clarifyMsg2,
+            'categories' => ChatbotEngine::getCategories($lang),
+            'options' => []
+        ]);
+    }
+
+    // Third (or subsequent) consecutive understanding failure: Offer complaint escalation!
+    $escalateMsg = ($lang === 'mr' ? 'अनेक प्रयत्नांनंतरही मला तुमच्या प्रश्नाचे उत्तर सापडले नाही. आमच्या प्रशासकांकडून मदत मिळण्यासाठी तुम्ही अधिकृत तक्रार दाखल करू इच्छिता का?' :
+                   ($lang === 'hi' ? 'कई प्रयासों के बाद भी मुझे आपके प्रश्न का उत्तर नहीं मिला। क्या आप एक औपचारिक सहायता शिकायत दर्ज करना चाहते हैं ताकि हमारे व्यवस्थापक आपकी मदद कर सकें?' :
+                    'I was unable to find an answer to your question after multiple attempts. Would you like to raise a support complaint so an administrator can assist you?'));
+
+    $dispatchResponse("Consecutive misunderstanding limit reached, offering escalation", [
+        'type' => 'ESCALATION',
+        'consecutive_failures' => $failCount,
+        'message' => $escalateMsg,
+        'prefill_context' => [
+            'title' => mb_substr($userQuery, 0, 60),
+            'description' => $userQuery,
+            'category' => 'OTHER'
+        ],
         'options' => [
             ['action' => 'RAISE_COMPLAINT', 'label' => ChatbotEngine::getLabel('btn_complaint', $lang)]
         ]
