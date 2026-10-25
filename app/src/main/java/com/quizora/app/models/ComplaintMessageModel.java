@@ -86,9 +86,34 @@ public class ComplaintMessageModel implements Serializable {
         return "ADMIN".equalsIgnoreCase(senderRole);
     }
 
+    public String getSenderFirstName() {
+        return senderFirstName != null ? senderFirstName.trim() : "";
+    }
+
+    public void setSenderFirstName(String senderFirstName) {
+        this.senderFirstName = senderFirstName;
+    }
+
+    public String getSenderLastName() {
+        return senderLastName != null ? senderLastName.trim() : "";
+    }
+
+    public void setSenderLastName(String senderLastName) {
+        this.senderLastName = senderLastName;
+    }
+
+    public void setId(int id) { this.id = id; }
+    public void setComplaintId(int complaintId) { this.complaintId = complaintId; }
+    public void setSenderId(int senderId) { this.senderId = senderId; }
+    public void setSenderRole(String senderRole) { this.senderRole = senderRole; }
+    public void setMessage(String message) { this.message = message; }
+    public void setAttachmentUrl(String attachmentUrl) { this.attachmentUrl = attachmentUrl; }
+    public void setAttachmentUrlsList(java.util.List<String> attachmentUrlsList) { this.attachmentUrlsList = attachmentUrlsList; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+
     public String getSenderName() {
         if (isAdmin()) {
-            return "Administrator";
+            return "Support Team";
         }
         return ((senderFirstName != null ? senderFirstName : "") + " " + (senderLastName != null ? senderLastName : "")).trim();
     }

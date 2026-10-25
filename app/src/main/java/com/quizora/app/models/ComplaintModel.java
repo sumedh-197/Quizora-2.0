@@ -113,6 +113,20 @@ public class ComplaintModel implements Serializable {
         return ((studentFirstName != null ? studentFirstName : "") + " " + (studentLastName != null ? studentLastName : "")).trim();
     }
 
+    public String getStudentFirstName() {
+        if (studentFirstName != null && !studentFirstName.trim().isEmpty()) {
+            return studentFirstName.trim();
+        }
+        return "";
+    }
+
+    public String getStudentLastName() {
+        if (studentLastName != null && !studentLastName.trim().isEmpty()) {
+            return studentLastName.trim();
+        }
+        return "";
+    }
+
     public String getStudentEmail() { return studentEmail != null ? studentEmail : ""; }
     public String getClassName() { return className != null ? className : ""; }
 }

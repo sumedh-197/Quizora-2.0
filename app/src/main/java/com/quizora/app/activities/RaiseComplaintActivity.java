@@ -1,6 +1,10 @@
 package com.quizora.app.activities;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +18,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.quizora.app.R;
@@ -76,10 +81,28 @@ public class RaiseComplaintActivity extends AppCompatActivity {
             "OTHER"
     };
 
+    private final ActivityResultLauncher<String[]> photoPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean isGranted = false;
+                for (Boolean granted : result.values()) {
+                    if (Boolean.TRUE.equals(granted)) {
+                        isGranted = true;
+                        break;
+                    }
+                }
+                if (isGranted) {
+                    openGalleryPicker();
+                } else {
+                    showPermissionRationaleDialog();
+                }
+            });
+
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
-            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
-                if (uri != null) {
-                    processSelectedUri(uri);
+            registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(3), uris -> {
+                if (uris != null && !uris.isEmpty()) {
+                    for (Uri uri : uris) {
+                        processSelectedUri(uri);
+                    }
                 }
             });
 
@@ -131,25 +154,75 @@ public class RaiseComplaintActivity extends AppCompatActivity {
             }
         }
 
-        binding.btnAttachScreenshot.setOnClickListener(v -> {
-            if (selectedAttachments.size() >= 3) {
-                binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
-                return;
-            }
-            binding.tvAttachmentLimitError.setVisibility(View.GONE);
-
-            if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
-                pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                        .build());
-            } else {
-                getContentLauncher.launch("image/*");
-            }
-        });
+        binding.btnAttachScreenshot.setOnClickListener(v -> checkPermissionAndOpenGallery());
 
         binding.btnRemoveAttachment.setOnClickListener(v -> clearAllAttachments());
 
         binding.btnSubmitComplaint.setOnClickListener(v -> submitComplaint());
+    }
+
+    private void checkPermissionAndOpenGallery() {
+        if (selectedAttachments.size() >= 3) {
+            binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+            return;
+        }
+        binding.tvAttachmentLimitError.setVisibility(View.GONE);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            boolean hasFull = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+            boolean hasPartial = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+            if (hasFull || hasPartial) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES,
+                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                });
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES
+                });
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                });
+            }
+        }
+    }
+
+    private void openGalleryPicker() {
+        if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
+            pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build());
+        } else {
+            getContentLauncher.launch("image/*");
+        }
+    }
+
+    private void showPermissionRationaleDialog() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Photos Permission Required")
+                .setMessage("Quizora needs permission to access your device photos to attach screenshots to your complaint.")
+                .setPositiveButton("Open Settings", (dialog, which) -> {
+                    try {
+                        Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.fromParts("package", getPackageName(), null));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Please enable photos permission in App Settings.", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .show();
     }
 
     private void setupCategoryDropdown() {

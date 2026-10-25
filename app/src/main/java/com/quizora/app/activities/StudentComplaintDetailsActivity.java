@@ -1,7 +1,11 @@
 package com.quizora.app.activities;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,6 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -32,6 +37,7 @@ import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class StudentComplaintDetailsActivity extends AppCompatActivity {
@@ -47,6 +53,22 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     private final Gson gson = new Gson();
 
     private final List<RaiseComplaintActivity.AttachedImageItem> selectedAttachments = new ArrayList<>();
+
+    private final ActivityResultLauncher<String[]> photoPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean isGranted = false;
+                for (Boolean granted : result.values()) {
+                    if (Boolean.TRUE.equals(granted)) {
+                        isGranted = true;
+                        break;
+                    }
+                }
+                if (isGranted) {
+                    openGalleryPicker();
+                } else {
+                    showPermissionRationaleDialog();
+                }
+            });
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(3), uris -> {
@@ -75,6 +97,7 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
         binding.toolbarComplaintDetails.setNavigationOnClickListener(v -> finish());
 
         threadAdapter = new ComplaintThreadAdapter();
+        threadAdapter.setViewMode(ComplaintThreadAdapter.ViewMode.STUDENT_VIEW);
         threadAdapter.setOnAttachmentClickListener(this::showFullscreenImage);
         LinearLayoutManager lm = new LinearLayoutManager(this);
         lm.setStackFromEnd(true);
@@ -91,24 +114,7 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
             complaintId = getIntent().getIntExtra(EXTRA_COMPLAINT_ID, 0);
         }
 
-        binding.layoutSummaryHeader.setOnClickListener(v -> toggleSummaryExpanded());
-        binding.ivToggleDetails.setOnClickListener(v -> toggleSummaryExpanded());
-
-        binding.btnAttachImage.setOnClickListener(v -> {
-            if (selectedAttachments.size() >= 3) {
-                binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
-                return;
-            }
-            binding.tvAttachmentLimitError.setVisibility(View.GONE);
-
-            if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
-                pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                        .build());
-            } else {
-                getContentLauncher.launch("image/*");
-            }
-        });
+        binding.btnAttachImage.setOnClickListener(v -> checkPermissionAndOpenGallery());
 
         binding.btnRemoveAttachment.setOnClickListener(v -> clearSelectedAttachment());
         binding.btnSendReply.setOnClickListener(v -> sendReply());
@@ -116,12 +122,76 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
         loadDetails();
     }
 
-    private boolean isSummaryExpanded = false;
+    private void checkPermissionAndOpenGallery() {
+        if (complaint != null) {
+            String s = complaint.getStatus();
+            if ("RESOLVED".equalsIgnoreCase(s) || "CLOSED".equalsIgnoreCase(s)) {
+                Toast.makeText(this, "This complaint is " + s.toLowerCase(Locale.US) + ". Attachments are disabled.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
 
-    private void toggleSummaryExpanded() {
-        isSummaryExpanded = !isSummaryExpanded;
-        binding.layoutCollapsibleDetails.setVisibility(isSummaryExpanded ? View.VISIBLE : View.GONE);
-        binding.ivToggleDetails.setRotation(isSummaryExpanded ? 270 : 90);
+        if (selectedAttachments.size() >= 3) {
+            binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
+            return;
+        }
+        binding.tvAttachmentLimitError.setVisibility(View.GONE);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            boolean hasFull = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+            boolean hasPartial = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+            if (hasFull || hasPartial) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES,
+                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                });
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES
+                });
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                });
+            }
+        }
+    }
+
+    private void openGalleryPicker() {
+        if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
+            pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build());
+        } else {
+            getContentLauncher.launch("image/*");
+        }
+    }
+
+    private void showPermissionRationaleDialog() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Photos Permission Required")
+                .setMessage("Quizora needs permission to access your device photos to select screenshots for support complaints.")
+                .setPositiveButton("Open Settings", (dialog, which) -> {
+                    try {
+                        Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.fromParts("package", getPackageName(), null));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Please enable photos permission in App Settings.", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .show();
     }
 
     private void processSelectedUri(Uri uri) {
@@ -210,12 +280,7 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     private void populateHeader(ComplaintModel item) {
         String code = item.getComplaintCode();
         binding.toolbarComplaintDetails.setTitle(code != null && !code.isEmpty() ? code : "Support Ticket");
-        binding.toolbarComplaintDetails.setSubtitle("Category: " + item.getCategory().replace('_', ' '));
-
-        binding.tvDetailCode.setText(item.getComplaintCode());
-        binding.tvDetailTitle.setText(item.getTitle());
-        binding.tvDetailCategory.setText("Category: " + item.getCategory().replace('_', ' ') + " • " + item.getCreatedAt());
-        binding.tvDetailDescription.setText(item.getDescription());
+        binding.toolbarComplaintDetails.setSubtitle("Category: " + ComplaintThreadAdapter.getCategoryLabel(item.getCategory()));
 
         String status = item.getStatus();
         if ("RESOLVED".equalsIgnoreCase(status)) {
@@ -226,7 +291,11 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
             binding.layoutAttachmentPreview.setVisibility(View.GONE);
             binding.scrollAttachments.setVisibility(View.GONE);
             binding.tvComplaintReadOnlyNotice.setVisibility(View.VISIBLE);
-            binding.tvComplaintReadOnlyNotice.setText("This complaint is resolved and is read-only. Further replies are disabled.");
+            String notice = "This complaint is resolved and is read-only. Further replies are disabled.";
+            if (item.getResolutionNotes() != null && !item.getResolutionNotes().trim().isEmpty()) {
+                notice += "\nResolution: " + item.getResolutionNotes().trim();
+            }
+            binding.tvComplaintReadOnlyNotice.setText(notice);
         } else if ("CLOSED".equalsIgnoreCase(status)) {
             binding.tvDetailStatus.setText("CLOSED");
             binding.tvDetailStatus.getBackground().setTint(Color.parseColor("#64748B"));
@@ -235,20 +304,17 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
             binding.layoutAttachmentPreview.setVisibility(View.GONE);
             binding.scrollAttachments.setVisibility(View.GONE);
             binding.tvComplaintReadOnlyNotice.setVisibility(View.VISIBLE);
-            binding.tvComplaintReadOnlyNotice.setText("This complaint is closed and is read-only. Further replies are disabled.");
+            String notice = "This complaint is closed and is read-only. Further replies are disabled.";
+            if (item.getResolutionNotes() != null && !item.getResolutionNotes().trim().isEmpty()) {
+                notice += "\nResolution: " + item.getResolutionNotes().trim();
+            }
+            binding.tvComplaintReadOnlyNotice.setText(notice);
         } else {
             binding.tvDetailStatus.setText("OPEN");
             binding.tvDetailStatus.getBackground().setTint(Color.parseColor("#F59E0B"));
             binding.tvDetailStatus.setTextColor(Color.WHITE);
             binding.layoutReplyBar.setVisibility(View.VISIBLE);
             binding.tvComplaintReadOnlyNotice.setVisibility(View.GONE);
-        }
-
-        if (item.getResolutionNotes() != null && !item.getResolutionNotes().trim().isEmpty()) {
-            binding.tvDetailResolution.setVisibility(View.VISIBLE);
-            binding.tvDetailResolution.setText("Resolution: " + item.getResolutionNotes());
-        } else {
-            binding.tvDetailResolution.setVisibility(View.GONE);
         }
     }
 
@@ -273,6 +339,8 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
                         if (c != null) {
                             complaint = c;
                             populateHeader(c);
+                            threadAdapter.setComplaint(c);
+                            threadAdapter.setStudentFirstName(c.getStudentFirstName());
                         }
                     }
 
@@ -281,8 +349,8 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
                         List<ComplaintMessageModel> msgList = gson.fromJson(gson.toJson(data.get("messages")), listType);
                         if (msgList != null) {
                             threadAdapter.setMessages(msgList);
-                            if (!msgList.isEmpty()) {
-                                binding.rvComplaintMessages.scrollToPosition(msgList.size() - 1);
+                            if (threadAdapter.getItemCount() > 0) {
+                                binding.rvComplaintMessages.scrollToPosition(threadAdapter.getItemCount() - 1);
                             }
                         }
                     }
@@ -301,6 +369,14 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
 
     private void sendReply() {
         if (isSendingReply) return;
+
+        if (complaint != null) {
+            String s = complaint.getStatus();
+            if ("RESOLVED".equalsIgnoreCase(s) || "CLOSED".equalsIgnoreCase(s)) {
+                Toast.makeText(this, "This complaint is " + s.toLowerCase(Locale.US) + ". Replies and attachments are disabled.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
 
         String msg = binding.etReplyMessage.getText() != null ? binding.etReplyMessage.getText().toString().trim() : "";
         if (msg.isEmpty() && selectedAttachments.isEmpty()) {

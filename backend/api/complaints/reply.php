@@ -49,9 +49,11 @@ if (!$complaint) {
     Response::error("Complaint ticket not found or access denied.", "NOT_FOUND", 404);
 }
 
-$normalizedStatus = in_array($complaint['status'], ['PENDING', 'IN_REVIEW', 'OPEN'], true) ? 'OPEN' : $complaint['status'];
-if ($normalizedStatus !== 'OPEN') {
-    Response::error("This complaint is {$normalizedStatus} and is read-only. New messages cannot be added.", "COMPLAINT_READ_ONLY", 400);
+$rawStatus = strtoupper(trim((string)($complaint['status'] ?? '')));
+$isReadOnly = in_array($rawStatus, ['RESOLVED', 'CLOSED'], true);
+if ($isReadOnly) {
+    $statusLabel = $rawStatus !== '' ? $rawStatus : 'CLOSED';
+    Response::error("This complaint is {$statusLabel} and is read-only. New messages cannot be added.", "COMPLAINT_READ_ONLY", 400);
 }
 
 try {
@@ -78,7 +80,7 @@ try {
 
     Response::success("Reply added successfully", [
         'complaint_id' => $complaintId,
-        'status' => $normalizedStatus,
+        'status' => $rawStatus !== '' ? $rawStatus : 'OPEN',
         'attachment_url' => $attachmentUrl,
         'attachment_urls' => $attachmentUrls,
         'created_at' => date('Y-m-d H:i:s')

@@ -1,7 +1,11 @@
 package com.quizora.app.activities;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,6 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -32,6 +37,7 @@ import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class AdminComplaintDetailsActivity extends AppCompatActivity {
@@ -45,6 +51,22 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
 
     private final List<RaiseComplaintActivity.AttachedImageItem> selectedAttachments = new ArrayList<>();
     private boolean isSendingReply = false;
+
+    private final ActivityResultLauncher<String[]> photoPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean isGranted = false;
+                for (Boolean granted : result.values()) {
+                    if (Boolean.TRUE.equals(granted)) {
+                        isGranted = true;
+                        break;
+                    }
+                }
+                if (isGranted) {
+                    openGalleryPicker();
+                } else {
+                    showPermissionRationaleDialog();
+                }
+            });
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(3), uris -> {
@@ -73,8 +95,10 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         binding.toolbarAdminComplaintDetails.setNavigationOnClickListener(v -> finish());
 
         threadAdapter = new ComplaintThreadAdapter();
+        threadAdapter.setViewMode(ComplaintThreadAdapter.ViewMode.ADMIN_VIEW);
         threadAdapter.setOnAttachmentClickListener(this::showFullscreenImage);
         LinearLayoutManager lm = new LinearLayoutManager(this);
+        lm.setStackFromEnd(true);
         binding.rvAdminComplaintMessages.setLayoutManager(lm);
         binding.rvAdminComplaintMessages.setAdapter(threadAdapter);
 
@@ -88,27 +112,85 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
             complaintId = getIntent().getIntExtra("complaint_id", 0);
         }
 
-        binding.btnAdminAttachImage.setOnClickListener(v -> {
-            if (selectedAttachments.size() >= 3) {
-                binding.tvAdminAttachmentLimitError.setVisibility(View.VISIBLE);
-                return;
-            }
-            binding.tvAdminAttachmentLimitError.setVisibility(View.GONE);
-
-            if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
-                pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                        .build());
-            } else {
-                getContentLauncher.launch("image/*");
-            }
-        });
+        binding.btnAdminAttachImage.setOnClickListener(v -> checkPermissionAndOpenGallery());
         binding.btnAdminRemoveAttachment.setOnClickListener(v -> clearSelectedAttachment());
 
         binding.btnAdminUpdateStatus.setOnClickListener(v -> showUpdateStatusDialog());
         binding.btnAdminSendReply.setOnClickListener(v -> sendAdminReply());
 
         loadDetails();
+    }
+
+    private void checkPermissionAndOpenGallery() {
+        if (complaint != null) {
+            String s = complaint.getStatus();
+            if ("RESOLVED".equalsIgnoreCase(s) || "CLOSED".equalsIgnoreCase(s)) {
+                Toast.makeText(this, "This complaint is " + s.toLowerCase(Locale.US) + ". Attachments are disabled.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        if (selectedAttachments.size() >= 3) {
+            binding.tvAdminAttachmentLimitError.setVisibility(View.VISIBLE);
+            return;
+        }
+        binding.tvAdminAttachmentLimitError.setVisibility(View.GONE);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            boolean hasFull = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+            boolean hasPartial = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED;
+            if (hasFull || hasPartial) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES,
+                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                });
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_MEDIA_IMAGES
+                });
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                openGalleryPicker();
+            } else {
+                photoPermissionLauncher.launch(new String[]{
+                        Manifest.permission.READ_EXTERNAL_STORAGE
+                });
+            }
+        }
+    }
+
+    private void openGalleryPicker() {
+        if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) {
+            pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build());
+        } else {
+            getContentLauncher.launch("image/*");
+        }
+    }
+
+    private void showPermissionRationaleDialog() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Photos Permission Required")
+                .setMessage("Quizora needs access to your photos to attach screenshots to the complaint thread.")
+                .setPositiveButton("Open Settings", (dialog, which) -> {
+                    try {
+                        Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.fromParts("package", getPackageName(), null));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Please enable photos permission in App Settings.", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .show();
     }
 
     private void populateHeader(ComplaintModel item) {
@@ -121,9 +203,7 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         binding.tvAdminDetailStudentMeta.setText((email.isEmpty() ? "No Email" : email) + " • " + (className.isEmpty() ? "No Class" : className));
 
         binding.tvAdminDetailCode.setText(item.getComplaintCode());
-        binding.tvAdminDetailTitle.setText(item.getTitle());
-        binding.tvAdminDetailCategory.setText("Category: " + item.getCategory().replace('_', ' ') + " • Created: " + item.getCreatedAt());
-        binding.tvAdminDetailDescription.setText(item.getDescription());
+        binding.toolbarAdminComplaintDetails.setSubtitle("Ticket: " + item.getComplaintCode() + " • " + ComplaintThreadAdapter.getCategoryLabel(item.getCategory()));
 
         String status = item.getStatus();
         if ("RESOLVED".equalsIgnoreCase(status)) {
@@ -181,6 +261,8 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
                         if (c != null) {
                             complaint = c;
                             populateHeader(c);
+                            threadAdapter.setComplaint(c);
+                            threadAdapter.setStudentFirstName(c.getStudentFirstName());
                         }
                     }
 
@@ -189,6 +271,9 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
                         List<ComplaintMessageModel> msgList = gson.fromJson(gson.toJson(data.get("messages")), listType);
                         if (msgList != null) {
                             threadAdapter.setMessages(msgList);
+                            if (threadAdapter.getItemCount() > 0) {
+                                binding.rvAdminComplaintMessages.scrollToPosition(threadAdapter.getItemCount() - 1);
+                            }
                         }
                     }
                 }
@@ -291,6 +376,14 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
 
     private void sendAdminReply() {
         if (isSendingReply) return;
+
+        if (complaint != null) {
+            String s = complaint.getStatus();
+            if ("RESOLVED".equalsIgnoreCase(s) || "CLOSED".equalsIgnoreCase(s)) {
+                Toast.makeText(this, "This complaint is " + s.toLowerCase(Locale.US) + ". Replies and attachments are disabled.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
 
         String msg = binding.etAdminReplyMessage.getText() != null ? binding.etAdminReplyMessage.getText().toString().trim() : "";
         if (msg.isEmpty() && selectedAttachments.isEmpty()) {

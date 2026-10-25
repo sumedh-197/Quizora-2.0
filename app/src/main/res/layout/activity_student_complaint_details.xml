@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Top App Bar: Chat-Style Header with Status Badge -->
+    <!-- Top App Bar: Chat-Style Header with Complaint ID & Status Badge -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarComplaintDetails"
         style="@style/Widget.Quizora.Toolbar.Secondary"
@@ -57,7 +57,7 @@
         android:layout_marginTop="32dp"
         android:visibility="visible" />
 
-    <!-- Main Chat Screen Layout -->
+    <!-- Main Chat Screen Layout (Fills remaining height) -->
     <LinearLayout
         android:id="@+id/layoutDetailsContent"
         android:layout_width="match_parent"
@@ -66,141 +66,13 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Collapsible Compact Summary Header -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardComplaintSummary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0.5dp"
-            app:cardBackgroundColor="@color/bg_surface"
-            app:strokeColor="@color/border_light"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp">
-
-                <LinearLayout
-                    android:id="@+id/layoutSummaryHeader"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvDetailCode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:textColor="@color/brand_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvDetailTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="@color/brand_header_title"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
-
-                        <TextView
-                            android:id="@+id/tvDetailCategory"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/ivToggleDetails"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="8dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/ic_chevron_right"
-                        android:rotation="90"
-                        app:tint="@color/text_secondary"
-                        android:contentDescription="Toggle summary details" />
-
-                </LinearLayout>
-
-                <!-- Expanded Information (collapsible) -->
-                <LinearLayout
-                    android:id="@+id/layoutCollapsibleDetails"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginBottom="8dp"
-                        android:background="@color/border_light" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Initial Description:"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvDetailDescription"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:lineSpacingExtra="2dp" />
-
-                    <TextView
-                        android:id="@+id/tvDetailResolution"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:background="#DCFCE7"
-                        android:padding="8dp"
-                        android:textColor="#166534"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Messages Thread RecyclerView (Chatbot Style) -->
+        <!-- Messages Thread RecyclerView (Full Height WhatsApp/Chatbot Style) -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvComplaintMessages"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingTop="6dp"
+            android:paddingTop="8dp"
             android:paddingBottom="8dp" />
 
     </LinearLayout>

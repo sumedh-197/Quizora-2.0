@@ -48,9 +48,11 @@ if ($complaintId > 0) {
         Response::error("Access denied. You do not own this complaint ticket.", "FORBIDDEN", 403);
     }
 
-    $normalizedStatus = in_array($complaint['status'], ['PENDING', 'IN_REVIEW', 'OPEN'], true) ? 'OPEN' : $complaint['status'];
-    if ($normalizedStatus !== 'OPEN') {
-        Response::error("This complaint is {$normalizedStatus} and is read-only. Attachments cannot be added.", "COMPLAINT_READ_ONLY", 400);
+    $rawStatus = strtoupper(trim((string)($complaint['status'] ?? '')));
+    $isReadOnly = in_array($rawStatus, ['RESOLVED', 'CLOSED'], true);
+    if ($isReadOnly) {
+        $statusLabel = $rawStatus !== '' ? $rawStatus : 'CLOSED';
+        Response::error("This complaint is {$statusLabel} and is read-only. Attachments cannot be added.", "COMPLAINT_READ_ONLY", 400);
     }
 }
 
