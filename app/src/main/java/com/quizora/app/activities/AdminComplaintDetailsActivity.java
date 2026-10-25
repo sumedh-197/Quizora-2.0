@@ -47,9 +47,11 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
     private boolean isSendingReply = false;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
-            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
-                if (uri != null) {
-                    processSelectedUri(uri);
+            registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(3), uris -> {
+                if (uris != null && !uris.isEmpty()) {
+                    for (Uri uri : uris) {
+                        processSelectedUri(uri);
+                    }
                 }
             });
 
@@ -124,15 +126,7 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
         binding.tvAdminDetailDescription.setText(item.getDescription());
 
         String status = item.getStatus();
-        if ("OPEN".equalsIgnoreCase(status) || "PENDING".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status)) {
-            binding.tvAdminDetailStatus.setText("OPEN");
-            binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#F59E0B"));
-            binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
-            binding.etAdminReplyMessage.setEnabled(true);
-            binding.btnAdminSendReply.setEnabled(true);
-            binding.btnAdminAttachImage.setEnabled(true);
-            binding.etAdminReplyMessage.setHint("Type official reply to student...");
-        } else if ("RESOLVED".equalsIgnoreCase(status)) {
+        if ("RESOLVED".equalsIgnoreCase(status)) {
             binding.tvAdminDetailStatus.setText("RESOLVED");
             binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#10B981"));
             binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
@@ -141,7 +135,7 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
             binding.btnAdminAttachImage.setEnabled(false);
             clearSelectedAttachment();
             binding.etAdminReplyMessage.setHint("Complaint is resolved (read-only)");
-        } else {
+        } else if ("CLOSED".equalsIgnoreCase(status)) {
             binding.tvAdminDetailStatus.setText("CLOSED");
             binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#64748B"));
             binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
@@ -150,6 +144,14 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
             binding.btnAdminAttachImage.setEnabled(false);
             clearSelectedAttachment();
             binding.etAdminReplyMessage.setHint("Complaint is closed (read-only)");
+        } else {
+            binding.tvAdminDetailStatus.setText("OPEN");
+            binding.tvAdminDetailStatus.getBackground().setTint(Color.parseColor("#F59E0B"));
+            binding.tvAdminDetailStatus.setTextColor(Color.WHITE);
+            binding.etAdminReplyMessage.setEnabled(true);
+            binding.btnAdminSendReply.setEnabled(true);
+            binding.btnAdminAttachImage.setEnabled(true);
+            binding.etAdminReplyMessage.setHint("Type official reply to student...");
         }
 
         if (item.getResolutionNotes() != null && !item.getResolutionNotes().trim().isEmpty()) {
@@ -218,7 +220,8 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
                         preparedImage.getBytes(),
                         preparedImage.getFileName(),
                         preparedImage.getMimeType(),
-                        preparedImage.getFileSize()
+                        preparedImage.getFileSize(),
+                        preparedImage.getThumbnail()
                 ));
                 binding.tvAdminAttachmentLimitError.setVisibility(View.GONE);
                 renderAttachmentThumbnails();
@@ -252,7 +255,18 @@ public class AdminComplaintDetailsActivity extends AppCompatActivity {
             android.widget.TextView tvSize = thumbView.findViewById(R.id.tvThumbSize);
             android.widget.ImageButton btnRemove = thumbView.findViewById(R.id.btnRemoveThumb);
 
-            iv.setImageURI(item.uri);
+            if (item.thumbnail != null) {
+                iv.setImageBitmap(item.thumbnail);
+            } else if (item.bytes != null && item.bytes.length > 0) {
+                android.graphics.Bitmap bm = com.quizora.app.utils.ImageUploadHelper.generateThumbnail(item.bytes);
+                if (bm != null) {
+                    iv.setImageBitmap(bm);
+                } else {
+                    iv.setImageResource(R.drawable.ic_image_placeholder);
+                }
+            } else {
+                iv.setImageResource(R.drawable.ic_image_placeholder);
+            }
             tvName.setText(item.fileName != null ? item.fileName : ("image_" + (index + 1) + ".jpg"));
             long sizeKb = item.fileSize / 1024;
             tvSize.setText(sizeKb > 1024 ? String.format(java.util.Locale.US, "%.1f MB", sizeKb / 1024.0) : (sizeKb + " KB"));

@@ -63,7 +63,12 @@ if (!$complaint) {
     Response::error("Complaint ticket not found or access denied.", "NOT_FOUND", 404);
 }
 
-if ($complaint['status'] === 'PENDING' || $complaint['status'] === 'IN_REVIEW') {
+$rawStatus = strtoupper(trim((string)($complaint['status'] ?? '')));
+if ($rawStatus === 'RESOLVED') {
+    $complaint['status'] = 'RESOLVED';
+} elseif ($rawStatus === 'CLOSED') {
+    $complaint['status'] = 'CLOSED';
+} else {
     $complaint['status'] = 'OPEN';
 }
 

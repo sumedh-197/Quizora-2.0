@@ -69,7 +69,12 @@ $stmt->execute($params);
 $complaints = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 foreach ($complaints as &$item) {
-    if ($item['status'] === 'PENDING' || $item['status'] === 'IN_REVIEW') {
+    $rawStatus = strtoupper(trim((string)($item['status'] ?? '')));
+    if ($rawStatus === 'RESOLVED') {
+        $item['status'] = 'RESOLVED';
+    } elseif ($rawStatus === 'CLOSED') {
+        $item['status'] = 'CLOSED';
+    } else {
         $item['status'] = 'OPEN';
     }
 }

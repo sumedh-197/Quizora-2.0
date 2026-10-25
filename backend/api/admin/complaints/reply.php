@@ -74,11 +74,10 @@ try {
         ':attachment_url' => $attachmentUrl
     ]);
 
-    // 2. Keep status OPEN and update timestamp
+    // 2. Preserve status and update timestamp
     $upStmt = $pdo->prepare("
         UPDATE support_complaints
-        SET status = 'OPEN',
-            updated_at = NOW()
+        SET updated_at = NOW()
         WHERE id = :id
     ");
     $upStmt->execute([':id' => $complaintId]);
@@ -124,7 +123,7 @@ try {
 
     Response::success("Admin reply posted and student notified", [
         'complaint_id' => $complaintId,
-        'status' => 'OPEN',
+        'status' => $normalizedStatus,
         'attachment_url' => $attachmentUrl,
         'attachment_urls' => $attachmentUrls,
         'created_at' => date('Y-m-d H:i:s')

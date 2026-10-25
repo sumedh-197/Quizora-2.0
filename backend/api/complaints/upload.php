@@ -70,7 +70,30 @@ if (!$fileKey) {
 $file = $_FILES[$fileKey];
 
 if ($file['error'] !== UPLOAD_ERR_OK) {
-    Response::error("Upload failed with error code: " . $file['error'], "UPLOAD_ERROR", 400);
+    switch ($file['error']) {
+        case UPLOAD_ERR_INI_SIZE:
+        case UPLOAD_ERR_FORM_SIZE:
+            Response::error("File size exceeds server limit.", "FILE_TOO_LARGE", 413);
+            break;
+        case UPLOAD_ERR_PARTIAL:
+            Response::error("File upload was only partially completed. Please retry.", "UPLOAD_INCOMPLETE", 400);
+            break;
+        case UPLOAD_ERR_NO_FILE:
+            Response::error("No file was uploaded.", "MISSING_FILE", 422);
+            break;
+        case UPLOAD_ERR_NO_TMP_DIR:
+            Response::error("Server temporary folder is missing.", "SERVER_CONFIG_ERROR", 500);
+            break;
+        case UPLOAD_ERR_CANT_WRITE:
+            Response::error("Server failed to write file to disk.", "DISK_WRITE_ERROR", 500);
+            break;
+        case UPLOAD_ERR_EXTENSION:
+            Response::error("A server extension stopped the upload.", "EXTENSION_BLOCKED", 400);
+            break;
+        default:
+            Response::error("Upload failed with error code: " . $file['error'], "UPLOAD_ERROR", 400);
+            break;
+    }
 }
 
 // 1. File Size Verification (Max 5MB)
@@ -125,13 +148,13 @@ $ext = $allowedMimes[strtolower((string)$mimeType)];
 // 4. Secure Target Directory Creation & Script Execution Protection
 $uploadDir = __DIR__ . '/../../uploads/complaints/';
 if (!is_dir($uploadDir)) {
-    @mkdir($uploadDir, 0755, true);
+    @mkdir($uploadDir, 0777, true);
 }
 
-// Place security .htaccess in uploads directory to prevent executing scripts
+// Place security .htaccess in uploads directory to prevent executing scripts (without Options directive which fails on shared hosting)
 $htaccessPath = __DIR__ . '/../../uploads/.htaccess';
 if (!is_file($htaccessPath)) {
-    @file_put_contents($htaccessPath, "<FilesMatch \"\\.(php|phtml|php3|php4|php5|phps|cgi|pl|sh)$\">\nOrder Deny,Allow\nDeny from all\n</FilesMatch>\nOptions -ExecCGI\n");
+    @file_put_contents($htaccessPath, "<FilesMatch \"\\.(php|phtml|php3|php4|php5|phps|cgi|pl|sh)$\">\nOrder Deny,Allow\nDeny from all\n</FilesMatch>\n");
 }
 
 // 5. Unique, Nonce-based Filename

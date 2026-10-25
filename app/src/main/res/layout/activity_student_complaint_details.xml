@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Standardized Secondary Toolbar -->
+    <!-- Top App Bar: Chat-Style Header with Status Badge -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarComplaintDetails"
         style="@style/Widget.Quizora.Toolbar.Secondary"
@@ -15,13 +15,37 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@color/bg_surface"
         android:elevation="1dp"
-        app:title="Complaint Details"
-        app:subtitle="Ticket status &amp; updates"
+        app:title="Support Ticket"
+        app:subtitle="Active Conversation"
         app:titleTextColor="@color/brand_header_title"
         app:subtitleTextColor="@color/header_subtitle"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@color/header_icon_tint"
-        app:navigationContentDescription="@string/desc_back" />
+        app:navigationContentDescription="@string/desc_back">
+
+        <!-- Status Pill in Toolbar -->
+        <TextView
+            android:id="@+id/tvDetailStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_status_badge"
+            android:paddingStart="12dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp"
+            android:text="OPEN"
+            android:textColor="@color/white"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+    </com.google.android.material.appbar.MaterialToolbar>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/header_divider" />
 
     <!-- Loading Bar -->
     <ProgressBar
@@ -33,6 +57,7 @@
         android:layout_marginTop="32dp"
         android:visibility="visible" />
 
+    <!-- Main Chat Screen Layout -->
     <LinearLayout
         android:id="@+id/layoutDetailsContent"
         android:layout_width="match_parent"
@@ -41,14 +66,18 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- Header Card: Ticket info -->
+        <!-- Collapsible Compact Summary Header -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardComplaintSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="12dp"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="1dp"
-            app:cardBackgroundColor="@color/bg_card"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0.5dp"
+            app:cardBackgroundColor="@color/bg_surface"
             app:strokeColor="@color/border_light"
             app:strokeWidth="1dp">
 
@@ -56,102 +85,123 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp">
 
                 <LinearLayout
+                    android:id="@+id/layoutSummaryHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tvDetailCode"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/brand_primary"
-                        android:textSize="13sp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailCode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:textColor="@color/brand_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvDetailTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/brand_header_title"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/tvDetailCategory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/ivToggleDetails"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_chevron_right"
+                        android:rotation="90"
+                        app:tint="@color/text_secondary"
+                        android:contentDescription="Toggle summary details" />
+
+                </LinearLayout>
+
+                <!-- Expanded Information (collapsible) -->
+                <LinearLayout
+                    android:id="@+id/layoutCollapsibleDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@color/border_light" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Initial Description:"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvDetailStatus"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvDetailDescription"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_status_badge"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="3dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:lineSpacingExtra="2dp" />
+
+                    <TextView
+                        android:id="@+id/tvDetailResolution"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="#DCFCE7"
+                        android:padding="8dp"
+                        android:textColor="#166534"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvDetailTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="@color/brand_header_title"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvDetailCategory"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginBottom="10dp"
-                    android:background="@color/border_light" />
-
-                <TextView
-                    android:id="@+id/tvDetailDescription"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    android:lineSpacingExtra="3dp" />
-
-                <TextView
-                    android:id="@+id/tvDetailResolution"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="#DCFCE7"
-                    android:padding="10dp"
-                    android:textColor="#166534"
-                    android:textSize="13sp"
-                    android:visibility="gone" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Messages Section Title -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="6dp"
-            android:text="Updates &amp; Discussion"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <!-- Messages Thread RecyclerView -->
+        <!-- Messages Thread RecyclerView (Chatbot Style) -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvComplaintMessages"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingBottom="12dp" />
+            android:paddingTop="6dp"
+            android:paddingBottom="8dp" />
 
     </LinearLayout>
 
@@ -177,7 +227,7 @@
         android:background="@color/bg_surface"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingTop="4dp"
+        android:paddingTop="6dp"
         android:paddingBottom="2dp"
         android:text="Maximum limit reached: You can attach at most 3 images."
         android:textColor="#DC2626"
@@ -185,7 +235,7 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
-    <!-- Multi-attachment horizontal preview container -->
+    <!-- Multi-attachment horizontal preview row with remove buttons -->
     <HorizontalScrollView
         android:id="@+id/scrollAttachments"
         android:layout_width="match_parent"
@@ -194,7 +244,7 @@
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
         android:paddingTop="6dp"
-        android:paddingBottom="4dp"
+        android:paddingBottom="6dp"
         android:scrollbars="none"
         android:visibility="gone">
 
@@ -205,7 +255,7 @@
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
-    <!-- Attachment Preview Container -->
+    <!-- Single Attachment Preview Container (legacy compatibility) -->
     <LinearLayout
         android:id="@+id/layoutAttachmentPreview"
         android:layout_width="match_parent"
@@ -249,25 +299,33 @@
             app:tint="@color/text_secondary" />
     </LinearLayout>
 
-    <!-- Reply Input Bar at bottom -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_light" />
+
+    <!-- Reply Input Bar at bottom (Chatbot Composer) -->
     <LinearLayout
         android:id="@+id/layoutReplyBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_surface"
-        android:elevation="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="10dp">
 
+        <!-- Visible Gallery Icon Button -->
         <ImageButton
             android:id="@+id/btnAttachImage"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_marginEnd="6dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Attach image"
-            android:src="@drawable/ic_attach_image"
+            android:contentDescription="Attach screenshots from gallery"
+            android:src="@drawable/ic_gallery"
             app:tint="@color/brand_primary" />
 
         <EditText
@@ -275,15 +333,17 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/bg_input_outline"
-            android:hint="Type a follow-up reply..."
-            android:inputType="textMultiLine"
+            android:background="@drawable/bg_sheet_rounded"
+            android:hint="Type your reply here..."
+            android:inputType="textCapSentences|textMultiLine"
             android:maxLines="3"
             android:minHeight="44dp"
             android:paddingStart="14dp"
+            android:paddingTop="10dp"
             android:paddingEnd="14dp"
+            android:paddingBottom="10dp"
             android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
+            android:textColorHint="@color/text_tertiary"
             android:textSize="14sp" />
 
         <ImageButton

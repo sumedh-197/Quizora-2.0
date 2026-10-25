@@ -43,10 +43,17 @@ public class ComplaintMessageModel implements Serializable {
     public String getAttachmentUrl() { return attachmentUrl; }
 
     public java.util.List<String> getAttachmentUrls() {
-        if (attachmentUrlsList != null && !attachmentUrlsList.isEmpty()) {
-            return attachmentUrlsList;
-        }
         java.util.List<String> list = new java.util.ArrayList<>();
+        if (attachmentUrlsList != null && !attachmentUrlsList.isEmpty()) {
+            for (String u : attachmentUrlsList) {
+                if (u != null && !u.trim().isEmpty() && !"null".equalsIgnoreCase(u.trim())) {
+                    list.add(u.trim());
+                }
+            }
+            if (!list.isEmpty()) {
+                return list;
+            }
+        }
         if (attachmentUrl != null && !attachmentUrl.trim().isEmpty()) {
             String trimmed = attachmentUrl.trim();
             if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
@@ -54,7 +61,7 @@ public class ComplaintMessageModel implements Serializable {
                     org.json.JSONArray arr = new org.json.JSONArray(trimmed);
                     for (int i = 0; i < arr.length(); i++) {
                         String u = arr.optString(i);
-                        if (u != null && !u.trim().isEmpty()) {
+                        if (u != null && !u.trim().isEmpty() && !"null".equalsIgnoreCase(u.trim())) {
                             list.add(u.trim());
                         }
                     }
@@ -63,8 +70,9 @@ public class ComplaintMessageModel implements Serializable {
             if (list.isEmpty()) {
                 String[] parts = trimmed.split(",");
                 for (String p : parts) {
-                    if (!p.trim().isEmpty()) {
-                        list.add(p.trim());
+                    String pt = p != null ? p.trim() : "";
+                    if (!pt.isEmpty() && !"null".equalsIgnoreCase(pt)) {
+                        list.add(pt);
                     }
                 }
             }

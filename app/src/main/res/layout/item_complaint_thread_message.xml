@@ -49,8 +49,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:visibility="gone"
-                app:cardCornerRadius="8dp"
+                app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/bg_screen"
                 app:strokeColor="@color/border_light"
                 app:strokeWidth="1dp">
 
@@ -58,6 +59,7 @@
                     android:id="@+id/ivMessageAttachment"
                     android:layout_width="220dp"
                     android:layout_height="140dp"
+                    android:background="@color/bg_screen"
                     android:contentDescription="Attached image"
                     android:scaleType="centerCrop" />
 

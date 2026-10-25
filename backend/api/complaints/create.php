@@ -128,6 +128,7 @@ try {
         'complaint_code' => $complaintCode,
         'category' => $category,
         'title' => $title,
+        'description' => $description,
         'status' => 'OPEN',
         'attachment_url' => $attachmentUrl,
         'attachment_urls' => $attachmentUrls,

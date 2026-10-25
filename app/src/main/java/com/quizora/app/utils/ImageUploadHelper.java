@@ -31,9 +31,9 @@ import java.util.concurrent.Executors;
 public class ImageUploadHelper {
 
     private static final String TAG = "ImageUploadHelper";
-    public static final long MAX_BACKEND_BYTES = 5 * 1024 * 1024; // 5 MB hard limit
-    private static final long SAFE_RAW_THRESHOLD = 4 * 1024 * 1024; // 4 MB raw threshold
-    private static final int MAX_DIMENSION = 2048; // Max width/height for downsampling
+    public static final long MAX_BACKEND_BYTES = 1900 * 1024; // 1.9 MB hard ceiling for InfinityFree hosting
+    private static final long SAFE_RAW_THRESHOLD = 1500 * 1024; // 1.5 MB threshold before re-encoding
+    private static final int MAX_DIMENSION = 1600; // Max dimension for crisp downsampling under 1.5MB
 
     private static final ExecutorService executor = Executors.newFixedThreadPool(2);
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -43,12 +43,14 @@ public class ImageUploadHelper {
         private final String fileName;
         private final String mimeType;
         private final long fileSize;
+        private final Bitmap thumbnail;
 
-        public PreparedImage(@NonNull byte[] bytes, @NonNull String fileName, @NonNull String mimeType) {
+        public PreparedImage(@NonNull byte[] bytes, @NonNull String fileName, @NonNull String mimeType, @Nullable Bitmap thumbnail) {
             this.bytes = bytes;
             this.fileName = fileName;
             this.mimeType = mimeType;
             this.fileSize = bytes.length;
+            this.thumbnail = thumbnail;
         }
 
         public byte[] getBytes() {
@@ -65,6 +67,11 @@ public class ImageUploadHelper {
 
         public long getFileSize() {
             return fileSize;
+        }
+
+        @Nullable
+        public Bitmap getThumbnail() {
+            return thumbnail;
         }
     }
 
@@ -125,20 +132,7 @@ public class ImageUploadHelper {
                     return;
                 }
 
-                // If within safe limit (< 4MB) and already valid format, use as-is
-                if (rawBytes.length <= SAFE_RAW_THRESHOLD) {
-                    // Double check image header validity
-                    BitmapFactory.Options checkOpts = new BitmapFactory.Options();
-                    checkOpts.inJustDecodeBounds = true;
-                    BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.length, checkOpts);
-                    if (checkOpts.outWidth > 0 && checkOpts.outHeight > 0) {
-                        PreparedImage result = new PreparedImage(rawBytes, finalFileName, mimeType);
-                        postSuccess(callback, result);
-                        return;
-                    }
-                }
-
-                // 4. Large image (> 4MB or large camera shot): Downscale and compress safely
+                // If within safe limit (<= 1.5MB) and dimensions within bounds, use as-is
                 BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
                 boundsOpts.inJustDecodeBounds = true;
                 BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.length, boundsOpts);
@@ -151,6 +145,14 @@ public class ImageUploadHelper {
                     return;
                 }
 
+                if (rawBytes.length <= SAFE_RAW_THRESHOLD && width <= MAX_DIMENSION && height <= MAX_DIMENSION) {
+                    Bitmap thumb = generateThumbnail(rawBytes);
+                    PreparedImage result = new PreparedImage(rawBytes, finalFileName, mimeType, thumb);
+                    postSuccess(callback, result);
+                    return;
+                }
+
+                // 4. Large image or oversized camera shot: Downscale and compress safely
                 int inSampleSize = 1;
                 while ((width / inSampleSize) > MAX_DIMENSION || (height / inSampleSize) > MAX_DIMENSION) {
                     inSampleSize *= 2;
@@ -166,14 +168,14 @@ public class ImageUploadHelper {
                     return;
                 }
 
-                // Compress to JPEG under 5MB limit
-                int quality = 85;
+                // Compress to JPEG under 1.5MB limit
+                int quality = 82;
                 ByteArrayOutputStream outStream = new ByteArrayOutputStream();
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outStream);
 
                 while (outStream.size() > SAFE_RAW_THRESHOLD && quality > 40) {
                     outStream.reset();
-                    quality -= 15;
+                    quality -= 12;
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, outStream);
                 }
 
@@ -181,12 +183,13 @@ public class ImageUploadHelper {
                 bitmap.recycle();
 
                 if (compressedBytes.length > MAX_BACKEND_BYTES) {
-                    postError(callback, "Image file is too large (exceeds 5MB limit).");
+                    postError(callback, "Image file is too large (exceeds server limit).");
                     return;
                 }
 
                 String finalJpegName = sanitizedBase + ".jpg";
-                PreparedImage result = new PreparedImage(compressedBytes, finalJpegName, "image/jpeg");
+                Bitmap thumb = generateThumbnail(compressedBytes);
+                PreparedImage result = new PreparedImage(compressedBytes, finalJpegName, "image/jpeg", thumb);
                 postSuccess(callback, result);
 
             } catch (Throwable t) {
@@ -253,6 +256,34 @@ public class ImageUploadHelper {
                     buffer.close();
                 } catch (Throwable ignored) {}
             }
+        }
+    }
+
+    @Nullable
+    public static Bitmap generateThumbnail(@Nullable byte[] imageBytes) {
+        if (imageBytes == null || imageBytes.length == 0) return null;
+        try {
+            BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
+            boundsOpts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length, boundsOpts);
+
+            int width = boundsOpts.outWidth;
+            int height = boundsOpts.outHeight;
+            if (width <= 0 || height <= 0) return null;
+
+            int sample = 1;
+            while ((width / sample) > 256 || (height / sample) > 256) {
+                sample *= 2;
+            }
+
+            BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+            decodeOpts.inSampleSize = sample;
+            decodeOpts.inPreferredConfig = Bitmap.Config.RGB_565;
+
+            return BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length, decodeOpts);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed generating thumbnail: " + t.getMessage());
+            return null;
         }
     }
 

@@ -72,6 +72,11 @@ public class AuthInterceptor implements Interceptor {
         Request original = chain.request();
         Request.Builder requestBuilder = original.newBuilder();
         String path = original.url().encodedPath();
+        boolean isImageRequest = path.contains("/uploads/")
+                || path.contains("/attachment.php")
+                || path.endsWith(".jpg") || path.endsWith(".jpeg")
+                || path.endsWith(".png") || path.endsWith(".webp")
+                || path.endsWith(".gif");
         boolean isPublicEndpoint = path.endsWith("/api/classes.php")
                 || path.endsWith("/version.php")
                 || path.contains("/auth/login.php")
@@ -88,7 +93,11 @@ public class AuthInterceptor implements Interceptor {
         if (testCookie != null && !testCookie.isEmpty()) {
             requestBuilder.header("Cookie", "__test=" + testCookie);
         }
-        requestBuilder.header("Accept", "application/json");
+        if (!isImageRequest) {
+            requestBuilder.header("Accept", "application/json");
+        } else {
+            requestBuilder.header("Accept", "image/*, */*");
+        }
         requestBuilder.header("User-Agent", "Quizora-Android/2.0.0");
         Request request = requestBuilder.build();
 
@@ -184,9 +193,13 @@ public class AuthInterceptor implements Interceptor {
             }
 
             Request.Builder retryBuilder = original.newBuilder()
-                    .header("Accept", "application/json")
                     .header("User-Agent", "Quizora-Android/2.0.0")
                     .header("Cookie", "__test=" + cookieVal);
+            if (!isImageRequest) {
+                retryBuilder.header("Accept", "application/json");
+            } else {
+                retryBuilder.header("Accept", "image/*, */*");
+            }
 
             if (!isPublicEndpoint && this.sessionManager != null && (token = this.sessionManager.getSessionToken()) != null && !token.trim().isEmpty()) {
                 retryBuilder.header("Authorization", "Bearer " + token.trim());
@@ -219,7 +232,7 @@ public class AuthInterceptor implements Interceptor {
         }
 
         // If it is still HTML on an API endpoint expecting JSON, don't pass HTML to Gson
-        if (response.isSuccessful() && (finalIsHtml || (finalPeekBody != null && !finalPeekBody.trim().startsWith("{") && !finalPeekBody.trim().startsWith("[")))) {
+        if (!isImageRequest && response.isSuccessful() && (finalIsHtml || (finalPeekBody != null && !finalPeekBody.trim().startsWith("{") && !finalPeekBody.trim().startsWith("[")))) {
             String snippet = "";
             if (finalPeekBody != null) {
                 snippet = finalPeekBody.replaceAll("\\s+", " ").trim();

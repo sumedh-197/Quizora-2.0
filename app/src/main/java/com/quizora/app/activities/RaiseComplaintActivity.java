@@ -36,13 +36,19 @@ public class RaiseComplaintActivity extends AppCompatActivity {
         public final String fileName;
         public final String mimeType;
         public final long fileSize;
+        public final android.graphics.Bitmap thumbnail;
 
         public AttachedImageItem(Uri uri, byte[] bytes, String fileName, String mimeType, long fileSize) {
+            this(uri, bytes, fileName, mimeType, fileSize, null);
+        }
+
+        public AttachedImageItem(Uri uri, byte[] bytes, String fileName, String mimeType, long fileSize, android.graphics.Bitmap thumbnail) {
             this.uri = uri;
             this.bytes = bytes;
             this.fileName = fileName;
             this.mimeType = mimeType;
             this.fileSize = fileSize;
+            this.thumbnail = thumbnail;
         }
     }
 
@@ -169,7 +175,8 @@ public class RaiseComplaintActivity extends AppCompatActivity {
                         preparedImage.getBytes(),
                         preparedImage.getFileName(),
                         preparedImage.getMimeType(),
-                        preparedImage.getFileSize()
+                        preparedImage.getFileSize(),
+                        preparedImage.getThumbnail()
                 ));
                 renderAttachmentThumbnails();
             }
@@ -201,7 +208,18 @@ public class RaiseComplaintActivity extends AppCompatActivity {
             TextView tvSize = thumbView.findViewById(R.id.tvThumbSize);
             ImageButton btnRemove = thumbView.findViewById(R.id.btnRemoveThumb);
 
-            iv.setImageURI(item.uri);
+            if (item.thumbnail != null) {
+                iv.setImageBitmap(item.thumbnail);
+            } else if (item.bytes != null && item.bytes.length > 0) {
+                android.graphics.Bitmap bm = ImageUploadHelper.generateThumbnail(item.bytes);
+                if (bm != null) {
+                    iv.setImageBitmap(bm);
+                } else {
+                    iv.setImageResource(R.drawable.ic_image_placeholder);
+                }
+            } else {
+                iv.setImageResource(R.drawable.ic_image_placeholder);
+            }
             tvName.setText(item.fileName != null ? item.fileName : ("image_" + (index + 1) + ".jpg"));
             long sizeKb = item.fileSize / 1024;
             tvSize.setText(sizeKb > 1024 ? String.format(Locale.US, "%.1f MB", sizeKb / 1024.0) : (sizeKb + " KB"));
@@ -306,15 +324,15 @@ public class RaiseComplaintActivity extends AppCompatActivity {
                 binding.btnAttachScreenshot.setEnabled(true);
 
                 String code = data != null ? data.getComplaintCode() : "CMP";
-                new MaterialAlertDialogBuilder(RaiseComplaintActivity.this)
-                        .setTitle("Complaint Registered")
-                        .setMessage("Your complaint ticket (" + code + ") has been submitted to the administration. You can track progress under 'My Complaints'.")
-                        .setPositiveButton("Done", (dialog, which) -> {
-                            dialog.dismiss();
-                            finish();
-                        })
-                        .setCancelable(false)
-                        .show();
+                Toast.makeText(RaiseComplaintActivity.this, "Complaint registered: " + code, Toast.LENGTH_SHORT).show();
+
+                android.content.Intent intent = new android.content.Intent(RaiseComplaintActivity.this, StudentComplaintDetailsActivity.class);
+                if (data != null) {
+                    intent.putExtra(StudentComplaintDetailsActivity.EXTRA_COMPLAINT, data);
+                    intent.putExtra(StudentComplaintDetailsActivity.EXTRA_COMPLAINT_ID, data.getId());
+                }
+                startActivity(intent);
+                finish();
             }
 
             @Override

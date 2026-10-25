@@ -69,12 +69,13 @@ public class ComplaintModel implements Serializable {
     public void setDescription(String description) { this.description = description; }
 
     public String getStatus() {
-        if (status == null || "PENDING".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status) || "OPEN".equalsIgnoreCase(status)) {
+        if (status == null || status.trim().isEmpty() || "0".equals(status.trim())) {
             return "OPEN";
         }
-        if ("RESOLVED".equalsIgnoreCase(status)) return "RESOLVED";
-        if ("CLOSED".equalsIgnoreCase(status)) return "CLOSED";
-        return status;
+        String s = status.trim().toUpperCase();
+        if ("RESOLVED".equals(s)) return "RESOLVED";
+        if ("CLOSED".equals(s)) return "CLOSED";
+        return "OPEN";
     }
     public void setStatus(String status) { this.status = status; }
 

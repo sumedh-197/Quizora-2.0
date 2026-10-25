@@ -95,6 +95,9 @@ class Validator {
             if (preg_match('#^https?://[^/]+/(.*)$#i', $url, $m)) {
                 $path = $m[1];
             }
+            if (preg_match('#(uploads/complaints/[a-zA-Z0-9_\-\.]+\.(?:jpe?g|png|webp))$#i', $path, $pm)) {
+                $path = $pm[1];
+            }
             $path = ltrim($path, '/');
 
             if (strpos($path, '..') !== false || strpos($path, '\\') !== false) {

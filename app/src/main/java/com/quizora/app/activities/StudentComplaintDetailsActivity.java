@@ -49,9 +49,11 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     private final List<RaiseComplaintActivity.AttachedImageItem> selectedAttachments = new ArrayList<>();
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
-            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
-                if (uri != null) {
-                    processSelectedUri(uri);
+            registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(3), uris -> {
+                if (uris != null && !uris.isEmpty()) {
+                    for (Uri uri : uris) {
+                        processSelectedUri(uri);
+                    }
                 }
             });
 
@@ -89,6 +91,9 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
             complaintId = getIntent().getIntExtra(EXTRA_COMPLAINT_ID, 0);
         }
 
+        binding.layoutSummaryHeader.setOnClickListener(v -> toggleSummaryExpanded());
+        binding.ivToggleDetails.setOnClickListener(v -> toggleSummaryExpanded());
+
         binding.btnAttachImage.setOnClickListener(v -> {
             if (selectedAttachments.size() >= 3) {
                 binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
@@ -111,6 +116,14 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
         loadDetails();
     }
 
+    private boolean isSummaryExpanded = false;
+
+    private void toggleSummaryExpanded() {
+        isSummaryExpanded = !isSummaryExpanded;
+        binding.layoutCollapsibleDetails.setVisibility(isSummaryExpanded ? View.VISIBLE : View.GONE);
+        binding.ivToggleDetails.setRotation(isSummaryExpanded ? 270 : 90);
+    }
+
     private void processSelectedUri(Uri uri) {
         if (selectedAttachments.size() >= 3) {
             binding.tvAttachmentLimitError.setVisibility(View.VISIBLE);
@@ -129,7 +142,8 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
                         preparedImage.getBytes(),
                         preparedImage.getFileName(),
                         preparedImage.getMimeType(),
-                        preparedImage.getFileSize()
+                        preparedImage.getFileSize(),
+                        preparedImage.getThumbnail()
                 ));
                 renderAttachmentThumbnails();
             }
@@ -161,7 +175,18 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
             TextView tvSize = thumbView.findViewById(R.id.tvThumbSize);
             ImageButton btnRemove = thumbView.findViewById(R.id.btnRemoveThumb);
 
-            iv.setImageURI(item.uri);
+            if (item.thumbnail != null) {
+                iv.setImageBitmap(item.thumbnail);
+            } else if (item.bytes != null && item.bytes.length > 0) {
+                android.graphics.Bitmap bm = com.quizora.app.utils.ImageUploadHelper.generateThumbnail(item.bytes);
+                if (bm != null) {
+                    iv.setImageBitmap(bm);
+                } else {
+                    iv.setImageResource(R.drawable.ic_image_placeholder);
+                }
+            } else {
+                iv.setImageResource(R.drawable.ic_image_placeholder);
+            }
             tvName.setText(item.fileName != null ? item.fileName : ("image_" + (index + 1) + ".jpg"));
             long sizeKb = item.fileSize / 1024;
             tvSize.setText(sizeKb > 1024 ? String.format(java.util.Locale.US, "%.1f MB", sizeKb / 1024.0) : (sizeKb + " KB"));
@@ -183,34 +208,40 @@ public class StudentComplaintDetailsActivity extends AppCompatActivity {
     }
 
     private void populateHeader(ComplaintModel item) {
+        String code = item.getComplaintCode();
+        binding.toolbarComplaintDetails.setTitle(code != null && !code.isEmpty() ? code : "Support Ticket");
+        binding.toolbarComplaintDetails.setSubtitle("Category: " + item.getCategory().replace('_', ' '));
+
         binding.tvDetailCode.setText(item.getComplaintCode());
         binding.tvDetailTitle.setText(item.getTitle());
         binding.tvDetailCategory.setText("Category: " + item.getCategory().replace('_', ' ') + " • " + item.getCreatedAt());
         binding.tvDetailDescription.setText(item.getDescription());
 
         String status = item.getStatus();
-        if ("OPEN".equalsIgnoreCase(status) || "PENDING".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status)) {
-            binding.tvDetailStatus.setText("OPEN");
-            binding.tvDetailStatus.getBackground().setTint(Color.parseColor("#F59E0B"));
-            binding.tvDetailStatus.setTextColor(Color.WHITE);
-            binding.layoutReplyBar.setVisibility(View.VISIBLE);
-            binding.tvComplaintReadOnlyNotice.setVisibility(View.GONE);
-        } else if ("RESOLVED".equalsIgnoreCase(status)) {
+        if ("RESOLVED".equalsIgnoreCase(status)) {
             binding.tvDetailStatus.setText("RESOLVED");
             binding.tvDetailStatus.getBackground().setTint(Color.parseColor("#10B981"));
             binding.tvDetailStatus.setTextColor(Color.WHITE);
             binding.layoutReplyBar.setVisibility(View.GONE);
             binding.layoutAttachmentPreview.setVisibility(View.GONE);
+            binding.scrollAttachments.setVisibility(View.GONE);
             binding.tvComplaintReadOnlyNotice.setVisibility(View.VISIBLE);
             binding.tvComplaintReadOnlyNotice.setText("This complaint is resolved and is read-only. Further replies are disabled.");
-        } else {
+        } else if ("CLOSED".equalsIgnoreCase(status)) {
             binding.tvDetailStatus.setText("CLOSED");
             binding.tvDetailStatus.getBackground().setTint(Color.parseColor("#64748B"));
             binding.tvDetailStatus.setTextColor(Color.WHITE);
             binding.layoutReplyBar.setVisibility(View.GONE);
             binding.layoutAttachmentPreview.setVisibility(View.GONE);
+            binding.scrollAttachments.setVisibility(View.GONE);
             binding.tvComplaintReadOnlyNotice.setVisibility(View.VISIBLE);
             binding.tvComplaintReadOnlyNotice.setText("This complaint is closed and is read-only. Further replies are disabled.");
+        } else {
+            binding.tvDetailStatus.setText("OPEN");
+            binding.tvDetailStatus.getBackground().setTint(Color.parseColor("#F59E0B"));
+            binding.tvDetailStatus.setTextColor(Color.WHITE);
+            binding.layoutReplyBar.setVisibility(View.VISIBLE);
+            binding.tvComplaintReadOnlyNotice.setVisibility(View.GONE);
         }
 
         if (item.getResolutionNotes() != null && !item.getResolutionNotes().trim().isEmpty()) {

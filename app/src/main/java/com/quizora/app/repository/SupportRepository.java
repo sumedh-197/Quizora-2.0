@@ -30,6 +30,66 @@ public class SupportRepository {
         void onError(String errorCode, String message);
     }
 
+    public static class ParsedError {
+        public final String code;
+        public final String message;
+
+        public ParsedError(String code, String message) {
+            this.code = code;
+            this.message = message;
+        }
+    }
+
+    public static ParsedError parseResponseError(Response<?> response, String defaultCode, String defaultMsg) {
+        if (response == null) {
+            return new ParsedError(defaultCode != null ? defaultCode : "UNKNOWN_ERROR", defaultMsg != null ? defaultMsg : "An error occurred");
+        }
+        int httpCode = response.code();
+        String extractedCode = "HTTP_" + httpCode;
+        String extractedMsg = null;
+
+        try {
+            if (response.errorBody() != null) {
+                String errorStr = response.errorBody().string();
+                if (errorStr != null && !errorStr.trim().isEmpty()) {
+                    try {
+                        org.json.JSONObject obj = new org.json.JSONObject(errorStr);
+                        if (obj.has("error_code") && !obj.isNull("error_code")) {
+                            extractedCode = obj.optString("error_code");
+                        }
+                        if (obj.has("message") && !obj.isNull("message")) {
+                            extractedMsg = obj.optString("message");
+                        }
+                    } catch (org.json.JSONException ignored) {
+                        if (errorStr.contains("<title>")) {
+                            int start = errorStr.indexOf("<title>") + 7;
+                            int end = errorStr.indexOf("</title>", start);
+                            if (end > start) {
+                                extractedMsg = "Server error: " + errorStr.substring(start, end).trim();
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        if (extractedMsg == null || extractedMsg.trim().isEmpty()) {
+            if (httpCode == 401 || httpCode == 403) {
+                extractedMsg = "Session expired or access denied (" + httpCode + ").";
+            } else if (httpCode == 413) {
+                extractedMsg = "Image exceeds server upload size limit (HTTP 413).";
+            } else if (httpCode == 422) {
+                extractedMsg = "Validation failed on server (HTTP 422).";
+            } else if (httpCode >= 500) {
+                extractedMsg = "Server error (HTTP " + httpCode + "). Please try again later.";
+            } else {
+                extractedMsg = defaultMsg != null ? defaultMsg : ("Request failed (HTTP " + httpCode + ")");
+            }
+        }
+
+        return new ParsedError(extractedCode, extractedMsg);
+    }
+
     private final ApiEndpoints endpoints;
     private final Gson gson = new Gson();
 
@@ -91,9 +151,8 @@ public class SupportRepository {
                     ComplaintModel complaint = gson.fromJson(gson.toJson(response.body().getData()), ComplaintModel.class);
                     callback.onSuccess(complaint, response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to submit complaint";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "CREATE_FAILED", "Failed to submit complaint");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -117,9 +176,8 @@ public class SupportRepository {
                     }
                     callback.onSuccess(list, response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to load complaints";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "LOAD_FAILED", "Failed to load complaints");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -137,9 +195,8 @@ public class SupportRepository {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     callback.onSuccess(response.body().getData(), response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to load complaint details";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "DETAILS_FAILED", "Failed to load complaint details");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -177,9 +234,8 @@ public class SupportRepository {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     callback.onSuccess(response.body().getData(), response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to send reply";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "REPLY_FAILED", "Failed to send reply");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -204,9 +260,8 @@ public class SupportRepository {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     callback.onSuccess(response.body().getData(), response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to upload image";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "UPLOAD_ERROR", "Failed to upload image");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -224,9 +279,8 @@ public class SupportRepository {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     callback.onSuccess(response.body().getData(), response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to load admin complaints";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "ADMIN_LOAD_FAILED", "Failed to load admin complaints");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -264,9 +318,8 @@ public class SupportRepository {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     callback.onSuccess(response.body().getData(), response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to post admin reply";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "ADMIN_REPLY_FAILED", "Failed to post admin reply");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 
@@ -290,9 +343,8 @@ public class SupportRepository {
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     callback.onSuccess(response.body().getData(), response.body().getMessage());
                 } else {
-                    String errCode = response.body() != null ? response.body().getErrorCode() : "ERROR_" + response.code();
-                    String msg = response.body() != null ? response.body().getMessage() : "Failed to update complaint status";
-                    callback.onError(errCode, msg);
+                    ParsedError pe = parseResponseError(response, "STATUS_UPDATE_FAILED", "Failed to update complaint status");
+                    callback.onError(pe.code, pe.message);
                 }
             }
 

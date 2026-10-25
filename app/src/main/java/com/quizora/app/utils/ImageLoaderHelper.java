@@ -43,7 +43,12 @@ public class ImageLoaderHelper {
 
         String fullUrl = urlString.trim();
         if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
-            fullUrl = com.quizora.app.api.ApiClient.DEFAULT_BASE_URL + fullUrl.replaceFirst("^/", "");
+            String base = com.quizora.app.api.ApiClient.getBaseUrl();
+            if (base == null || base.isEmpty()) {
+                base = com.quizora.app.api.ApiClient.DEFAULT_BASE_URL;
+            }
+            if (!base.endsWith("/")) base += "/";
+            fullUrl = base + fullUrl.replaceFirst("^/", "");
         }
 
         final String url = fullUrl;
@@ -55,8 +60,10 @@ public class ImageLoaderHelper {
             return;
         }
 
+        final int placeholder = fallbackRes != 0 ? fallbackRes : com.quizora.app.R.drawable.ic_image_placeholder;
+
         // Set fallback while loading
-        imageView.setImageResource(fallbackRes);
+        imageView.setImageResource(placeholder);
         imageView.setTag(url);
 
         final Context appContext = context != null ? context.getApplicationContext() : null;
@@ -71,6 +78,7 @@ public class ImageLoaderHelper {
 
                 okhttp3.Request request = new okhttp3.Request.Builder()
                         .url(url)
+                        .header("Accept", "image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5")
                         .get()
                         .build();
 
@@ -79,10 +87,29 @@ public class ImageLoaderHelper {
                         try (InputStream is = response.body().byteStream()) {
                             bitmap = BitmapFactory.decodeStream(is);
                         }
+                    } else if (url.contains("/uploads/complaints/cmp_")) {
+                        // Resilient fallback: Stream through backend API endpoint if static access blocked
+                        String fileName = url.substring(url.lastIndexOf('/') + 1);
+                        String base = com.quizora.app.api.ApiClient.getBaseUrl();
+                        if (base == null || base.isEmpty()) base = com.quizora.app.api.ApiClient.DEFAULT_BASE_URL;
+                        if (!base.endsWith("/")) base += "/";
+                        String fallbackUrl = base + "api/complaints/attachment.php?file=" + fileName;
+                        okhttp3.Request fallbackReq = new okhttp3.Request.Builder()
+                                .url(fallbackUrl)
+                                .header("Accept", "image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5")
+                                .get()
+                                .build();
+                        try (okhttp3.Response streamResp = client.newCall(fallbackReq).execute()) {
+                            if (streamResp.isSuccessful() && streamResp.body() != null) {
+                                try (InputStream is2 = streamResp.body().byteStream()) {
+                                    bitmap = BitmapFactory.decodeStream(is2);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
                     }
                 }
-            } catch (Throwable ignored) {
-                // Network or decoding failed, keep fallback
+            } catch (Throwable t) {
+                android.util.Log.w("ImageLoader", "Failed to fetch image from " + url + ": " + t.getMessage());
             }
 
             final Bitmap loaded = bitmap;
@@ -94,7 +121,7 @@ public class ImageLoaderHelper {
                     }
                 } else {
                     if (url.equals(imageView.getTag())) {
-                        imageView.setImageResource(fallbackRes);
+                        imageView.setImageResource(placeholder);
                     }
                 }
             });

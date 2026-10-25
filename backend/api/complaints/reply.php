@@ -70,15 +70,15 @@ try {
         ':attachment_url' => $attachmentUrl
     ]);
 
-    // Update timestamp while keeping status OPEN
-    $upStmt = $pdo->prepare("UPDATE support_complaints SET status = 'OPEN', updated_at = NOW() WHERE id = :id");
+    // Update timestamp while preserving complaint status
+    $upStmt = $pdo->prepare("UPDATE support_complaints SET updated_at = NOW() WHERE id = :id");
     $upStmt->execute([':id' => $complaintId]);
 
     $pdo->commit();
 
     Response::success("Reply added successfully", [
         'complaint_id' => $complaintId,
-        'status' => 'OPEN',
+        'status' => $normalizedStatus,
         'attachment_url' => $attachmentUrl,
         'attachment_urls' => $attachmentUrls,
         'created_at' => date('Y-m-d H:i:s')
