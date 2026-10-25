@@ -71,7 +71,8 @@ if ($action === 'UNASSIGN' || $action === 'REMOVE') {
         $removedCount = 0;
         if (!empty($studentIds)) {
             $inClause = implode(',', array_fill(0, count($studentIds), '?'));
-            $delStmt = $pdo->prepare("DELETE FROM test_assignments WHERE test_id = ? AND student_id IN ($inClause)");
+            $deleteSql = "DELETE FROM test_assignments WHERE test_id = ? AND student_id IN (" . $inClause . ")";
+            $delStmt = $pdo->prepare($deleteSql);
             $delStmt->execute(array_merge([$testId], $studentIds));
             $removedCount += $delStmt->rowCount();
         } elseif ($classId > 0) {

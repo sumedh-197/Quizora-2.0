@@ -156,12 +156,12 @@ if (!is_dir($uploadDir)) {
 // Place security .htaccess in uploads directory to prevent executing scripts (without Options directive which fails on shared hosting)
 $htaccessPath = __DIR__ . '/../../uploads/.htaccess';
 if (!is_file($htaccessPath)) {
-    @file_put_contents($htaccessPath, "<FilesMatch \"\\.(php|phtml|php3|php4|php5|phps|cgi|pl|sh)$\">\nOrder Deny,Allow\nDeny from all\n</FilesMatch>\n");
+    @file_put_contents($htaccessPath, "<FilesMatch \"\\.(php|phtml|php3|php4|php5|phps|cgi|pl|sh|py|jsp|asp|htm|html|exe|bin|bat)$\">\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder Deny,Allow\nDeny from all\n</IfModule>\n</FilesMatch>\n<IfModule mod_autoindex.c>\nIndexIgnore *\n</IfModule>\n");
 }
 
-// 5. Unique, Nonce-based Filename
+// 5. Unique, Nonce-based Filename (embeds complaint_id and uploader user_id for strict access verification)
 $randomHex = bin2hex(random_bytes(10));
-$fileName = sprintf("cmp_%d_%d_%s.%s", $complaintId, time(), $randomHex, $ext);
+$fileName = sprintf("cmp_%d_%d_%d_%s.%s", $complaintId, $userId, time(), $randomHex, $ext);
 $destination = $uploadDir . $fileName;
 
 if (!move_uploaded_file($tmpPath, $destination)) {

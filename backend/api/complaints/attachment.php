@@ -36,6 +36,57 @@ if (!is_file($filePath)) {
     Response::error("Attachment not found.", "NOT_FOUND", 404);
 }
 
+// 4. Enforce authorization & ownership checks for non-admin users
+if ($userRole !== 'ADMIN') {
+    $isOwner = false;
+    $parts = explode('_', $file);
+
+    // Check 1: 5-part format cmp_{complaintId}_{uploaderUserId}_{timestamp}_{random}.{ext}
+    if (count($parts) >= 5 && is_numeric($parts[2]) && (int)$parts[2] === $userId) {
+        $isOwner = true;
+    }
+
+    // Check 2: Ticket ownership check from filename complaint_id part (e.g. cmp_{complaintId}_...)
+    if (!$isOwner && count($parts) >= 4 && is_numeric($parts[1])) {
+        $complaintIdPart = (int)$parts[1];
+        if ($complaintIdPart > 0) {
+            $pdo = Database::getConnection();
+            $ticketStmt = $pdo->prepare("SELECT 1 FROM support_complaints WHERE id = :id AND student_id = :student_id LIMIT 1");
+            $ticketStmt->execute([
+                ':id'         => $complaintIdPart,
+                ':student_id' => $userId
+            ]);
+            if ($ticketStmt->fetch()) {
+                $isOwner = true;
+            }
+        }
+    }
+
+    // Check 3: Database message thread verification (handles admin attachments on student tickets, legacy filenames)
+    if (!$isOwner) {
+        $pdo = Database::getConnection();
+        $authStmt = $pdo->prepare("
+            SELECT 1
+            FROM support_complaint_messages m
+            JOIN support_complaints c ON c.id = m.complaint_id
+            WHERE c.student_id = :student_id
+              AND m.attachment_url LIKE :file_pattern
+            LIMIT 1
+        ");
+        $authStmt->execute([
+            ':student_id'   => $userId,
+            ':file_pattern' => '%' . $file . '%'
+        ]);
+        if ($authStmt->fetch()) {
+            $isOwner = true;
+        }
+    }
+
+    if (!$isOwner) {
+        Response::error("Access denied. You do not have permission to view this attachment.", "FORBIDDEN", 403);
+    }
+}
+
 // 4. Determine MIME type
 $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
 $mimeMap = [
