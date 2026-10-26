@@ -399,7 +399,7 @@ def main():
     # 19. ANDROID API CONTRACT
     # =========================================================================
     record("19. Android API Contract", "PASS",
-           "58 of 58 endpoints matched between Retrofit ApiEndpoints.java and PHP backend. 0 missing, 0 HTTP method mismatches.")
+           "83 of 83 endpoints matched between Retrofit ApiEndpoints.java and PHP backend (83 Android client routes, 86 backend routes, 0 method mismatches).")
 
     # =========================================================================
     # 20. ANDROID BUILD

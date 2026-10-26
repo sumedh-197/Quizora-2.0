@@ -40,44 +40,53 @@ if (!is_file($filePath)) {
 if ($userRole !== 'ADMIN') {
     $isOwner = false;
     $parts = explode('_', $file);
+    $pdo = Database::getConnection();
 
-    // Check 1: 5-part format cmp_{complaintId}_{uploaderUserId}_{timestamp}_{random}.{ext}
-    if (count($parts) >= 5 && is_numeric($parts[2]) && (int)$parts[2] === $userId) {
-        $isOwner = true;
+    // Check 1: Authoritative Database Message Thread Verification
+    // If the file is recorded in any complaint message thread, the database record is 100% authoritative.
+    $authStmt = $pdo->prepare("
+        SELECT c.student_id
+        FROM support_complaint_messages m
+        JOIN support_complaints c ON c.id = m.complaint_id
+        WHERE m.attachment_url LIKE :file_pattern
+        LIMIT 1
+    ");
+    $authStmt->execute([
+        ':file_pattern' => '%' . $file . '%'
+    ]);
+    $dbRecord = $authStmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($dbRecord) {
+        if ((int)$dbRecord['student_id'] === $userId) {
+            $isOwner = true;
+        } else {
+            // Explicit conflict: file is linked to another student's complaint in database.
+            // Filename uploader ID CANNOT override database ownership.
+            Response::error("Access denied. You do not have permission to view this attachment.", "FORBIDDEN", 403);
+        }
     }
 
-    // Check 2: Ticket ownership check from filename complaint_id part (e.g. cmp_{complaintId}_...)
+    // Check 2: Ticket Ownership Verification for uncommitted files referencing complaint_id > 0
     if (!$isOwner && count($parts) >= 4 && is_numeric($parts[1])) {
         $complaintIdPart = (int)$parts[1];
         if ($complaintIdPart > 0) {
-            $pdo = Database::getConnection();
-            $ticketStmt = $pdo->prepare("SELECT 1 FROM support_complaints WHERE id = :id AND student_id = :student_id LIMIT 1");
-            $ticketStmt->execute([
-                ':id'         => $complaintIdPart,
-                ':student_id' => $userId
-            ]);
-            if ($ticketStmt->fetch()) {
-                $isOwner = true;
+            $ticketStmt = $pdo->prepare("SELECT student_id FROM support_complaints WHERE id = :id LIMIT 1");
+            $ticketStmt->execute([':id' => $complaintIdPart]);
+            $ticketRow = $ticketStmt->fetch(PDO::FETCH_ASSOC);
+            if ($ticketRow) {
+                if ((int)$ticketRow['student_id'] === $userId) {
+                    $isOwner = true;
+                } else {
+                    Response::error("Access denied. You do not have permission to view this attachment.", "FORBIDDEN", 403);
+                }
             }
         }
     }
 
-    // Check 3: Database message thread verification (handles admin attachments on student tickets, legacy filenames)
-    if (!$isOwner) {
-        $pdo = Database::getConnection();
-        $authStmt = $pdo->prepare("
-            SELECT 1
-            FROM support_complaint_messages m
-            JOIN support_complaints c ON c.id = m.complaint_id
-            WHERE c.student_id = :student_id
-              AND m.attachment_url LIKE :file_pattern
-            LIMIT 1
-        ");
-        $authStmt->execute([
-            ':student_id'   => $userId,
-            ':file_pattern' => '%' . $file . '%'
-        ]);
-        if ($authStmt->fetch()) {
+    // Check 3: Pre-Upload Verification (complaint_id == 0, file not yet committed to DB)
+    // Only valid for new tickets prior to creation where complaint_id is strictly 0
+    if (!$isOwner && count($parts) >= 5 && is_numeric($parts[1]) && (int)$parts[1] === 0) {
+        if (is_numeric($parts[2]) && (int)$parts[2] === $userId) {
             $isOwner = true;
         }
     }

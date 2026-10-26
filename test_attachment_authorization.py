@@ -2,9 +2,9 @@
 """
 Quizora 2.0 - Attachment Authorization and Security Test Suite
 Verifies:
-1. Student uploader access (5-part format cmp_{complaintId}_{uploaderUserId}_{timestamp}_{randomHex}.{ext})
+1. Student uploader access (pre-upload complaintId=0)
 2. Student IDOR prevention (another student cannot access uploader's file)
-3. Ticket ownership access (legacy 4-part format cmp_{complaintId}_{timestamp}_{randomHex}.{ext})
+3. Ticket ownership access (complaintId > 0)
 4. Ticket IDOR prevention (another student cannot access another ticket's file)
 5. Message thread verification (student can view attachment sent by admin in student's ticket)
 6. Admin full access across complaints
@@ -12,6 +12,8 @@ Verifies:
 8. Invalid extension prevention (.php, .exe, .sh)
 9. Missing file handling (404)
 10. Unauthenticated request handling (401)
+11. Pre-upload file manipulation protection (complaint ID 0)
+12. Database ownership supremacy over conflicting filename uploader ID
 """
 
 import re
@@ -29,17 +31,19 @@ class MockDatabase:
         self.messages = [
             (10, 12, "uploads/complaints/cmp_10_12_1740000000_abc123.jpg"),
             (10, 12, "uploads/complaints/cmp_10_1_1740000010_adminreply.png"), # Admin 1 replied to Student 12
-            (20, 34, "uploads/complaints/cmp_20_34_1740000020_def456.jpg")
+            (20, 34, "uploads/complaints/cmp_20_34_1740000020_def456.jpg"),
+            # Conflict case: File uploaded with name containing 12, but linked in DB to Student 34's complaint 20
+            (20, 34, "uploads/complaints/cmp_20_12_1740000099_conflict.jpg")
         ]
 
-    def check_complaint_ownership(self, complaint_id, student_id):
-        return self.complaints.get(complaint_id) == student_id
+    def get_complaint_owner(self, complaint_id):
+        return self.complaints.get(complaint_id)
 
-    def check_message_thread_attachment(self, student_id, file_name):
+    def get_message_thread_owner(self, file_name):
         for cid, owner_id, att_url in self.messages:
-            if owner_id == student_id and file_name in att_url:
-                return True
-        return False
+            if file_name in att_url:
+                return owner_id
+        return None
 
 def authorize_attachment_request(user, file_param, db, file_exists_on_disk=True):
     # 1. Unauthenticated check
@@ -62,23 +66,35 @@ def authorize_attachment_request(user, file_param, db, file_exists_on_disk=True)
     if user_role == "ADMIN":
         return {"status": 200, "message": "Streaming attachment"}
 
-    # 5. Student authorization checks
+    # 5. Non-admin authorization checks (strictly mirrors backend/api/complaints/attachment.php)
     is_owner = False
     parts = file.split('_')
 
-    # Check 1: 5-part format cmp_{complaintId}_{uploaderUserId}_{timestamp}_{random}.{ext}
-    if len(parts) >= 5 and parts[2].isdigit() and int(parts[2]) == user_id:
-        is_owner = True
+    # Check 1: Authoritative Database Message Thread Verification
+    db_owner_id = db.get_message_thread_owner(file)
+    if db_owner_id is not None:
+        if db_owner_id == user_id:
+            is_owner = True
+        else:
+            # Explicit conflict: file is linked to another student's complaint in database.
+            # Filename uploader ID CANNOT override database ownership.
+            return {"status": 403, "error": "FORBIDDEN", "message": "Access denied. You do not have permission to view this attachment."}
 
-    # Check 2: Ticket ownership check from filename complaint_id part
+    # Check 2: Ticket Ownership Verification for uncommitted files referencing complaint_id > 0
     if not is_owner and len(parts) >= 4 and parts[1].isdigit():
         complaint_id_part = int(parts[1])
-        if complaint_id_part > 0 and db.check_complaint_ownership(complaint_id_part, user_id):
-            is_owner = True
+        if complaint_id_part > 0:
+            c_owner = db.get_complaint_owner(complaint_id_part)
+            if c_owner is not None:
+                if c_owner == user_id:
+                    is_owner = True
+                else:
+                    return {"status": 403, "error": "FORBIDDEN", "message": "Access denied. You do not have permission to view this attachment."}
 
-    # Check 3: Database message thread verification
-    if not is_owner and db.check_message_thread_attachment(user_id, file):
-        is_owner = True
+    # Check 3: Pre-Upload Verification (complaint_id == 0, file not yet committed to DB)
+    if not is_owner and len(parts) >= 5 and parts[1].isdigit() and int(parts[1]) == 0:
+        if parts[2].isdigit() and int(parts[2]) == user_id:
+            is_owner = True
 
     if not is_owner:
         return {"status": 403, "error": "FORBIDDEN", "message": "Access denied. You do not have permission to view this attachment."}
@@ -149,6 +165,17 @@ def run_tests():
         # 14. Random guessed filename not in DB
         ("Guessed filename rejected for student without ownership (403)",
          lambda: authorize_attachment_request(student_attacker, "cmp_999_888_1740000099_randomguess.jpg", db)["status"] == 403),
+
+        # 15. Conflict test: Filename has uploader ID 12, but DB assigns attachment to Student 34's ticket
+        ("Database ownership overrides conflicting filename uploader ID (Student 12 rejected with 403)",
+         lambda: authorize_attachment_request(student_12, "cmp_20_12_1740000099_conflict.jpg", db)["status"] == 403),
+
+        ("Database ownership grants access to legitimate complaint owner (Student 34 allowed with 200)",
+         lambda: authorize_attachment_request(student_34, "cmp_20_12_1740000099_conflict.jpg", db)["status"] == 200),
+
+        # 16. Pre-upload file manipulation: attacker changes query filename to non-existent file
+        ("Attacker altering pre-upload filename to non-existent file fails with NOT_FOUND (404)",
+         lambda: authorize_attachment_request(student_attacker, "cmp_0_99_1740000000_fake.png", db, file_exists_on_disk=False)["status"] == 404),
     ]
 
     print("Running Quizora 2.0 Attachment Authorization Test Suite...")
