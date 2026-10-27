@@ -32,6 +32,11 @@ class AuthMiddleware {
             $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
         }
 
+        // Support token in query string for media/attachment streaming (e.g. <img> tags)
+        if (empty($authHeader) && !empty($_GET['token'])) {
+            $authHeader = 'Bearer ' . trim((string)$_GET['token']);
+        }
+
         if (empty($authHeader) || !preg_match('/Bearer\s+(\S+)/i', $authHeader, $matches)) {
             Response::error("Authorization token required. Pass header 'Authorization: Bearer <token>'", "UNAUTHORIZED", 401);
         }

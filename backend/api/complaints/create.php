@@ -24,9 +24,25 @@ $currentUser = RoleMiddleware::requireStudent();
 $studentId = (int)$currentUser['id'];
 
 $input = Response::getJsonInput();
+if (empty($input['title']) && !empty($input['subject'])) {
+    $input['title'] = $input['subject'];
+}
 Validator::requireFields($input, ['category', 'title', 'description']);
 
-$category = strtoupper(trim((string)$input['category']));
+$categoryRaw = strtoupper(trim((string)$input['category']));
+$catMap = [
+    'EXAMINATION' => 'ASSESSMENT',
+    'EXAM'        => 'ASSESSMENT',
+    'TEST'        => 'ASSESSMENT',
+    'ACCOUNT'     => 'ACCOUNT_PROFILE',
+    'PROFILE'     => 'ACCOUNT_PROFILE',
+    'TECH'        => 'TECHNICAL',
+    'RESULT'      => 'RESULTS',
+    'AUTH'        => 'LOGIN_OTP',
+    'LOGIN'       => 'LOGIN_OTP',
+    'OTP'         => 'LOGIN_OTP'
+];
+$category = $catMap[$categoryRaw] ?? $categoryRaw;
 $allowedCategories = ['LOGIN_OTP', 'ASSESSMENT', 'RESULTS', 'ACCOUNT_PROFILE', 'TECHNICAL', 'OTHER'];
 if (!in_array($category, $allowedCategories, true)) {
     $category = 'OTHER';

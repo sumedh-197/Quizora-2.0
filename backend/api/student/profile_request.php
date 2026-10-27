@@ -43,6 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $input = Response::getJsonInput();
+    if (!isset($input['requested_changes']) && isset($input['target_class_id'])) {
+        $input['requested_changes'] = ['class_id' => (int)$input['target_class_id']];
+    }
     Validator::requireFields($input, ['requested_changes']);
 
     $changes = $input['requested_changes'];

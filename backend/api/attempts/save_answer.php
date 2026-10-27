@@ -28,6 +28,9 @@ $questionId = (int)$input['question_id'];
 $selectedOptionIds = isset($input['selected_option_ids']) && is_array($input['selected_option_ids'])
     ? array_map('intval', $input['selected_option_ids'])
     : [];
+if (empty($selectedOptionIds) && isset($input['selected_option_id']) && $input['selected_option_id'] !== null && $input['selected_option_id'] !== '') {
+    $selectedOptionIds = [(int)$input['selected_option_id']];
+}
 $isMarkedForReview = !empty($input['is_marked_for_review']) ? 1 : 0;
 
 $pdo = Database::getConnection();

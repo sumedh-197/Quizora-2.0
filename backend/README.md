@@ -45,7 +45,12 @@ backend/
 │   │       └── questions/    # list.php, add.php, update.php, delete.php
 │   └── app/                  # version.php
 └── sql/
-    └── schema.sql            # Complete 16-table MySQL 8.x schema with seed data
+    ├── quizora_db_complete.sql   # Master clean-installation schema (30 tables)
+    ├── schema.sql                # Complete schema definition reference
+    ├── migration_step2.sql       # Historical migration (PIN, groups, promotions)
+    ├── migration_step3_support_chatbot.sql # Historical migration (Support, KB, Chatbot)
+    ├── migration_step4_complaint_status_and_uploads.sql # Historical migration (Status & Attachments)
+    └── migration_step5_fcm_device_tokens.sql # Historical migration (FCM tokens)
 ```
 
 ---
@@ -54,13 +59,13 @@ backend/
 
 ### Requirements
 - **PHP**: 8.1+ (with `pdo_mysql`, `openssl`, `mbstring`, `json`)
-- **MySQL**: 8.0+
+- **MySQL**: 8.0+ / MariaDB 10.3+
 - **Web Server**: Apache (`mod_rewrite` enabled) or NGINX
 
 ### Database Setup
-1. Create the database and import `/backend/sql/schema.sql` (or `/schema.sql`):
+1. For a clean installation, import `backend/sql/quizora_db_complete.sql` into your empty database via phpMyAdmin:
    ```bash
-   mysql -u root -p < backend/sql/schema.sql
+   mysql -u <username> -p <database_name> < backend/sql/quizora_db_complete.sql
    ```
 2. Configure credentials in `/backend/config/database.php` or provide Environment Variables:
    - `DB_HOST`: Hostname (default: `localhost` or `127.0.0.1`)

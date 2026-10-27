@@ -31,7 +31,13 @@ if (empty($studentIds) && isset($input['student_id']) && (int)$input['student_id
     $studentIds = [(int)$input['student_id']];
 }
 $classId = isset($input['class_id']) ? (int)$input['class_id'] : 0;
+if ($classId <= 0 && !empty($input['assigned_classes']) && is_array($input['assigned_classes'])) {
+    $classId = (int)$input['assigned_classes'][0];
+}
 $groupId = isset($input['group_id']) ? (int)$input['group_id'] : 0;
+if ($groupId <= 0 && !empty($input['assigned_groups']) && is_array($input['assigned_groups'])) {
+    $groupId = (int)$input['assigned_groups'][0];
+}
 
 if (empty($studentIds) && $classId <= 0 && $groupId <= 0) {
     Response::error("Please provide student_ids, class_id, or group_id.", "MISSING_TARGETS", 422);

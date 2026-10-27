@@ -24,10 +24,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $admin = RoleMiddleware::requireAdmin();
 $input = Response::getJsonInput();
 
-Validator::requireFields($input, ['test_id', 'question_type', 'question_text', 'options']);
+Validator::requireFields($input, ['test_id', 'question_text', 'options']);
 
 $testId = (int)$input['test_id'];
-$questionType = strtoupper(trim((string)$input['question_type']));
+$questionType = !empty($input['question_type']) 
+    ? strtoupper(trim((string)$input['question_type'])) 
+    : (isset($input['options']) && count($input['options']) === 2 ? TYPE_TRUE_FALSE : TYPE_SINGLE_MCQ);
 $questionText = trim((string)$input['question_text']);
 $marks = (isset($input['marks']) && (float)$input['marks'] > 0) ? (float)$input['marks'] : 1.00;
 $topic = isset($input['topic']) ? trim((string)$input['topic']) : null;

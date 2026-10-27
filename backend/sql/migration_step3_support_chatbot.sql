@@ -3,7 +3,10 @@
 -- Engine: InnoDB | Charset: utf8mb4 | Collation: utf8mb4_unicode_ci
 -- ==============================================================================
 
-USE `quizora_db`;
+-- NOTE FOR phpMyAdmin / InfinityFree:
+-- Do NOT execute 'USE quizora_db;'. Instead, click on your assigned database 
+-- (e.g. if0_43036101_quizora_db) in the phpMyAdmin left sidebar before running.
+-- USE `quizora_db`;
 
 -- 1. SUPPORT COMPLAINTS TABLE
 CREATE TABLE IF NOT EXISTS `support_complaints` (
