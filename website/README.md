@@ -51,16 +51,47 @@ The application provides three unified portals:
 
 ## 2. Environment Configuration
 
-The website connects to the PHP backend via the `VITE_API_BASE_URL` variable:
+The website connects to the production PHP REST API on Render via the `VITE_API_BASE_URL` variable:
 
 ```bash
-# website/.env
-VITE_API_BASE_URL=https://infinity-test.gt.tc/Quizora/backend/
+# website/.env or Render Static Site Environment Variable
+VITE_API_BASE_URL=https://quizora-api-9ncl.onrender.com
 ```
+
+If `VITE_API_BASE_URL` is omitted, the application automatically defaults to `https://quizora-api-9ncl.onrender.com/`.
 
 ---
 
-## 3. Local Development & Production Build
+## 3. Render Static Site Deployment Settings
+
+Configure the Render Static Site service with the following settings:
+
+| Setting | Value |
+| :--- | :--- |
+| **Site Name** | `quizora-2-0` |
+| **Site URL** | `https://quizora-2-0.onrender.com` |
+| **Backend API** | `https://quizora-api-9ncl.onrender.com` |
+| **Root Directory** | `website` (if repo root is imported) or `./` |
+| **Build Command** | `npm run build` |
+| **Publish Directory** | `dist` |
+| **Environment Variables** | `VITE_API_BASE_URL` = `https://quizora-api-9ncl.onrender.com` |
+
+### SPA Client-Side Routing & Rewrites
+
+Render Static Sites support the `_redirects` file generated in `website/public/_redirects` which is automatically copied to `dist/_redirects` during `vite build`:
+
+```
+/*    /index.html   200
+```
+
+Alternatively, in the Render Dashboard under **Redirects/Rewrites**:
+- **Source**: `/*`
+- **Destination**: `/index.html`
+- **Action**: `Rewrite`
+
+---
+
+## 4. Local Development & Production Build
 
 From the root of the project:
 

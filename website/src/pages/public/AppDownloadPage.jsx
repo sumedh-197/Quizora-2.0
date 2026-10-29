@@ -13,6 +13,7 @@ import {
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
 import { publicApi } from '../../services/api/public';
+import { API_BASE_URL } from '../../services/api/config';
 
 export default function AppDownloadPage() {
   const [versionInfo, setVersionInfo] = useState(null);
@@ -27,7 +28,7 @@ export default function AppDownloadPage() {
         setVersionInfo({
           latest_version: '2.0.0',
           min_version: '2.0.0',
-          apk_url: 'https://infinity-test.gt.tc/Quizora/backend/downloads/quizora-v2.0.apk',
+          apk_url: `${API_BASE_URL}downloads/quizora-v2.0.apk`,
           release_notes: 'Initial production release with Java/Retrofit synchronization, FCM push notifications, and PIN security.',
         });
       })
@@ -98,7 +99,7 @@ export default function AppDownloadPage() {
 
           <div className="pt-2">
             <a
-              href={versionInfo?.apk_url || 'https://infinity-test.gt.tc/Quizora/backend/downloads/quizora-v2.0.apk'}
+              href={versionInfo?.apk_url || `${API_BASE_URL}downloads/quizora-v2.0.apk`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block w-full sm:w-auto"
@@ -151,7 +152,7 @@ export default function AppDownloadPage() {
           <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 flex items-start gap-2.5 text-[11px] text-slate-400">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>
-              The application connects directly to <code className="text-indigo-300">https://infinity-test.gt.tc/Quizora/backend/</code>. No third-party servers are involved.
+              The application connects directly to <code className="text-indigo-300">{API_BASE_URL}</code>. No third-party servers are involved.
             </span>
           </div>
         </div>

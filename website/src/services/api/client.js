@@ -1,6 +1,6 @@
 /**
  * Quizora 2.0 API Client
- * Interfaces with production PHP Backend on InfinityFree
+ * Interfaces with production PHP Backend on Render
  */
 
 import { API_BASE_URL, resolveEndpoint } from './config';
@@ -142,10 +142,18 @@ export async function apiRequest(endpoint, {
       try {
         json = JSON.parse(text);
       } catch (err) {
-        // Inspect if InfinityFree challenge or hosting protection HTML was returned
+        // Handle potential gateway timeouts or web service cold-start delays
+        if (response.status === 502 || response.status === 503 || response.status === 504) {
+          throw new ApiError(
+            `Backend service is temporarily unavailable (HTTP ${response.status}). If the Render Web Service is starting or waking up from idle, please try again in a few moments.`,
+            'SERVICE_UNAVAILABLE',
+            response.status,
+            text
+          );
+        }
         if (text.includes('slowAES') || text.includes('aes.js') || text.includes('__test')) {
           throw new ApiError(
-            'InfinityFree hosting security challenge detected. Please visit the backend URL once in your browser to verify connectivity.',
+            'Hosting security challenge or firewall block detected. Please verify connectivity to the backend.',
             'HOSTING_CHALLENGE',
             response.status,
             text
