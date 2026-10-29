@@ -124,19 +124,19 @@ export default function PublicLayout() {
 
             {/* Auth Action Buttons */}
             <div className="hidden sm:flex items-center gap-3">
-              {isAuthenticated ? (
+              {isAuthenticated && isAdmin ? (
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => navigate(isAdmin ? '/admin' : '/student')}
+                  onClick={() => navigate('/admin')}
                 >
-                  Enter {isAdmin ? 'Admin Console' : 'Student Portal'}
+                  Enter Admin Console
                 </Button>
               ) : (
                 <>
-                  <Link to="/login">
-                    <Button variant="ghost" size="sm" icon={LogIn}>
-                      Sign In
+                  <Link to="/login/admin">
+                    <Button variant="ghost" size="sm" icon={Lock}>
+                      Admin Sign In
                     </Button>
                   </Link>
                   <Link to="/register">
@@ -179,27 +179,32 @@ export default function PublicLayout() {
               ))}
             </div>
             <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
-              {isAuthenticated ? (
+              {isAuthenticated && isAdmin ? (
                 <Button
                   variant="primary"
                   className="w-full"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    navigate(isAdmin ? '/admin' : '/student');
+                    navigate('/admin');
                   }}
                 >
-                  Go to {isAdmin ? 'Admin Console' : 'Student Portal'}
+                  Go to Admin Console
                 </Button>
               ) : (
                 <>
-                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/login/admin" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="outline" className="w-full">
-                      Sign In
+                      Admin Sign In
                     </Button>
                   </Link>
                   <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="primary" className="w-full">
                       Register Student
+                    </Button>
+                  </Link>
+                  <Link to="/forgot-password" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="ghost" size="sm" className="w-full text-slate-500">
+                      Recover Password / PIN
                     </Button>
                   </Link>
                 </>
@@ -250,14 +255,14 @@ export default function PublicLayout() {
               </ul>
             </div>
 
-            {/* Portals */}
+            {/* Portals & Access */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Portals</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Access & Support</h4>
               <ul className="space-y-2">
-                <li><Link to="/login/student" className="hover:text-white transition-colors">Student Login</Link></li>
-                <li><Link to="/register" className="hover:text-white transition-colors">Student Enrollment</Link></li>
-                <li><Link to="/login/admin" className="hover:text-white transition-colors">Administrator Access</Link></li>
-                <li><Link to="/faq" className="hover:text-white transition-colors">Support FAQs</Link></li>
+                <li><Link to="/register" className="hover:text-white transition-colors">Student Registration</Link></li>
+                <li><Link to="/forgot-password" className="hover:text-white transition-colors">Recover Password / PIN</Link></li>
+                <li><Link to="/login/admin" className="hover:text-white transition-colors">Admin Gateway</Link></li>
+                <li><Link to="/app" className="hover:text-white transition-colors">Android Mobile App</Link></li>
               </ul>
             </div>
 

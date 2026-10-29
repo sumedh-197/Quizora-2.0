@@ -101,8 +101,8 @@ export default function QuestionBankPage() {
   const handleDeleteQuestion = async (questionId) => {
     if (!window.confirm('Delete this question from the examination?')) return;
     try {
-      await adminApi.deleteQuestion(questionId);
-      setQuestions(questions.filter((q) => q.id !== questionId));
+      await adminApi.deleteQuestion(questionId, testId);
+      setQuestions(questions.filter((q) => (q.question_id || q.id) !== questionId));
     } catch (err) {
       alert(err.message || 'Failed to delete question.');
     }
@@ -253,7 +253,7 @@ export default function QuestionBankPage() {
                 </div>
 
                 <button
-                  onClick={() => handleDeleteQuestion(q.id)}
+                  onClick={() => handleDeleteQuestion(q.question_id || q.id)}
                   className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
                   title="Delete question"
                 >

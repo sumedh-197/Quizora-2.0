@@ -158,7 +158,9 @@ export default function ComplaintDetailPage() {
                 {complaint.priority || 'NORMAL'} Priority
               </Badge>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mt-1">{complaint.subject}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 mt-1">
+              {complaint.title || complaint.subject || complaint.complaint_code || `Ticket #${complaint.id}`}
+            </h1>
           </div>
 
           <div className="flex items-center gap-3">
@@ -183,11 +185,11 @@ export default function ComplaintDetailPage() {
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 text-xs">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-full bg-brand-50 text-brand-700 font-bold flex items-center justify-center text-xs">
-              {(complaint.student_name?.[0] || 'S').toUpperCase()}
+              {(complaint.student_first_name?.[0] || complaint.student_name?.[0] || 'S').toUpperCase()}
             </div>
             <div>
               <p className="font-semibold text-slate-800">
-                {complaint.student_name || complaint.user_name || `Student #${complaint.user_id}`}
+                {complaint.student_first_name ? `${complaint.student_first_name} ${complaint.student_last_name || ''}` : (complaint.student_name || complaint.user_name || `Student #${complaint.user_id || complaint.id}`)}
               </p>
               <p className="text-[10px] text-slate-400">{complaint.student_email || complaint.email}</p>
             </div>

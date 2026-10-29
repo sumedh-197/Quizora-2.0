@@ -1,10 +1,11 @@
 /**
  * Quizora 2.0 API Client
- * Seamlessly interfaces with PHP Backend at /backend/api/
+ * Interfaces with production PHP Backend on InfinityFree
  */
 
-const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://infinity-test.gt.tc/Quizora/backend/';
-export const API_BASE_URL = RAW_BASE_URL.endsWith('/') ? RAW_BASE_URL : `${RAW_BASE_URL}/`;
+import { API_BASE_URL, resolveEndpoint } from './config';
+
+export { API_BASE_URL, resolveEndpoint };
 
 export class ApiError extends Error {
   constructor(message, errorCode = null, status = 500, data = null) {
@@ -74,7 +75,7 @@ export function getAttachmentUrl(filename) {
   if (filename.startsWith('http://') || filename.startsWith('https://')) return filename;
   const token = getStoredToken();
   const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
-  return `${API_BASE_URL}api/complaints/attachment.php?file=${encodeURIComponent(filename)}${tokenParam}`;
+  return resolveEndpoint(`api/complaints/attachment.php?file=${encodeURIComponent(filename)}${tokenParam}`);
 }
 
 /**
@@ -88,9 +89,7 @@ export async function apiRequest(endpoint, {
   isFormData = false,
   requiresAuth = true,
 } = {}) {
-  // Normalize endpoint: strip leading slash
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
-  let url = `${API_BASE_URL}${cleanEndpoint}`;
+  let url = resolveEndpoint(endpoint);
 
   if (params && Object.keys(params).length > 0) {
     const searchParams = new URLSearchParams();
@@ -105,7 +104,10 @@ export async function apiRequest(endpoint, {
     }
   }
 
-  const finalHeaders = { ...headers };
+  const finalHeaders = {
+    Accept: 'application/json',
+    ...headers,
+  };
 
   if (requiresAuth) {
     const token = getStoredToken();
@@ -132,14 +134,23 @@ export async function apiRequest(endpoint, {
     const response = await fetch(url, fetchOptions);
 
     let json;
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
+    const contentType = response.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
       json = await response.json();
     } else {
       const text = await response.text();
       try {
         json = JSON.parse(text);
       } catch (err) {
+        // Inspect if InfinityFree challenge or hosting protection HTML was returned
+        if (text.includes('slowAES') || text.includes('aes.js') || text.includes('__test')) {
+          throw new ApiError(
+            'InfinityFree hosting security challenge detected. Please visit the backend URL once in your browser to verify connectivity.',
+            'HOSTING_CHALLENGE',
+            response.status,
+            text
+          );
+        }
         throw new ApiError(
           `Server returned unexpected response (status ${response.status})`,
           'NON_JSON_RESPONSE',

@@ -24,30 +24,46 @@ export const adminApi = {
   approveStudent(userId) {
     return apiRequest('api/admin/approve_student.php', {
       method: 'POST',
-      body: { user_id: userId },
+      body: { user_id: userId, student_id: userId },
     });
   },
   rejectStudent(userId, rejectionReason) {
     return apiRequest('api/admin/reject_student.php', {
       method: 'POST',
-      body: { user_id: userId, rejection_reason: rejectionReason },
+      body: { user_id: userId, student_id: userId, rejection_reason: rejectionReason, reason: rejectionReason },
     });
   },
-  setStudentStatus(userId, status) {
+  setStudentStatus(userId, status, pin = '') {
+    const body = { user_id: userId, student_id: userId, status };
+    if (pin) body.pin = pin;
     return apiRequest('api/admin/student_status.php', {
       method: 'POST',
-      body: { user_id: userId, status },
+      body,
     });
   },
-  promoteStudents({ studentIds, targetClassId, remarks = '' }) {
+  promoteStudents({ studentIds, sourceClassId, targetClassId, targetClassName, remarks = '', pin = '' }) {
+    const body = {
+      remarks,
+      academic_year_note: remarks,
+    };
+    if (studentIds && studentIds.length > 0) body.student_ids = studentIds;
+    if (sourceClassId) {
+      body.source_class_id = sourceClassId;
+      body.from_class_id = sourceClassId;
+    }
+    if (targetClassId) {
+      body.target_class_id = targetClassId;
+      body.to_class_id = targetClassId;
+    }
+    if (targetClassName) {
+      body.target_class_name = targetClassName;
+      body.destination_class_name = targetClassName;
+    }
+    if (pin) body.pin = pin;
+
     return apiRequest('api/admin/students/promote.php', {
       method: 'POST',
-      body: {
-        student_ids: studentIds,
-        target_class_id: targetClassId,
-        remarks,
-        academic_year_note: remarks,
-      },
+      body,
     });
   },
   getPromotionHistory() {
@@ -55,13 +71,19 @@ export const adminApi = {
   },
 
   // Classes
-  getClasses() {
-    return apiRequest('api/classes.php', { requiresAuth: false });
+  getClasses(params = {}) {
+    return apiRequest('api/admin/classes.php', { params });
   },
   createClass(classData) {
     return apiRequest('api/admin/classes.php', {
       method: 'POST',
       body: classData,
+    });
+  },
+  deleteClass(classId, pin = '') {
+    return apiRequest('api/admin/classes/delete.php', {
+      method: 'POST',
+      body: { class_id: classId, pin },
     });
   },
 
@@ -78,7 +100,7 @@ export const adminApi = {
   deleteGroup(groupId) {
     return apiRequest('api/admin/groups/delete.php', {
       method: 'POST',
-      body: { group_id: groupId },
+      body: { group_id: groupId, id: groupId },
     });
   },
   getGroupMembers(groupId) {
@@ -137,10 +159,12 @@ export const adminApi = {
       body: { test_id: testId },
     });
   },
-  publishTest(testId, publish) {
+  publishTest(testId, publish, pin = '') {
+    const body = { test_id: testId, publish: !!publish };
+    if (pin) body.pin = pin;
     return apiRequest('api/admin/tests/publish.php', {
       method: 'POST',
-      body: { test_id: testId, publish: !!publish },
+      body,
     });
   },
 
@@ -162,10 +186,16 @@ export const adminApi = {
       body: questionData,
     });
   },
-  deleteQuestion(questionId) {
+  deleteQuestion(questionId, testId = null) {
+    const qId = (typeof questionId === 'object' && questionId !== null)
+      ? (questionId.question_id || questionId.id)
+      : questionId;
+    const tId = (typeof questionId === 'object' && questionId !== null)
+      ? (questionId.test_id || questionId.testId)
+      : testId;
     return apiRequest('api/admin/tests/questions/delete.php', {
       method: 'POST',
-      body: { question_id: questionId },
+      body: { question_id: qId, test_id: tId },
     });
   },
 
@@ -251,6 +281,14 @@ export const adminApi = {
   },
 
   // Notifications & Announcements
+  getAnnouncements() {
+    return apiRequest('api/admin/notifications/broadcast.php');
+  },
+  getAnnouncementDetail(id) {
+    return apiRequest('api/admin/notifications/broadcast.php', {
+      params: { id },
+    });
+  },
   broadcastNotification(notificationData) {
     return apiRequest('api/admin/notifications/broadcast.php', {
       method: 'POST',
@@ -259,13 +297,68 @@ export const adminApi = {
   },
 
   // Help Management
-  getHelpFaqs() {
-    return apiRequest('api/admin/help/faqs.php');
+  getHelpFaqs(audience = 'ALL') {
+    return apiRequest('api/admin/help/faqs.php', {
+      params: audience !== 'ALL' ? { audience } : {},
+    });
+  },
+  addHelpFaq(data) {
+    // Ensure translations are mapped as associative dictionary for PHP backend
+    let formattedTranslations = {};
+    if (data.translations && typeof data.translations === 'object' && !Array.isArray(data.translations)) {
+      formattedTranslations = data.translations;
+    } else if (Array.isArray(data.translations) && data.translations.length > 0) {
+      data.translations.forEach((t) => {
+        const lang = t.language_code || 'en';
+        formattedTranslations[lang] = {
+          question: t.question,
+          answer: t.answer,
+        };
+      });
+    } else if (data.question && data.answer) {
+      const lang = data.language_code || 'en';
+      formattedTranslations[lang] = {
+        question: data.question,
+        answer: data.answer,
+      };
+    }
+
+    const payload = {
+      category_key: data.category_key || 'general',
+      display_order: data.display_order ?? 10,
+      is_published: data.is_published ? 1 : 0,
+      audience: data.audience || 'STUDENT',
+      translations: formattedTranslations,
+    };
+    if (data.faq_id) payload.faq_id = data.faq_id;
+
+    return apiRequest('api/admin/help/faqs.php', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  deleteHelpFaq(faqId) {
+    return apiRequest('api/admin/help/faqs.php', {
+      method: 'POST',
+      body: { action: 'DELETE', faq_id: faqId },
+    });
   },
   getHelpCategories() {
     return apiRequest('api/admin/help/categories.php');
   },
+  saveHelpCategory(data) {
+    return apiRequest('api/admin/help/categories.php', {
+      method: 'POST',
+      body: data,
+    });
+  },
   getHelpArticles() {
     return apiRequest('api/admin/help/articles.php');
+  },
+  saveHelpArticle(data) {
+    return apiRequest('api/admin/help/articles.php', {
+      method: 'POST',
+      body: data,
+    });
   },
 };

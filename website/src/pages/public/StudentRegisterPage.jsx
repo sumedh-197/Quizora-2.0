@@ -288,11 +288,14 @@ export default function StudentRegisterPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900">Registration Submitted</h3>
               <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
-                Your email has been verified. In accordance with institutional policies, your account is queued for administrator approval. Once approved, you can sign in to access assigned exams.
+                Your email has been verified. In accordance with institutional policies, your admission is now pending administrator approval. Once approved, you can sign in to the Quizora 2.0 Android Mobile App to take exams and view released results.
               </p>
-              <div className="pt-4 flex justify-center gap-3">
-                <Button variant="primary" onClick={() => navigate('/login/student')}>
-                  Go to Student Login
+              <div className="pt-4 flex flex-col sm:flex-row justify-center gap-3">
+                <Button variant="primary" onClick={() => navigate('/app')}>
+                  Download Android APK
+                </Button>
+                <Button variant="outline" onClick={() => navigate('/')}>
+                  Back to Home
                 </Button>
               </div>
             </div>
@@ -300,9 +303,9 @@ export default function StudentRegisterPage() {
 
           <div className="pt-4 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-500">
-              Already have an account?{' '}
-              <Link to="/login/student" className="text-brand-600 font-semibold hover:underline">
-                Sign in
+              Need to recover your account?{' '}
+              <Link to="/forgot-password" className="text-brand-600 font-semibold hover:underline">
+                Recover Password or PIN
               </Link>
             </p>
           </div>

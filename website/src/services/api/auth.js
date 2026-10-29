@@ -134,4 +134,20 @@ export const authApi = {
       requiresAuth: true,
     });
   },
+
+  async forgotPin(email) {
+    return apiRequest('api/auth/pin_forgot.php', {
+      method: 'POST',
+      body: { email },
+      requiresAuth: false,
+    });
+  },
+
+  async resetPin({ email, otp, new_pin, confirm_pin }) {
+    return apiRequest('api/auth/pin_reset.php', {
+      method: 'POST',
+      body: { email, otp, token: otp, new_pin, confirm_pin },
+      requiresAuth: false,
+    });
+  },
 };

@@ -311,7 +311,8 @@ export default function TestsPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {tests.map((test) => {
-            const isPub = test.is_published === true || test.is_published === 1 || test.is_published === '1';
+            const isPub = test.status === 'PUBLISHED' || test.status === 'LIVE' || test.is_published === true || test.is_published === 1;
+            const statusLabel = test.status || (isPub ? 'PUBLISHED' : 'DRAFT');
             return (
               <div
                 key={test.id}
@@ -320,8 +321,8 @@ export default function TestsPage() {
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <Badge variant={isPub ? 'green' : 'amber'} dot>
-                        {isPub ? 'PUBLISHED' : 'DRAFT'}
+                      <Badge variant={isPub ? 'green' : test.status === 'COMPLETED' ? 'slate' : 'amber'} dot>
+                        {statusLabel}
                       </Badge>
                       <span className="text-xs font-semibold text-slate-400">ID #{test.id}</span>
                     </div>
@@ -367,7 +368,7 @@ export default function TestsPage() {
                     <div>
                       <p className="text-slate-400 text-[10px] uppercase font-bold">Questions</p>
                       <p className="font-bold text-brand-600 mt-0.5">
-                        {test.total_questions || test.questions_count || 0}
+                        {test.question_count ?? test.total_questions ?? test.questions_count ?? 0}
                       </p>
                     </div>
                   </div>

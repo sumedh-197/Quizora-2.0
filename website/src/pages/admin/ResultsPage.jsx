@@ -28,13 +28,15 @@ export default function ResultsPage() {
   const [publishLoading, setPublishLoading] = useState(false);
 
   useEffect(() => {
-    adminApi.getTests().then((data) => {
-      const list = data?.tests || (Array.isArray(data) ? data : []);
-      setTests(list);
-      if (!selectedTestId && list.length > 0) {
-        setSelectedTestId(list[0].id);
-      }
-    });
+    adminApi.getTests()
+      .then((data) => {
+        const list = data?.tests || (Array.isArray(data) ? data : []);
+        setTests(list);
+        if (!selectedTestId && list.length > 0) {
+          setSelectedTestId(list[0].id);
+        }
+      })
+      .catch(() => setTests([]));
   }, []);
 
   const fetchAttempts = async (tId) => {

@@ -74,14 +74,14 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Active Examinations',
-      value: stats?.active_tests ?? stats?.published_tests_count ?? 0,
+      value: stats?.published_tests ?? stats?.active_tests ?? stats?.published_tests_count ?? 0,
       icon: FileText,
       color: 'text-emerald-600 bg-emerald-50',
       link: '/admin/tests',
     },
     {
       title: 'Completed Attempts',
-      value: stats?.completed_attempts ?? stats?.attempts_count ?? 0,
+      value: stats?.total_attempts ?? stats?.completed_attempts ?? stats?.attempts_count ?? 0,
       icon: CheckCircle2,
       color: 'text-purple-600 bg-purple-50',
       link: '/admin/results',
@@ -235,6 +235,118 @@ export default function AdminDashboardPage() {
               <p className="text-[11px] text-slate-500">Attachments verified via authenticated tokens.</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Real Live Tables from Backend */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Registrations Table */}
+        <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Recent Student Registrations</h3>
+              <p className="text-xs text-slate-500">Latest admission applicants</p>
+            </div>
+            <Link to="/admin/students" className="text-xs font-semibold text-brand-600 hover:underline">
+              View all
+            </Link>
+          </div>
+
+          {recentData.students.length === 0 ? (
+            <p className="text-xs text-slate-400 py-6 text-center">No recent student registrations.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[10px] uppercase font-bold text-slate-400">
+                    <th className="pb-2">Student</th>
+                    <th className="pb-2">Class</th>
+                    <th className="pb-2">Status</th>
+                    <th className="pb-2 text-right">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {recentData.students.map((student) => (
+                    <tr key={student.id} className="hover:bg-slate-50/60">
+                      <td className="py-2.5 font-semibold text-slate-800">
+                        {student.first_name} {student.last_name}
+                        <span className="block text-[11px] text-slate-400 font-normal">{student.email}</span>
+                      </td>
+                      <td className="py-2.5 text-slate-600">{student.class_name || 'Unassigned'}</td>
+                      <td className="py-2.5">
+                        <Badge
+                          variant={
+                            student.approval_status === 'APPROVED'
+                              ? 'green'
+                              : student.approval_status === 'REJECTED'
+                              ? 'red'
+                              : 'amber'
+                          }
+                          size="sm"
+                        >
+                          {student.approval_status || 'PENDING'}
+                        </Badge>
+                      </td>
+                      <td className="py-2.5 text-right text-[11px] text-slate-400">
+                        {student.created_at ? new Date(student.created_at).toLocaleDateString() : 'Recent'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Recent Attempts Table */}
+        <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Recent Examination Submissions</h3>
+              <p className="text-xs text-slate-500">Live evaluations and scoring</p>
+            </div>
+            <Link to="/admin/results" className="text-xs font-semibold text-brand-600 hover:underline">
+              View all
+            </Link>
+          </div>
+
+          {recentData.attempts.length === 0 ? (
+            <p className="text-xs text-slate-400 py-6 text-center">No recent examination submissions.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[10px] uppercase font-bold text-slate-400">
+                    <th className="pb-2">Candidate</th>
+                    <th className="pb-2">Exam</th>
+                    <th className="pb-2">Score</th>
+                    <th className="pb-2 text-right">Submitted</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {recentData.attempts.map((attempt) => (
+                    <tr key={attempt.id} className="hover:bg-slate-50/60">
+                      <td className="py-2.5 font-semibold text-slate-800">
+                        {attempt.first_name} {attempt.last_name}
+                      </td>
+                      <td className="py-2.5 text-slate-600 truncate max-w-[130px]" title={attempt.title}>
+                        {attempt.title}
+                      </td>
+                      <td className="py-2.5 font-bold text-slate-900">
+                        {attempt.score}/{attempt.total_marks || 100}
+                        <span className="ml-1 text-[11px] font-semibold text-brand-600">
+                          ({attempt.percentage ?? 0}%)
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right text-[11px] text-slate-400">
+                        {attempt.submission_time ? new Date(attempt.submission_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>

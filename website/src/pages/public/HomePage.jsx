@@ -100,9 +100,9 @@ export default function HomePage() {
                 Register as Student
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/login/admin">
               <Button size="lg" variant="outline" className="w-full sm:w-auto bg-white">
-                Sign In to Portal
+                Admin Console
               </Button>
             </Link>
             <Link to="/app">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Shield, Lock, Mail, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Shield, Lock, Mail, AlertCircle, ArrowLeft, Smartphone, KeyRound } from 'lucide-react';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { useAuth } from '../../context/AuthContext';
@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
     try {
       const data = await login(email.trim(), password, remember);
       if (data?.user?.role !== 'ADMIN') {
-        setError('This account does not have administrator privileges. Please use the Student Portal.');
+        setError('This account does not have administrator privileges. Enrolled students take examinations exclusively via the official Quizora 2.0 Android Mobile App.');
         return;
       }
       navigate(from, { replace: true });
@@ -46,10 +46,10 @@ export default function AdminLoginPage() {
     <div className="min-h-[80vh] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link
-          to="/login"
+          to="/"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 mb-6 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to portal selector
+          <ArrowLeft className="w-4 h-4" /> Back to Home
         </Link>
 
         <div className="w-12 h-12 rounded-2xl bg-navy-950 text-indigo-400 flex items-center justify-center mx-auto shadow-md">
@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
           Administrator Sign In
         </h2>
         <p className="mt-1 text-center text-xs text-slate-500">
-          Quizora 2.0 Academic Administration & Governance
+          Quizora 2.0 Academic Administration & Governance Console
         </p>
       </div>
 
@@ -106,9 +106,12 @@ export default function AdminLoginPage() {
                 <span className="text-slate-600">Keep me signed in</span>
               </label>
 
-              <span className="text-slate-400">
-                Single-device enforced
-              </span>
+              <Link
+                to="/forgot-password"
+                className="text-brand-600 font-semibold hover:underline inline-flex items-center gap-1"
+              >
+                Forgot credentials?
+              </Link>
             </div>
 
             <Button
@@ -123,13 +126,26 @@ export default function AdminLoginPage() {
             </Button>
           </form>
 
-          <div className="pt-4 border-t border-slate-100 text-center">
-            <p className="text-xs text-slate-500">
-              Are you a student?{' '}
-              <Link to="/login/student" className="text-brand-600 font-semibold hover:underline">
-                Student Sign In
-              </Link>
-            </p>
+          {/* Student Notice Box */}
+          <div className="pt-4 border-t border-slate-100 space-y-2">
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-600 space-y-1.5">
+              <p className="font-semibold text-slate-800 flex items-center gap-1.5">
+                <Smartphone className="w-4 h-4 text-brand-600" />
+                Are you an enrolled student?
+              </p>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Students access examinations, real-time tests, and results exclusively on the <strong>Quizora 2.0 Android Mobile App</strong>.
+              </p>
+              <div className="flex items-center gap-3 pt-1 text-xs">
+                <Link to="/register" className="text-brand-600 font-semibold hover:underline">
+                  New Student Registration
+                </Link>
+                <span className="text-slate-300">•</span>
+                <Link to="/app" className="text-brand-600 font-semibold hover:underline">
+                  Download Android APK
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </div>

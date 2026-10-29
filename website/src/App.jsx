@@ -2,9 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import PublicLayout from './components/layouts/PublicLayout';
 import AdminLayout from './components/layouts/AdminLayout';
-import StudentLayout from './components/layouts/StudentLayout';
 import AdminRoute from './components/guards/AdminRoute';
-import StudentRoute from './components/guards/StudentRoute';
 
 // Public Pages
 import HomePage from './pages/public/HomePage';
@@ -18,8 +16,8 @@ import TermsPage from './pages/public/TermsPage';
 import AppDownloadPage from './pages/public/AppDownloadPage';
 import LoginPage from './pages/public/LoginPage';
 import AdminLoginPage from './pages/public/AdminLoginPage';
-import StudentLoginPage from './pages/public/StudentLoginPage';
 import StudentRegisterPage from './pages/public/StudentRegisterPage';
+import ForgotPasswordPage from './pages/public/ForgotPasswordPage';
 
 // Admin Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -40,17 +38,6 @@ import AnnouncementsPage from './pages/admin/AnnouncementsPage';
 import HelpContentPage from './pages/admin/HelpContentPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 
-// Student Pages
-import StudentDashboardPage from './pages/student/StudentDashboardPage';
-import AssignedTestsPage from './pages/student/AssignedTestsPage';
-import StudentTakeTestPage from './pages/student/StudentTakeTestPage';
-import StudentResultsPage from './pages/student/StudentResultsPage';
-import StudentAnnouncementsPage from './pages/student/StudentAnnouncementsPage';
-import StudentProfilePage from './pages/student/StudentProfilePage';
-import StudentComplaintsPage from './pages/student/StudentComplaintsPage';
-import StudentComplaintDetailPage from './pages/student/StudentComplaintDetailPage';
-import StudentFeedbackPage from './pages/student/StudentFeedbackPage';
-
 export default function App() {
   return (
     <Routes>
@@ -67,8 +54,9 @@ export default function App() {
         <Route path="/app" element={<AppDownloadPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login/admin" element={<AdminLoginPage />} />
-        <Route path="/login/student" element={<StudentLoginPage />} />
+        <Route path="/login/student" element={<Navigate to="/app" replace />} />
         <Route path="/register" element={<StudentRegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
 
       {/* Admin Portal (Guarded) */}
@@ -101,26 +89,8 @@ export default function App() {
         <Route path="settings" element={<AdminSettingsPage />} />
       </Route>
 
-      {/* Student Portal (Guarded) */}
-      <Route
-        path="/student"
-        element={
-          <StudentRoute>
-            <StudentLayout />
-          </StudentRoute>
-        }
-      >
-        <Route index element={<StudentDashboardPage />} />
-        <Route path="dashboard" element={<StudentDashboardPage />} />
-        <Route path="tests" element={<AssignedTestsPage />} />
-        <Route path="tests/:testId/take" element={<StudentTakeTestPage />} />
-        <Route path="results" element={<StudentResultsPage />} />
-        <Route path="announcements" element={<StudentAnnouncementsPage />} />
-        <Route path="profile" element={<StudentProfilePage />} />
-        <Route path="complaints" element={<StudentComplaintsPage />} />
-        <Route path="complaints/:id" element={<StudentComplaintDetailPage />} />
-        <Route path="feedback" element={<StudentFeedbackPage />} />
-      </Route>
+      {/* Student route redirect to Android Mobile App download */}
+      <Route path="/student/*" element={<Navigate to="/app" replace />} />
 
       {/* Catch-all redirect */}
       <Route path="*" element={<Navigate to="/" replace />} />

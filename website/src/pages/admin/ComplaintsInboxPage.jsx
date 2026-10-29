@@ -44,10 +44,12 @@ export default function ComplaintsInboxPage() {
 
   const filteredComplaints = complaints.filter((c) => {
     const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-    const query = search.toLowerCase();
+    const title = c.title || c.subject || c.complaint_code || '';
+    const studentName = c.student_first_name ? `${c.student_first_name} ${c.student_last_name || ''}` : (c.student_name || '');
+    const query = (search || '').toLowerCase();
     const matchesSearch =
-      (c.subject || '').toLowerCase().includes(query) ||
-      (c.student_name || '').toLowerCase().includes(query) ||
+      title.toLowerCase().includes(query) ||
+      studentName.toLowerCase().includes(query) ||
       (c.description || '').toLowerCase().includes(query);
     return matchesStatus && matchesSearch;
   });
@@ -151,14 +153,14 @@ export default function ComplaintsInboxPage() {
                   <tr key={ticket.id} className="hover:bg-slate-50/70">
                     <td className="py-3.5 px-4 font-semibold text-slate-900 max-w-xs truncate">
                       <div className="flex items-center gap-2">
-                        <span>{ticket.subject}</span>
+                        <span>{ticket.title || ticket.subject || ticket.complaint_code || `Ticket #${ticket.id}`}</span>
                         {ticket.attachment_url && (
                           <Paperclip className="w-3.5 h-3.5 text-slate-400 shrink-0" title="Has attachment" />
                         )}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-slate-700">
-                      {ticket.student_name || ticket.user_name || `Student #${ticket.user_id}`}
+                      {ticket.student_first_name ? `${ticket.student_first_name} ${ticket.student_last_name || ''}` : (ticket.student_name || ticket.user_name || `Student #${ticket.user_id || ticket.id}`)}
                     </td>
                     <td className="py-3.5 px-4 text-slate-500">{ticket.category || 'General'}</td>
                     <td className="py-3.5 px-4">{getPriorityBadge(ticket.priority)}</td>
