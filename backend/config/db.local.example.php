@@ -12,9 +12,9 @@ declare(strict_types=1);
  */
 
 return [
-    'host'     => 'sql109.epizy.com',
-    'port'     => 3306,
-    'dbname'   => 'if0_43036101_quizora_db',
-    'username' => 'if0_43036101',
-    'password' => 'YOUR_INFINITYFREE_VPANEL_PASSWORD_HERE',
+    'host'     => 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com',
+    'port'     => 4000,
+    'dbname'   => 'quizora_db',
+    'username' => 'u9HWQXhdZdAmYdB.root',
+    'password' => 'sioDySbO4IZIq73Z',
 ];
