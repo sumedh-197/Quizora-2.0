@@ -60,7 +60,7 @@ class Database
 
         $username = $readValue('DB_USER', 'u9HWQXhdZdAmYdB.root');
 
-        $password = $readValue('DB_PASS', 'password');
+        $password = $readValue('DB_PASS', 'sioDySbO4IZIq73Z');
 
         if ($password === null || $password === '') {
             $password = $readValue('DB_PASSWORD', 'sioDySbO4IZIq73Z');
