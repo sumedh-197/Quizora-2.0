@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/mailer.php';
 require_once __DIR__ . '/../helpers/response.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -49,9 +50,32 @@ try {
     $errorMessage = $e->getMessage();
 }
 
+// Safe SMTP diagnostics check
+$smtpReport = null;
+$checkSmtp = isset($_GET['check_smtp']) && $_GET['check_smtp'] === '1';
+if ($checkSmtp) {
+    $testRecipient = (!empty($_GET['test_email']) && filter_var($_GET['test_email'], FILTER_VALIDATE_EMAIL))
+        ? (string)$_GET['test_email']
+        : null;
+    $smtpReport = Mailer::testConnection($testRecipient);
+} else {
+    $smtpCfg = Mailer::loadConfig();
+    $smtpReport = [
+        'configured'        => (!empty($smtpCfg['username']) && !empty($smtpCfg['password'])),
+        'host'              => (string)$smtpCfg['host'],
+        'port'              => (int)$smtpCfg['port'],
+        'user_configured'   => !empty($smtpCfg['username']),
+        'pass_configured'   => !empty($smtpCfg['password']),
+        'from_configured'   => !empty($smtpCfg['from']),
+        'local_file_exists' => is_file(__DIR__ . '/../config/smtp.local.php'),
+        'note'              => 'Append ?check_smtp=1 to test live SMTP handshake to smtp.gmail.com'
+    ];
+}
+
 $response = [
     'success' => ($dbStatus === 'CONNECTED'),
     'database_status' => $dbStatus,
+    'smtp_status' => $smtpReport,
     'diagnostics' => [
         'php_version'        => PHP_VERSION,
         'db_local_file'      => $localFileExists ? 'PRESENT' : 'MISSING',

@@ -151,14 +151,22 @@ class Mailer
         $socket = null;
 
         try {
+            $sslOptions = [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'allow_self_signed' => false,
+                'SNI_enabled' => true,
+                'peer_name' => $host,
+            ];
+
+            if (is_file('/etc/ssl/certs/ca-certificates.crt')) {
+                $sslOptions['cafile'] = '/etc/ssl/certs/ca-certificates.crt';
+            } elseif (is_file(dirname(__DIR__) . '/certs/isrgrootx1.pem')) {
+                $sslOptions['cafile'] = dirname(__DIR__) . '/certs/isrgrootx1.pem';
+            }
+
             $context = stream_context_create([
-                'ssl' => [
-                    'verify_peer' => true,
-                    'verify_peer_name' => true,
-                    'allow_self_signed' => false,
-                    'SNI_enabled' => true,
-                    'peer_name' => $host,
-                ],
+                'ssl' => $sslOptions,
             ]);
 
             $errno = 0;
@@ -236,15 +244,25 @@ class Mailer
                     return false;
                 }
 
-                $cryptoResult = @stream_socket_enable_crypto(
+                $cryptoMethod = STREAM_CRYPTO_METHOD_TLS_CLIENT;
+                if (defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')) {
+                    $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+                }
+                if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+                    $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+                }
+
+                $cryptoResult = stream_socket_enable_crypto(
                     $socket,
                     true,
-                    STREAM_CRYPTO_METHOD_TLS_CLIENT
+                    $cryptoMethod
                 );
 
                 if ($cryptoResult !== true) {
+                    $lastErr = error_get_last();
                     error_log(
-                        'Mailer: Unable to establish SMTP TLS.'
+                        'Mailer: Unable to establish SMTP TLS. ' .
+                        ($lastErr['message'] ?? 'handshake failed')
                     );
 
                     fclose($socket);
@@ -392,15 +410,21 @@ class Mailer
 
             $headers = [];
 
+            $fromDomain = 'quizora.app';
+            if (strpos($from, '@') !== false) {
+                $fromDomain = substr(strrchr($from, '@'), 1);
+            }
+
             $headers[] =
                 'From: ' .
                 self::encodeHeaderName($safeFromName) .
                 ' <' . $from . '>';
 
             $headers[] = 'To: <' . $to . '>';
+            $headers[] = 'Reply-To: <' . $from . '>';
             $headers[] = 'Subject: ' . self::encodeHeaderValue($safeSubject);
             $headers[] = 'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000';
-            $headers[] = 'Message-ID: <' . bin2hex(random_bytes(16)) . '@quizora>';
+            $headers[] = 'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $fromDomain . '>';
             $headers[] = 'MIME-Version: 1.0';
             $headers[] = 'Content-Type: text/plain; charset=UTF-8';
             $headers[] = 'Content-Transfer-Encoding: 8bit';
@@ -479,13 +503,18 @@ class Mailer
     }
 
     /**
-     * Load local SMTP configuration.
+     * Load local SMTP configuration with resilient environment variable support.
      *
      * Priority:
-     * 1. smtp.local.php
-     * 2. Environment variables
+     * 1. smtp.local.php (local development)
+     * 2. Environment variables:
+     *    - Username: SMTP_USER, SMTP_USERNAME
+     *    - Password: SMTP_PASS, SMTP_PASSWORD
+     *    - From: SMTP_FROM, SMTP_FROM_EMAIL
+     *    - Host: SMTP_HOST (default: smtp.gmail.com)
+     *    - Port: SMTP_PORT (default: 587)
      */
-    private static function loadConfig(): array
+    public static function loadConfig(): array
     {
         $config = [];
 
@@ -499,41 +528,266 @@ class Mailer
             }
         }
 
+        $host = !empty($config['host'])
+            ? (string)$config['host']
+            : (getenv('SMTP_HOST') ?: self::DEFAULT_HOST);
+
+        $port = !empty($config['port'])
+            ? (int)$config['port']
+            : (int)(getenv('SMTP_PORT') ?: self::DEFAULT_PORT);
+
+        $username = !empty($config['username'])
+            ? (string)$config['username']
+            : (getenv('SMTP_USER') ?: (getenv('SMTP_USERNAME') ?: ''));
+
+        $password = !empty($config['password'])
+            ? (string)$config['password']
+            : (getenv('SMTP_PASS') ?: (getenv('SMTP_PASSWORD') ?: ''));
+
+        $from = !empty($config['from'])
+            ? (string)$config['from']
+            : (!empty($config['from_email'])
+                ? (string)$config['from_email']
+                : (getenv('SMTP_FROM') ?: (getenv('SMTP_FROM_EMAIL') ?: $username)));
+
+        $fromName = !empty($config['from_name'])
+            ? (string)$config['from_name']
+            : (getenv('SMTP_FROM_NAME') ?: APP_NAME . ' 2.0');
+
+        $encryption = !empty($config['encryption'])
+            ? (string)$config['encryption']
+            : (getenv('SMTP_ENCRYPTION') ?: 'tls');
+
+        $timeout = !empty($config['timeout'])
+            ? (int)$config['timeout']
+            : (int)(getenv('SMTP_TIMEOUT') ?: self::DEFAULT_TIMEOUT);
+
         return [
-            'host' => $config['host']
-                ?? getenv('SMTP_HOST')
-                ?: self::DEFAULT_HOST,
-
-            'port' => (int)(
-                $config['port']
-                ?? getenv('SMTP_PORT')
-                ?: self::DEFAULT_PORT
-            ),
-
-            'username' => $config['username']
-                ?? getenv('SMTP_USER')
-                ?: '',
-
-            'password' => $config['password']
-                ?? getenv('SMTP_PASS')
-                ?: '',
-
-            'from' => $config['from']
-                ?? getenv('SMTP_FROM')
-                ?: ($config['username'] ?? getenv('SMTP_USER') ?: ''),
-
-            'from_name' => $config['from_name']
-                ?? getenv('SMTP_FROM_NAME')
-                ?: APP_NAME . ' System',
-
-            'encryption' => $config['encryption']
-                ?? 'tls',
-
-            'timeout' => (int)(
-                $config['timeout']
-                ?? self::DEFAULT_TIMEOUT
-            ),
+            'host'       => $host,
+            'port'       => $port,
+            'username'   => $username,
+            'password'   => $password,
+            'from'       => $from,
+            'from_name'  => $fromName,
+            'encryption' => $encryption,
+            'timeout'    => max(5, $timeout),
         ];
+    }
+
+    /**
+     * Diagnostic helper to test the SMTP conversation safely.
+     * Never returns passwords or secrets.
+     */
+    public static function testConnection(?string $testRecipient = null): array
+    {
+        $config = self::loadConfig();
+
+        $hasHost = !empty($config['host']);
+        $hasUser = !empty($config['username']);
+        $hasPass = !empty($config['password']);
+
+        $report = [
+            'success' => false,
+            'smtp_configured' => ($hasHost && $hasUser && $hasPass),
+            'diagnostics' => [
+                'host'            => (string)$config['host'],
+                'port'            => (int)$config['port'],
+                'user_configured' => $hasUser,
+                'pass_configured' => $hasPass,
+                'from_configured' => !empty($config['from']),
+                'tcp_connect'     => 'NOT_RUN',
+                'greeting'        => 'NOT_RUN',
+                'ehlo_initial'    => 'NOT_RUN',
+                'starttls'        => 'NOT_RUN',
+                'ehlo_post_tls'   => 'NOT_RUN',
+                'auth'            => 'NOT_RUN',
+                'message_accept'  => 'NOT_RUN',
+            ],
+            'last_code' => 0,
+            'message' => ''
+        ];
+
+        if (!$report['smtp_configured']) {
+            $report['message'] = 'SMTP configuration is incomplete. Check SMTP_USER and SMTP_PASS/SMTP_PASSWORD.';
+            return $report;
+        }
+
+        $host = (string)$config['host'];
+        $port = (int)$config['port'];
+        $username = (string)$config['username'];
+        $password = (string)$config['password'];
+        $from = (string)$config['from'];
+        $timeout = (int)$config['timeout'];
+
+        $sslOptions = [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+            'allow_self_signed' => false,
+            'SNI_enabled' => true,
+            'peer_name' => $host,
+        ];
+        if (is_file('/etc/ssl/certs/ca-certificates.crt')) {
+            $sslOptions['cafile'] = '/etc/ssl/certs/ca-certificates.crt';
+        }
+
+        $context = stream_context_create(['ssl' => $sslOptions]);
+        $errno = 0;
+        $errstr = '';
+
+        $socket = @stream_socket_client(
+            $host . ':' . $port,
+            $errno,
+            $errstr,
+            $timeout,
+            STREAM_CLIENT_CONNECT,
+            $context
+        );
+
+        if (!$socket) {
+            $report['diagnostics']['tcp_connect'] = "FAILED: {$errno} {$errstr}";
+            $report['message'] = "TCP connection to {$host}:{$port} failed.";
+            return $report;
+        }
+
+        $report['diagnostics']['tcp_connect'] = 'CONNECTED';
+        stream_set_timeout($socket, $timeout);
+
+        // 1. Greeting
+        $resp = self::readResponse($socket);
+        if (!self::isExpectedCode($resp, [220])) {
+            $report['diagnostics']['greeting'] = 'REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'SMTP greeting rejected.';
+            fclose($socket);
+            return $report;
+        }
+        $report['diagnostics']['greeting'] = '220 OK';
+
+        // 2. Initial EHLO
+        $resp = self::sendCommand($socket, 'EHLO ' . self::getLocalHostname());
+        if (!self::isExpectedCode($resp, [250])) {
+            $report['diagnostics']['ehlo_initial'] = 'REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'Initial EHLO rejected.';
+            fclose($socket);
+            return $report;
+        }
+        $report['diagnostics']['ehlo_initial'] = '250 OK';
+
+        // 3. STARTTLS
+        $resp = self::sendCommand($socket, 'STARTTLS');
+        if (!self::isExpectedCode($resp, [220])) {
+            $report['diagnostics']['starttls'] = 'REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'STARTTLS command rejected.';
+            fclose($socket);
+            return $report;
+        }
+
+        $cryptoMethod = STREAM_CRYPTO_METHOD_TLS_CLIENT;
+        if (defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')) {
+            $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+        }
+        if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+            $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+        }
+
+        $cryptoResult = stream_socket_enable_crypto($socket, true, $cryptoMethod);
+        if ($cryptoResult !== true) {
+            $lastErr = error_get_last();
+            $report['diagnostics']['starttls'] = 'TLS_HANDSHAKE_FAILED: ' . ($lastErr['message'] ?? 'handshake error');
+            $report['message'] = 'TLS handshake negotiation failed.';
+            fclose($socket);
+            return $report;
+        }
+        $report['diagnostics']['starttls'] = 'TLS_ESTABLISHED';
+
+        // 4. EHLO post TLS
+        $resp = self::sendCommand($socket, 'EHLO ' . self::getLocalHostname());
+        if (!self::isExpectedCode($resp, [250])) {
+            $report['diagnostics']['ehlo_post_tls'] = 'REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'EHLO post-TLS rejected.';
+            fclose($socket);
+            return $report;
+        }
+        $report['diagnostics']['ehlo_post_tls'] = '250 OK';
+
+        // 5. AUTH LOGIN
+        $resp = self::sendCommand($socket, 'AUTH LOGIN');
+        if (!self::isExpectedCode($resp, [334])) {
+            $report['diagnostics']['auth'] = 'AUTH_LOGIN_REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'AUTH LOGIN command rejected.';
+            fclose($socket);
+            return $report;
+        }
+
+        $resp = self::sendCommand($socket, base64_encode($username));
+        if (!self::isExpectedCode($resp, [334])) {
+            $report['diagnostics']['auth'] = 'USERNAME_REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'SMTP username rejected.';
+            fclose($socket);
+            return $report;
+        }
+
+        $resp = self::sendCommand($socket, base64_encode($password));
+        if (!self::isExpectedCode($resp, [235])) {
+            $report['diagnostics']['auth'] = 'CREDENTIALS_REJECTED: ' . self::safeResponse($resp);
+            $report['message'] = 'SMTP authentication failed. Verify Google App Password.';
+            fclose($socket);
+            return $report;
+        }
+        $report['diagnostics']['auth'] = '235 AUTHENTICATED';
+
+        // 6. Test message delivery if recipient provided
+        if (!empty($testRecipient) && filter_var($testRecipient, FILTER_VALIDATE_EMAIL)) {
+            $resp = self::sendCommand($socket, 'MAIL FROM: <' . $from . '>');
+            if (!self::isExpectedCode($resp, [250])) {
+                $report['diagnostics']['message_accept'] = 'MAIL_FROM_REJECTED: ' . self::safeResponse($resp);
+                fclose($socket);
+                return $report;
+            }
+
+            $resp = self::sendCommand($socket, 'RCPT TO: <' . $testRecipient . '>');
+            if (!self::isExpectedCode($resp, [250, 251])) {
+                $report['diagnostics']['message_accept'] = 'RCPT_TO_REJECTED: ' . self::safeResponse($resp);
+                fclose($socket);
+                return $report;
+            }
+
+            $resp = self::sendCommand($socket, 'DATA');
+            if (!self::isExpectedCode($resp, [354])) {
+                $report['diagnostics']['message_accept'] = 'DATA_REJECTED: ' . self::safeResponse($resp);
+                fclose($socket);
+                return $report;
+            }
+
+            $fromDomain = 'quizora.app';
+            if (strpos($from, '@') !== false) {
+                $fromDomain = substr(strrchr($from, '@'), 1);
+            }
+
+            $msg = "From: Quizora 2.0 <{$from}>\r\n" .
+                   "To: <{$testRecipient}>\r\n" .
+                   "Subject: Quizora Diagnostic SMTP Test\r\n" .
+                   "Date: " . gmdate('D, d M Y H:i:s') . " +0000\r\n" .
+                   "Message-ID: <" . bin2hex(random_bytes(16)) . "@{$fromDomain}>\r\n" .
+                   "MIME-Version: 1.0\r\n" .
+                   "Content-Type: text/plain; charset=UTF-8\r\n\r\n" .
+                   "This is an automated SMTP verification message from Quizora 2.0 backend.\r\n.\r\n";
+
+            fwrite($socket, $msg);
+            $resp = self::readResponse($socket);
+            if (!self::isExpectedCode($resp, [250])) {
+                $report['diagnostics']['message_accept'] = 'DATA_CONTENT_REJECTED: ' . self::safeResponse($resp);
+                fclose($socket);
+                return $report;
+            }
+            $report['diagnostics']['message_accept'] = '250 ACCEPTED';
+        }
+
+        self::sendCommand($socket, 'QUIT');
+        fclose($socket);
+
+        $report['success'] = true;
+        $report['message'] = 'SMTP connection, STARTTLS handshake, and authentication succeeded.';
+        return $report;
     }
 
     /**
