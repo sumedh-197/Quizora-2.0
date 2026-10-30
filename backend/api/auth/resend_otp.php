@@ -51,18 +51,27 @@ if ($user['status'] !== USER_ACTIVE) {
 }
 
 // Generate & send OTP via centralized OtpService
-$sent = OtpService::createAndSendOtp(
-    $email,
-    $purpose,
-    (string)$user['first_name']
-);
+try {
+    $sent = OtpService::createAndSendOtp(
+        $email,
+        $purpose,
+        (string)$user['first_name']
+    );
 
-if (!$sent) {
+    if (!$sent) {
+        Response::error(
+            "Unable to dispatch verification email. Please verify your connection and try again.",
+            "OTP_EMAIL_FAILED",
+            503
+        );
+    }
+
+    Response::success("A new verification code has been dispatched to your email address.");
+} catch (Throwable $e) {
+    error_log("Resend OTP error: " . $e->getMessage());
     Response::error(
         "Unable to dispatch verification email. Please verify your connection and try again.",
         "OTP_EMAIL_FAILED",
         503
     );
 }
-
-Response::success("A new verification code has been dispatched to your email address.");

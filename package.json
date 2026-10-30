@@ -1,13 +1,13 @@
 {
-  "name": "quizora-portal",
-  "private": true,
+  "name": "quizora",
   "version": "2.0.0",
-  "workspaces": [
-    "website"
-  ],
+  "private": true,
+  "type": "module",
   "scripts": {
+    "predev": "test -d website/node_modules || npm --prefix website install",
     "dev": "npm --prefix website run dev",
-    "build": "npm --prefix website run build",
-    "preview": "npm --prefix website run preview"
+    "prestart": "test -d website/node_modules || npm --prefix website install",
+    "start": "npm --prefix website run dev",
+    "build": "npm --prefix website run build"
   }
 }

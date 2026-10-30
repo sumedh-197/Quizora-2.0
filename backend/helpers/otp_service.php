@@ -50,65 +50,70 @@ class OtpService {
 
         $pdo = $externalPdo ?? Database::getConnection();
 
-        // Check resend cooldown
-        $recentStmt = $pdo->prepare("
-            SELECT id, created_at
-            FROM email_otps
-            WHERE email = :email AND purpose = :purpose
-            ORDER BY id DESC
-            LIMIT 1
-        ");
-        $recentStmt->execute([
-            ':email'   => $email,
-            ':purpose' => $purpose
-        ]);
-        $recent = $recentStmt->fetch();
+        try {
+            // Check resend cooldown
+            $recentStmt = $pdo->prepare("
+                SELECT id, created_at
+                FROM email_otps
+                WHERE email = :email AND purpose = :purpose
+                ORDER BY id DESC
+                LIMIT 1
+            ");
+            $recentStmt->execute([
+                ':email'   => $email,
+                ':purpose' => $purpose
+            ]);
+            $recent = $recentStmt->fetch();
 
-        if ($recent && (time() - strtotime($recent['created_at'])) < OTP_RESEND_COOLDOWN_SECONDS) {
-            $waitSeconds = OTP_RESEND_COOLDOWN_SECONDS - (time() - strtotime($recent['created_at']));
-            Response::error(
-                "Please wait {$waitSeconds} second(s) before requesting another code.",
-                "RATE_LIMITED",
-                429,
-                ['retry_after_seconds' => $waitSeconds]
-            );
+            if ($recent && (time() - strtotime($recent['created_at'])) < OTP_RESEND_COOLDOWN_SECONDS) {
+                $waitSeconds = OTP_RESEND_COOLDOWN_SECONDS - (time() - strtotime($recent['created_at']));
+                Response::error(
+                    "Please wait {$waitSeconds} second(s) before requesting another code.",
+                    "RATE_LIMITED",
+                    429,
+                    ['retry_after_seconds' => $waitSeconds]
+                );
+            }
+
+            // Invalidate all previous unverified OTPs for this email and purpose
+            $invalidateStmt = $pdo->prepare("
+                UPDATE email_otps
+                SET is_used = 1
+                WHERE email = :email AND purpose = :purpose AND is_used = 0
+            ");
+            $invalidateStmt->execute([
+                ':email'   => $email,
+                ':purpose' => $purpose
+            ]);
+
+            // Cryptographically secure 6-digit generation (100000 - 999999)
+            $otpCode = str_pad((string)random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
+
+            // Hash before storing (Plaintext OTP is never persisted)
+            $otpHash = password_hash($otpCode, PASSWORD_BCRYPT);
+            if ($otpHash === false) {
+                throw new RuntimeException("Failed to hash security code.");
+            }
+
+            $expiresAt = date('Y-m-d H:i:s', time() + (OTP_EXPIRY_MINUTES * 60));
+
+            // Insert new record with explicit timestamp
+            $insertStmt = $pdo->prepare("
+                INSERT INTO email_otps (email, otp_hash, purpose, is_used, attempt_count, expires_at, created_at)
+                VALUES (:email, :otp_hash, :purpose, 0, 0, :expires_at, NOW())
+            ");
+            $insertStmt->execute([
+                ':email'      => $email,
+                ':otp_hash'   => $otpHash,
+                ':purpose'    => $purpose,
+                ':expires_at' => $expiresAt
+            ]);
+
+            $otpId = (int)$pdo->lastInsertId();
+        } catch (PDOException $e) {
+            error_log("OtpService database error: " . $e->getMessage());
+            return false;
         }
-
-        // Invalidate all previous unverified OTPs for this email and purpose
-        $invalidateStmt = $pdo->prepare("
-            UPDATE email_otps
-            SET is_used = 1
-            WHERE email = :email AND purpose = :purpose AND is_used = 0
-        ");
-        $invalidateStmt->execute([
-            ':email'   => $email,
-            ':purpose' => $purpose
-        ]);
-
-        // Cryptographically secure 6-digit generation (100000 - 999999)
-        $otpCode = str_pad((string)random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
-
-        // Hash before storing (Plaintext OTP is never persisted)
-        $otpHash = password_hash($otpCode, PASSWORD_BCRYPT);
-        if ($otpHash === false) {
-            throw new RuntimeException("Failed to hash security code.");
-        }
-
-        $expiresAt = date('Y-m-d H:i:s', time() + (OTP_EXPIRY_MINUTES * 60));
-
-        // Insert new record
-        $insertStmt = $pdo->prepare("
-            INSERT INTO email_otps (email, otp_hash, purpose, is_used, attempt_count, expires_at)
-            VALUES (:email, :otp_hash, :purpose, 0, 0, :expires_at)
-        ");
-        $insertStmt->execute([
-            ':email'      => $email,
-            ':otp_hash'   => $otpHash,
-            ':purpose'    => $purpose,
-            ':expires_at' => $expiresAt
-        ]);
-
-        $otpId = (int)$pdo->lastInsertId();
 
         // Dispatch via Gmail SMTP
         $sent = Mailer::sendOtp($email, $otpCode, $recipientName, $purpose);

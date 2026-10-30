@@ -53,24 +53,33 @@ if ($user['status'] !== USER_ACTIVE || (int)$user['is_email_verified'] !== 1) {
 }
 
 // Send PASSWORD_RESET OTP via OtpService
-$sent = OtpService::createAndSendOtp(
-    $email,
-    OTP_PURPOSE_PASSWORD_RESET,
-    (string)$user['first_name']
-);
+try {
+    $sent = OtpService::createAndSendOtp(
+        $email,
+        OTP_PURPOSE_PASSWORD_RESET,
+        (string)$user['first_name']
+    );
 
-if (!$sent) {
+    if (!$sent) {
+        Response::error(
+            "Unable to send password reset email. Please try again later.",
+            "EMAIL_SEND_FAILED",
+            503
+        );
+    }
+
+    ActivityLogger::log((int)$user['id'], 'PASSWORD_RESET_REQUESTED', 'USER', (int)$user['id'], [
+        'email' => $email
+    ]);
+
+    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
+        'email' => $email
+    ]);
+} catch (Throwable $e) {
+    error_log("Forgot password error: " . $e->getMessage());
     Response::error(
         "Unable to send password reset email. Please try again later.",
         "EMAIL_SEND_FAILED",
         503
     );
 }
-
-ActivityLogger::log((int)$user['id'], 'PASSWORD_RESET_REQUESTED', 'USER', (int)$user['id'], [
-    'email' => $email
-]);
-
-Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
-    'email' => $email
-]);

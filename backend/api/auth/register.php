@@ -387,7 +387,8 @@ try {
             purpose,
             is_used,
             attempt_count,
-            expires_at
+            expires_at,
+            created_at
         )
         VALUES (
             :email,
@@ -395,7 +396,8 @@ try {
             'REGISTRATION',
             0,
             0,
-            :expires_at
+            :expires_at,
+            NOW()
         )
     ");
 

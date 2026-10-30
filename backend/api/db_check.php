@@ -1,9 +1,10 @@
 <?php
 /**
- * Database Diagnostic Health Check API
+ * Database & Mailer Health Diagnostics API
  * GET /api/db_check.php
  *
- * Verifies database connection, DNS resolution, and table accessibility.
+ * Verifies TiDB database connection, core auth tables, and SMTP mailer readiness.
+ * STRICT SECURITY: Never exposes passwords, secret tokens, or sensitive credentials.
  */
 
 declare(strict_types=1);
@@ -18,79 +19,101 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     Response::error("Method not allowed. Use GET.", "METHOD_NOT_ALLOWED", 405);
 }
 
-$config = Database::getConfig();
-$host = $config['host'];
-$port = $config['port'];
-$dbname = $config['dbname'];
-$username = $config['username'];
-$hasPassword = !empty($config['password']);
-
-$localFileExists = is_file(__DIR__ . '/../config/db.local.php');
-
-// Test DNS resolution of configured target database host
-$dnsResults = [];
-if (!empty($host)) {
-    $ip = gethostbyname($host);
-    $dnsResults[$host] = ($ip !== $host) ? $ip : 'UNRESOLVED';
-}
-
 $dbStatus = 'UNKNOWN';
-$errorMessage = null;
+$dbError = null;
+$serverVersion = null;
+$tableStats = [];
+$sessionColumns = [];
+$otpColumns = [];
 $classesCount = 0;
+$usersCount = 0;
 
 try {
     $pdo = Database::getConnection(false);
     $dbStatus = 'CONNECTED';
 
-    $stmt = $pdo->query("SELECT COUNT(*) FROM classes");
-    $classesCount = (int)$stmt->fetchColumn();
+    // Query MySQL / TiDB version
+    $verStmt = $pdo->query("SELECT VERSION()");
+    $serverVersion = $verStmt ? (string)$verStmt->fetchColumn() : 'Unknown';
+
+    // Check key tables accessibility and record count
+    $coreTables = ['classes', 'users', 'email_otps', 'user_sessions', 'app_versions', 'tests', 'questions'];
+    foreach ($coreTables as $t) {
+        try {
+            $cntStmt = $pdo->query("SELECT COUNT(*) FROM `{$t}`");
+            $tableStats[$t] = [
+                'exists' => true,
+                'row_count' => (int)$cntStmt->fetchColumn()
+            ];
+        } catch (Throwable $tErr) {
+            $tableStats[$t] = [
+                'exists' => false,
+                'error' => 'Table not accessible'
+            ];
+        }
+    }
+
+    // Inspect user_sessions columns
+    try {
+        $colStmt = $pdo->query("SHOW COLUMNS FROM `user_sessions`");
+        $cols = $colStmt->fetchAll();
+        foreach ($cols as $c) {
+            $sessionColumns[] = $c['Field'];
+        }
+    } catch (Throwable $ignored) {
+    }
+
+    // Inspect email_otps columns
+    try {
+        $colStmt = $pdo->query("SHOW COLUMNS FROM `email_otps`");
+        $cols = $colStmt->fetchAll();
+        foreach ($cols as $c) {
+            $otpColumns[] = $c['Field'];
+        }
+    } catch (Throwable $ignored) {
+    }
+
+    $classesCount = $tableStats['classes']['row_count'] ?? 0;
+    $usersCount = $tableStats['users']['row_count'] ?? 0;
 
 } catch (Throwable $e) {
     $dbStatus = 'FAILED';
-    $errorMessage = $e->getMessage();
+    $dbError = "Database connection could not be established.";
+    error_log("db_check.php DB Error: " . $e->getMessage());
 }
 
-// Safe SMTP diagnostics check
-$smtpReport = null;
-$checkSmtp = isset($_GET['check_smtp']) && $_GET['check_smtp'] === '1';
-if ($checkSmtp) {
-    $testRecipient = (!empty($_GET['test_email']) && filter_var($_GET['test_email'], FILTER_VALIDATE_EMAIL))
-        ? (string)$_GET['test_email']
-        : null;
-    $smtpReport = Mailer::testConnection($testRecipient);
-} else {
-    $smtpCfg = Mailer::loadConfig();
-    $smtpReport = [
-        'configured'        => (!empty($smtpCfg['username']) && !empty($smtpCfg['password'])),
-        'host'              => (string)$smtpCfg['host'],
-        'port'              => (int)$smtpCfg['port'],
-        'user_configured'   => !empty($smtpCfg['username']),
-        'pass_configured'   => !empty($smtpCfg['password']),
-        'from_configured'   => !empty($smtpCfg['from']),
-        'local_file_exists' => is_file(__DIR__ . '/../config/smtp.local.php'),
-        'note'              => 'Append ?check_smtp=1 to test live SMTP handshake to smtp.gmail.com'
-    ];
-}
+// Mailer configuration readiness (safe diagnostics - no passwords)
+$mailerConfig = Mailer::loadConfig();
+$smtpStatus = [
+    'configured'     => (!empty($mailerConfig['host']) && !empty($mailerConfig['username']) && !empty($mailerConfig['password'])),
+    'host'           => $mailerConfig['host'] ?? null,
+    'port'           => $mailerConfig['port'] ?? null,
+    'encryption'     => $mailerConfig['encryption'] ?? 'tls',
+    'has_username'   => !empty($mailerConfig['username']),
+    'has_password'   => !empty($mailerConfig['password']),
+    'from_email'     => $mailerConfig['from_email'] ?? null,
+    'from_name'      => $mailerConfig['from_name'] ?? null,
+    'smtp_local_file'=> is_file(__DIR__ . '/../config/smtp.local.php') ? 'PRESENT' : 'MISSING',
+];
 
 $response = [
-    'success' => ($dbStatus === 'CONNECTED'),
+    'success'         => ($dbStatus === 'CONNECTED'),
     'database_status' => $dbStatus,
-    'smtp_status' => $smtpReport,
-    'diagnostics' => [
-        'php_version'        => PHP_VERSION,
-        'db_local_file'      => $localFileExists ? 'PRESENT' : 'MISSING',
-        'host_configured'    => !empty($host),
-        'port_configured'    => $port,
-        'dbname_configured'  => !empty($dbname),
-        'user_configured'    => !empty($username),
-        'password_provided'  => $hasPassword,
-        'dns_resolution'     => $dnsResults,
-        'active_classes_in_db' => $classesCount
+    'server_version'  => $serverVersion,
+    'tables'          => $tableStats,
+    'user_sessions_columns' => $sessionColumns,
+    'email_otps_columns'    => $otpColumns,
+    'smtp_status'     => $smtpStatus,
+    'diagnostics'     => [
+        'php_version'            => PHP_VERSION,
+        'app_env'                => APP_ENV,
+        'active_classes_count'   => $classesCount,
+        'registered_users_count' => $usersCount,
     ]
 ];
 
-if ($errorMessage !== null) {
-    $response['error_detail'] = "Database connection could not be established.";
+if ($dbError !== null) {
+    $response['error_detail'] = $dbError;
 }
 
 echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

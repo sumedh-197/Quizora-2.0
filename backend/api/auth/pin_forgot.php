@@ -48,24 +48,33 @@ if ((int)$user['is_email_verified'] !== 1) {
     Response::error("Please verify your email address first.", "EMAIL_NOT_VERIFIED", 403);
 }
 
-$sent = OtpService::createAndSendOtp(
-    $email,
-    OTP_PURPOSE_PIN_RESET,
-    (string)$user['first_name']
-);
+try {
+    $sent = OtpService::createAndSendOtp(
+        $email,
+        OTP_PURPOSE_PIN_RESET,
+        (string)$user['first_name']
+    );
 
-if (!$sent) {
+    if (!$sent) {
+        Response::error(
+            "Unable to send PIN reset verification code. Please check your connection and try again.",
+            "EMAIL_SEND_FAILED",
+            503
+        );
+    }
+
+    ActivityLogger::log((int)$user['id'], 'PIN_RESET_REQUESTED', 'USER', (int)$user['id'], [
+        'email' => $email
+    ]);
+
+    Response::success("If an active account exists with this email address, a PIN reset verification code has been dispatched.", [
+        'email' => $email
+    ]);
+} catch (Throwable $e) {
+    error_log("PIN forgot error: " . $e->getMessage());
     Response::error(
         "Unable to send PIN reset verification code. Please check your connection and try again.",
         "EMAIL_SEND_FAILED",
         503
     );
 }
-
-ActivityLogger::log((int)$user['id'], 'PIN_RESET_REQUESTED', 'USER', (int)$user['id'], [
-    'email' => $email
-]);
-
-Response::success("If an active account exists with this email address, a PIN reset verification code has been dispatched.", [
-    'email' => $email
-]);

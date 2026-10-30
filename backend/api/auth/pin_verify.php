@@ -90,8 +90,8 @@ if (!empty($input['email'])) {
         $deviceInfo = Validator::getDeviceFingerprint();
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
         $sessionInsert = $pdo->prepare("
-            INSERT INTO user_sessions (user_id, session_token_hash, device_info, ip_address, is_active)
-            VALUES (:user_id, :token_hash, :device_info, :ip, 1)
+            INSERT INTO user_sessions (user_id, session_token_hash, device_info, ip_address, is_active, last_activity_at, created_at)
+            VALUES (:user_id, :token_hash, :device_info, :ip, 1, NOW(), NOW())
         ");
         $sessionInsert->execute([
             ':user_id'     => $userId,

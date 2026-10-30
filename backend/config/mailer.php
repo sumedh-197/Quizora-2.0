@@ -119,18 +119,20 @@ class Mailer
         $port = (int)($config['port'] ?? self::DEFAULT_PORT);
         $username = (string)$config['username'];
         $password = (string)$config['password'];
-        $from = (string)($config['from'] ?? $username);
-        $fromName = (string)($config['from_name'] ?? APP_NAME);
+        $from = (string)($config['from_email'] ?? ($config['from'] ?? ''));
+        if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
+            if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+                $from = $username;
+            } else {
+                $from = 'no-reply@quizora.app';
+            }
+        }
+        $fromName = (string)($config['from_name'] ?? APP_NAME . ' Support');
         $encryption = strtolower((string)($config['encryption'] ?? 'tls'));
         $timeout = max(
             5,
             (int)($config['timeout'] ?? self::DEFAULT_TIMEOUT)
         );
-
-        if (!filter_var($username, FILTER_VALIDATE_EMAIL)) {
-            error_log('Mailer: Invalid SMTP username.');
-            return false;
-        }
 
         if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
             error_log('Mailer: Invalid SMTP from address.');
@@ -138,11 +140,11 @@ class Mailer
         }
 
         /*
-         * Gmail:
+         * Gmail & standard SMTP:
          * 587 = plain TCP + STARTTLS
          * 465 = implicit SSL
          */
-        if ($port === 465) {
+        if ($port === 465 || $encryption === 'ssl' || $encryption === 'smtps') {
             $socketHost = 'ssl://' . $host;
         } else {
             $socketHost = $host;
@@ -151,14 +153,23 @@ class Mailer
         $socket = null;
 
         try {
+            $sslOptions = [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'allow_self_signed' => false,
+                'SNI_enabled' => true,
+                'peer_name' => $host,
+            ];
+
+            foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt'] as $caBundle) {
+                if (is_file($caBundle)) {
+                    $sslOptions['cafile'] = $caBundle;
+                    break;
+                }
+            }
+
             $context = stream_context_create([
-                'ssl' => [
-                    'verify_peer' => true,
-                    'verify_peer_name' => true,
-                    'allow_self_signed' => false,
-                    'SNI_enabled' => true,
-                    'peer_name' => $host,
-                ],
+                'ssl' => $sslOptions,
             ]);
 
             $errno = 0;
@@ -218,9 +229,9 @@ class Mailer
             }
 
             /*
-             * STARTTLS for port 587.
+             * STARTTLS for port 587 or explicit TLS encryption.
              */
-            if ($port === 587 || $encryption === 'tls') {
+            if ($port === 587 || $encryption === 'tls' || $encryption === 'starttls') {
                 $response = self::sendCommand(
                     $socket,
                     'STARTTLS'
@@ -236,15 +247,32 @@ class Mailer
                     return false;
                 }
 
+                $cryptoMethod = STREAM_CRYPTO_METHOD_TLS_CLIENT;
+                if (defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')) {
+                    $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+                }
+                if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+                    $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+                }
+
                 $cryptoResult = @stream_socket_enable_crypto(
                     $socket,
                     true,
-                    STREAM_CRYPTO_METHOD_TLS_CLIENT
+                    $cryptoMethod
                 );
 
                 if ($cryptoResult !== true) {
+                    // Fallback to basic TLS client method
+                    $cryptoResult = @stream_socket_enable_crypto(
+                        $socket,
+                        true,
+                        STREAM_CRYPTO_METHOD_TLS_CLIENT
+                    );
+                }
+
+                if ($cryptoResult !== true) {
                     error_log(
-                        'Mailer: Unable to establish SMTP TLS.'
+                        'Mailer: Unable to establish SMTP TLS negotiation.'
                     );
 
                     fclose($socket);
@@ -252,7 +280,7 @@ class Mailer
                 }
 
                 /*
-                 * EHLO again after TLS.
+                 * EHLO again after TLS handshake.
                  */
                 $response = self::sendCommand(
                     $socket,
@@ -483,56 +511,84 @@ class Mailer
      *
      * Priority:
      * 1. smtp.local.php
-     * 2. Environment variables
+     * 2. Environment variables (both SMTP_* and MAIL_* conventions)
      */
-    private static function loadConfig(): array
+    public static function loadConfig(): array
     {
         $config = [];
-
         $localFile = __DIR__ . '/smtp.local.php';
 
         if (is_file($localFile)) {
             $localConfig = require $localFile;
-
             if (is_array($localConfig)) {
                 $config = $localConfig;
             }
         }
 
-        return [
-            'host' => $config['host']
-                ?? getenv('SMTP_HOST')
-                ?: self::DEFAULT_HOST,
+        $host = $config['host']
+            ?? (getenv('SMTP_HOST') ?: (getenv('MAIL_HOST') ?: self::DEFAULT_HOST));
 
-            'port' => (int)(
-                $config['port']
-                ?? getenv('SMTP_PORT')
-                ?: self::DEFAULT_PORT
-            ),
+        $port = (int)(
+            $config['port']
+            ?? (getenv('SMTP_PORT') ?: (getenv('MAIL_PORT') ?: self::DEFAULT_PORT))
+        );
 
-            'username' => $config['username']
-                ?? getenv('SMTP_USER')
-                ?: '',
+        $username = (string)(
+            $config['username']
+            ?? ($config['user']
+            ?? (getenv('SMTP_USER') ?: (getenv('SMTP_USERNAME') ?: (getenv('MAIL_USERNAME') ?: ''))))
+        );
 
-            'password' => $config['password']
-                ?? getenv('SMTP_PASS')
-                ?: '',
+        $password = (string)(
+            $config['password']
+            ?? ($config['pass']
+            ?? (getenv('SMTP_PASS') ?: (getenv('SMTP_PASSWORD') ?: (getenv('MAIL_PASSWORD') ?: ''))))
+        );
 
-            'from' => $config['from']
-                ?? getenv('SMTP_FROM')
-                ?: ($config['username'] ?? getenv('SMTP_USER') ?: ''),
+        // Note: smtp.local.example.php specifies 'from_email'
+        $fromEmail = (string)(
+            $config['from_email']
+            ?? ($config['from']
+            ?? ($config['from_address']
+            ?? (getenv('SMTP_FROM_EMAIL') ?: (getenv('SMTP_FROM') ?: (getenv('MAIL_FROM_ADDRESS') ?: (getenv('MAIL_FROM') ?: ''))))))
+        );
 
-            'from_name' => $config['from_name']
-                ?? getenv('SMTP_FROM_NAME')
-                ?: APP_NAME . ' System',
+        if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+            if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+                $fromEmail = $username;
+            } else {
+                $fromEmail = 'no-reply@quizora.app';
+            }
+        }
 
-            'encryption' => $config['encryption']
-                ?? 'tls',
+        $fromName = (string)(
+            $config['from_name']
+            ?? (getenv('SMTP_FROM_NAME') ?: (getenv('MAIL_FROM_NAME') ?: APP_NAME . ' Support'))
+        );
 
-            'timeout' => (int)(
+        $encryption = strtolower((string)(
+            $config['encryption']
+            ?? (getenv('SMTP_ENCRYPTION') ?: (getenv('MAIL_ENCRYPTION') ?: 'tls'))
+        ));
+
+        $timeout = max(
+            5,
+            (int)(
                 $config['timeout']
-                ?? self::DEFAULT_TIMEOUT
-            ),
+                ?? (getenv('SMTP_TIMEOUT') ?: (getenv('MAIL_TIMEOUT') ?: self::DEFAULT_TIMEOUT))
+            )
+        );
+
+        return [
+            'host'       => (string)$host,
+            'port'       => $port,
+            'username'   => $username,
+            'password'   => $password,
+            'from'       => $fromEmail,
+            'from_email' => $fromEmail,
+            'from_name'  => $fromName,
+            'encryption' => $encryption,
+            'timeout'    => $timeout,
         ];
     }
 
@@ -655,9 +711,10 @@ class Mailer
 
         if (
             !is_string($hostname) ||
-            $hostname === ''
+            $hostname === '' ||
+            strpos($hostname, '.') === false
         ) {
-            return 'localhost';
+            return 'localhost.localdomain';
         }
 
         $hostname = preg_replace(
@@ -668,7 +725,7 @@ class Mailer
 
         return $hostname !== ''
             ? $hostname
-            : 'localhost';
+            : 'localhost.localdomain';
     }
 
     /**

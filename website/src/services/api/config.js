@@ -1,20 +1,20 @@
 /**
  * Quizora 2.0 — Centralized API & Backend Configuration
  *
- * Configures the live connection to the production PHP REST API and TiDB database
- * hosted on Render.
+ * Configures the live connection to the production PHP REST API and MySQL database
+ * hosted on InfinityFree.
  *
- * Source of Truth: https://quizora-api-9ncl.onrender.com
+ * Source of Truth: https://infinity-test.gt.tc/Quizora/backend/
  */
 
 // Fallback production base URL if VITE_API_BASE_URL is not set
-const DEFAULT_RENDER_API_BASE_URL = 'https://quizora-api-9ncl.onrender.com';
+const DEFAULT_RENDER_BASE_URL = 'https://quizora-api-9ncl.onrender.com/';
 
 // Read from Vite environment variable with safe fallback
 const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
 const rawBaseUrl = (envBaseUrl && typeof envBaseUrl === 'string' && envBaseUrl.trim() !== '')
   ? envBaseUrl.trim()
-  : DEFAULT_RENDER_API_BASE_URL;
+  : DEFAULT_RENDER_BASE_URL;
 
 // Ensure base URL always ends with exactly one trailing slash
 export const API_BASE_URL = rawBaseUrl.endsWith('/') ? rawBaseUrl : `${rawBaseUrl}/`;
