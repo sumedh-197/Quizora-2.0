@@ -26,10 +26,10 @@ class Database
             }
         }
 
-        $host = !empty($config['host']) ? (string)$config['host'] : (getenv('DB_HOST') ?: 'sql109.epizy.com');
-        $port = !empty($config['port']) ? (int)$config['port'] : (int)(getenv('DB_PORT') ?: 3306);
-        $dbname = !empty($config['dbname']) ? (string)$config['dbname'] : (getenv('DB_NAME') ?: 'if0_43036101_quizora_db');
-        $username = !empty($config['username']) ? (string)$config['username'] : (getenv('DB_USER') ?: 'if0_43036101');
+        $host = !empty($config['host']) ? (string)$config['host'] : (getenv('DB_HOST') ?: 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com');
+        $port = !empty($config['port']) ? (int)$config['port'] : (int)(getenv('DB_PORT') ?: 4000);
+        $dbname = !empty($config['dbname']) ? (string)$config['dbname'] : (getenv('DB_NAME') ?: 'quizora_db');
+        $username = !empty($config['username']) ? (string)$config['username'] : (getenv('DB_USER') ?: 'u9HWQXhdZdAmYdB.root');
 
         $password = '';
         if (isset($config['password']) && (string)$config['password'] !== '') {
