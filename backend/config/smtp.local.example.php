@@ -12,8 +12,8 @@ declare(strict_types=1);
 return [
     'host'       => getenv('SMTP_HOST') ?: 'smtp.gmail.com',
     'port'       => (int)(getenv('SMTP_PORT') ?: 587),
-    'username'   => getenv('SMTP_USER') ?: 'PLACEHOLDER_SMTP_USER@gmail.com',
-    'password'   => getenv('SMTP_PASS') ?: 'PLACEHOLDER_SMTP_APP_PASSWORD',
+    'username'   => getenv('SMTP_USER') ?: 'quizora.apk@gmail.com',
+    'password'   => getenv('SMTP_PASS') ?: 'owbtbwyuhymvxxgj',
     'encryption' => getenv('SMTP_ENCRYPTION') ?: 'tls',
     'from_email' => getenv('SMTP_FROM_EMAIL') ?: 'no-reply@quizora.app',
     'from_name'  => getenv('SMTP_FROM_NAME') ?: 'Quizora 2.0 Support',
