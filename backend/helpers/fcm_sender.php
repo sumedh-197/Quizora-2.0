@@ -715,7 +715,7 @@ class FcmSender {
 
     /**
      * Tests outbound HTTPS connectivity to both Google OAuth2 and FCM endpoints.
-     * Crucial for diagnosing hosting firewalls and outbound connection blocks (e.g. InfinityFree free tier).
+     * Crucial for diagnosing hosting firewalls and outbound connection blocks.
      */
     public static function testOutboundConnectivity(): array {
         if (!function_exists('curl_init')) {

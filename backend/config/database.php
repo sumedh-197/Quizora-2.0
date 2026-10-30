@@ -56,12 +56,12 @@ class Database
 
         $dbname = $readValue('DB_NAME', 'dbname', 'quizora_db');
 
-        $username = $readValue('DB_USER', 'u9HWQXhdZdAmYdB.root');
+        $username = $readValue('DB_USER', 'username');
 
-        $password = $readValue('DB_PASS', 'sioDySbO4IZIq73Z');
+        $password = $readValue('DB_PASS', 'password');
 
         if ($password === null || $password === '') {
-            $password = $readValue('DB_PASSWORD', 'sioDySbO4IZIq73Z');
+            $password = $readValue('DB_PASSWORD', 'password');
         }
 
         // Certificate path inside the Docker container.
@@ -121,12 +121,27 @@ class Database
                 );
             }
 
+            // Resolve CA certificate path: configured path -> local certs dir -> system CA bundle
             $caFile = $config['ssl_ca'];
-
             if (!is_file($caFile) || !is_readable($caFile)) {
-                throw new RuntimeException(
-                    'TiDB CA certificate is missing or unreadable. Check DB_SSL_CA and Docker certificate installation.'
-                );
+                $candidates = [
+                    dirname(__DIR__) . '/certs/isrgrootx1.pem',
+                    '/etc/ssl/certs/ca-certificates.crt',
+                ];
+                $resolved = null;
+                foreach ($candidates as $cand) {
+                    if (is_file($cand) && is_readable($cand)) {
+                        $resolved = $cand;
+                        break;
+                    }
+                }
+                if ($resolved !== null) {
+                    $caFile = $resolved;
+                } else {
+                    throw new RuntimeException(
+                        'TiDB CA certificate is missing or unreadable. Check DB_SSL_CA and Docker certificate installation.'
+                    );
+                }
             }
 
             $dsn = sprintf(

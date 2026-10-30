@@ -1,24 +1,19 @@
-
 <?php
-
 declare(strict_types=1);
 
 /**
- * Quizora 2.0 - TiDB Cloud configuration example.
+ * Quizora 2.0 - TiDB Cloud configuration template.
  *
- * Never commit real database credentials in this example file.
- * Production credentials should be configured in Render environment variables.
+ * Copy this file to 'backend/config/db.local.php' for local development only.
+ * Production credentials MUST be configured in Render environment variables.
+ * Never commit real credentials to version control.
  */
 
 return [
-    'host'     => 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com',
-    'port'     => 4000,
-    'dbname'   => 'quizora_db',
-
-    // Set your actual TiDB username/password privately.
-    'username' => 'u9HWQXhdZdAmYdB.root',
-    'password' => 'sioDySbO4IZIq73Z',
-
-    // Certificate path inside the Docker container.
-    'ssl_ca'   => '/etc/ssl/certs/isrgrootx1.pem',
+    'host'     => getenv('DB_HOST') ?: 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com',
+    'port'     => (int)(getenv('DB_PORT') ?: 4000),
+    'dbname'   => getenv('DB_NAME') ?: 'quizora_db',
+    'username' => getenv('DB_USER') ?: '',
+    'password' => getenv('DB_PASS') ?: (getenv('DB_PASSWORD') ?: ''),
+    'ssl_ca'   => getenv('DB_SSL_CA') ?: '/etc/ssl/certs/isrgrootx1.pem',
 ];

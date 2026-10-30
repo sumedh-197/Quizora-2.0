@@ -3,7 +3,7 @@
  * Database Diagnostic Health Check API
  * GET /api/db_check.php
  *
- * Verifies MySQL connection, DNS resolution, and table accessibility on InfinityFree.
+ * Verifies database connection, DNS resolution, and table accessibility.
  */
 
 declare(strict_types=1);
@@ -26,11 +26,11 @@ $hasPassword = !empty($config['password']);
 
 $localFileExists = is_file(__DIR__ . '/../config/db.local.php');
 
-// Test DNS resolution of target MySQL hosts
+// Test DNS resolution of configured target database host
 $dnsResults = [];
-foreach (['sql109.epizy.com', 'sql109.byetcluster.com', 'sql109.infinityfree.com'] as $h) {
-    $ip = gethostbyname($h);
-    $dnsResults[$h] = ($ip !== $h) ? $ip : 'UNRESOLVED';
+if (!empty($host)) {
+    $ip = gethostbyname($host);
+    $dnsResults[$host] = ($ip !== $host) ? $ip : 'UNRESOLVED';
 }
 
 $dbStatus = 'UNKNOWN';
@@ -55,10 +55,10 @@ $response = [
     'diagnostics' => [
         'php_version'        => PHP_VERSION,
         'db_local_file'      => $localFileExists ? 'PRESENT' : 'MISSING',
-        'configured_host'    => $host,
-        'configured_port'    => $port,
-        'configured_dbname'  => $dbname,
-        'configured_user'    => $username,
+        'host_configured'    => !empty($host),
+        'port_configured'    => $port,
+        'dbname_configured'  => !empty($dbname),
+        'user_configured'    => !empty($username),
         'password_provided'  => $hasPassword,
         'dns_resolution'     => $dnsResults,
         'active_classes_in_db' => $classesCount

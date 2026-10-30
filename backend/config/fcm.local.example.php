@@ -10,10 +10,9 @@ declare(strict_types=1);
  * 3. Copy this file to 'backend/config/fcm.local.php' on your server:
  *    htdocs/Quizora/backend/config/fcm.local.php
  *
- * WHY A PHP FILE INSTEAD OF A RAW .JSON FILE?
- * On shared hosting (such as InfinityFree), environment variables are not supported,
- * and storing raw .json files inside the public web root carries a risk of accidental
- * disclosure if .htaccess rules are bypassed or disabled.
+ * In environments where environment variables are not used,
+ * storing raw .json files inside the public web root carries a risk of accidental
+ * disclosure if web server rules are bypassed.
  * A .php configuration file is executed by PHP and will NEVER output plain text to a browser,
  * keeping your Google service account private key completely protected.
  *
