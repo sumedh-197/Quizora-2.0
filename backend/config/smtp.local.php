@@ -38,7 +38,7 @@ return [
     'username' => 'quizora.apk@gmail.com',
 
     // Your 16-character Google App Password
-    'password' => 'owbtbwyuhymvxxgj',
+    'password' => 'sbbtpbcskbwrhubn',
 
 
     /*
@@ -51,7 +51,7 @@ return [
     'from' => 'quizora.apk@gmail.com',
 
     // Name shown in the recipient's inbox
-    'from_name' => 'Quizora',
+    'from_name' => 'Quizora 2.0',
 
 
     /*
