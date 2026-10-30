@@ -1,5 +1,5 @@
-<?php
 
+<?php
 
 declare(strict_types=1);
 
@@ -10,34 +10,79 @@ class Database
     private static ?PDO $instance = null;
 
     /**
-     * Get the shared PDO database connection.
-     */
-    /**
-     * Load raw database configuration from db.local.php and environment variables.
+     * Read database configuration.
+     * TiDB Cloud is the only supported database provider.
      */
     public static function getConfig(): array
     {
-        $config = [];
+        $localConfig = [];
         $localFile = __DIR__ . '/db.local.php';
+
         if (is_file($localFile)) {
-            $localConfig = require $localFile;
-            if (is_array($localConfig)) {
-                $config = $localConfig;
+            $loaded = require $localFile;
+
+            if (is_array($loaded)) {
+                $localConfig = $loaded;
             }
         }
 
-        $host = !empty($config['host']) ? (string)$config['host'] : (getenv('DB_HOST') ?: 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com');
-        $port = !empty($config['port']) ? (int)$config['port'] : (int)(getenv('DB_PORT') ?: 4000);
-        $dbname = !empty($config['dbname']) ? (string)$config['dbname'] : (getenv('DB_NAME') ?: 'quizora_db');
-        $username = !empty($config['username']) ? (string)$config['username'] : (getenv('DB_USER') ?: 'u9HWQXhdZdAmYdB.root');
+        // Environment variables take priority over local configuration.
+        $readValue = static function (
+            string $envName,
+            string $configKey,
+            ?string $default = null
+        ) use ($localConfig): ?string {
+            $envValue = getenv($envName);
 
-        $password = '';
-        if (isset($config['password']) && (string)$config['password'] !== '') {
-            $password = (string)$config['password'];
-        } elseif (getenv('DB_PASS') !== false && getenv('DB_PASS') !== '') {
-            $password = (string)getenv('DB_PASS');
-        } elseif (getenv('DB_PASSWORD') !== false && getenv('DB_PASSWORD') !== '') {
-            $password = (string)getenv('DB_PASSWORD');
+            if ($envValue !== false && trim((string)$envValue) !== '') {
+                return trim((string)$envValue);
+            }
+
+            if (
+                isset($localConfig[$configKey]) &&
+                trim((string)$localConfig[$configKey]) !== ''
+            ) {
+                return trim((string)$localConfig[$configKey]);
+            }
+
+            return $default;
+        };
+
+        $host = $readValue(
+            'DB_HOST',
+            'host',
+            'gateway01.ap-southeast-1.prod.aws.tidbcloud.com'
+        );
+
+        $port = (int)($readValue('DB_PORT', 'port', '4000'));
+
+        $dbname = $readValue('DB_NAME', 'dbname', 'quizora_db');
+
+        $username = $readValue('DB_USER', 'u9HWQXhdZdAmYdB.root');
+
+        $password = $readValue('DB_PASS', 'password');
+
+        if ($password === null || $password === '') {
+            $password = $readValue('DB_PASSWORD', 'sioDySbO4IZIq73Z');
+        }
+
+        // Certificate path inside the Docker container.
+        $sslCa = $readValue(
+            'DB_SSL_CA',
+            'ssl_ca',
+            '/etc/ssl/certs/isrgrootx1.pem'
+        );
+
+        if (!$host || !$dbname || !$username || !$password) {
+            throw new RuntimeException(
+                'Database configuration is incomplete. Check DB_HOST, DB_NAME, DB_USER and DB_PASS/DB_PASSWORD.'
+            );
+        }
+
+        if ($port !== 4000) {
+            throw new RuntimeException(
+                'Invalid TiDB port. TiDB Cloud connection must use port 4000.'
+            );
         }
 
         return [
@@ -46,12 +91,13 @@ class Database
             'dbname'   => $dbname,
             'username' => $username,
             'password' => $password,
-            'charset'  => 'utf8mb4'
+            'charset'  => 'utf8mb4',
+            'ssl_ca'   => $sslCa
         ];
     }
 
     /**
-     * Get the shared PDO database connection.
+     * Get the shared PDO connection.
      */
     public static function getConnection(bool $exitOnError = true): PDO
     {
@@ -59,111 +105,105 @@ class Database
             return self::$instance;
         }
 
-        $config = self::getConfig();
-        $primaryHost = $config['host'];
-        $port = $config['port'];
-        $dbName = $config['dbname'];
-        $username = $config['username'];
-        $password = $config['password'];
-        $charset = $config['charset'];
+        try {
+            $config = self::getConfig();
 
-        // Build list of candidate hosts to attempt (primary plus cluster aliases if on InfinityFree)
-        $candidateHosts = [$primaryHost];
-        if (strpos($primaryHost, 'sql109.') !== false) {
-            foreach (['sql109.epizy.com', 'sql109.byetcluster.com'] as $alias) {
-                if (!in_array($alias, $candidateHosts, true)) {
-                    $candidateHosts[] = $alias;
-                }
+            if (!extension_loaded('pdo_mysql')) {
+                throw new RuntimeException(
+                    'PHP pdo_mysql extension is not installed.'
+                );
             }
-        }
 
-        $options = [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-            PDO::ATTR_PERSISTENT => false,
-        ];
-
-        // Safe MySQL driver connection timeout if supported by PHP runtime
-        if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
-            $options[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 10;
-        }
-
-        $lastException = null;
-
-        foreach ($candidateHosts as $host) {
-            // Build DSN variations: with port and default port fallback
-            $dsns = [];
-            if ($port > 0) {
-                $dsns[] = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $host, $port, $dbName, $charset);
+            if (
+                !defined('PDO::MYSQL_ATTR_SSL_CA') ||
+                !defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')
+            ) {
+                throw new RuntimeException(
+                    'PDO MySQL SSL certificate verification options are unavailable.'
+                );
             }
-            $dsns[] = sprintf('mysql:host=%s;dbname=%s;charset=%s', $host, $dbName, $charset);
 
-            foreach ($dsns as $dsn) {
-                try {
-                    self::$instance = new PDO(
-                        $dsn,
-                        $username,
-                        $password,
-                        $options
-                    );
+            $caFile = $config['ssl_ca'];
 
-                    // Safely ensure utf8mb4 encoding on the active session
-                    try {
-                        self::$instance->exec("SET NAMES utf8mb4");
-                    } catch (Throwable $ignored) {
-                    }
-
-                    // Best-effort Asia/Kolkata (+05:30) timezone configuration to match application timezone
-                    try {
-                        self::$instance->exec("SET time_zone = '+05:30'");
-                    } catch (Throwable $ignored) {
-                    }
-
-                    return self::$instance;
-
-                } catch (PDOException $e) {
-                    $lastException = $e;
-                    error_log(
-                        "Quizora DB connection failed to {$host}:{$port}/{$dbName} (user: {$username}): " .
-                        $e->getMessage()
-                    );
-                }
+            if (!is_file($caFile) || !is_readable($caFile)) {
+                throw new RuntimeException(
+                    'TiDB CA certificate is missing or unreadable. Check DB_SSL_CA and Docker certificate installation.'
+                );
             }
+
+            $dsn = sprintf(
+                'mysql:host=%s;port=%d;dbname=%s;charset=%s',
+                $config['host'],
+                $config['port'],
+                $config['dbname'],
+                $config['charset']
+            );
+
+            $options = [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false,
+                PDO::ATTR_PERSISTENT => false,
+
+                // Enable TLS and verify the TiDB server certificate.
+                PDO::MYSQL_ATTR_SSL_CA => $caFile,
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true
+            ];
+
+            if (defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
+                $options[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = 10;
+            }
+
+            self::$instance = new PDO(
+                $dsn,
+                $config['username'],
+                $config['password'],
+                $options
+            );
+
+            // Configure connection character set.
+            self::$instance->exec("SET NAMES utf8mb4");
+
+            // Configure application timezone.
+            self::$instance->exec("SET time_zone = '+05:30'");
+
+            return self::$instance;
+
+        } catch (Throwable $e) {
+            self::$instance = null;
+
+            // Never log database username, password, or connection credentials.
+            error_log(
+                'Quizora TiDB connection error: ' . $e->getMessage()
+            );
+
+            if (!$exitOnError) {
+                throw $e;
+            }
+
+            if (!headers_sent()) {
+                http_response_code(500);
+                header('Content-Type: application/json; charset=utf-8');
+            }
+
+            echo json_encode(
+                [
+                    'success' => false,
+                    'message' => 'Service temporarily unavailable. Unable to connect to database.',
+                    'error_code' => 'DB_CONNECTION_ERROR',
+                    'data' => null
+                ],
+                JSON_UNESCAPED_SLASHES
+            );
+
+            exit;
         }
-
-        // If caller requested exception handling (e.g., diagnostics script)
-        if (!$exitOnError && $lastException !== null) {
-            throw $lastException;
-        }
-
-        // All candidate hosts failed
-        http_response_code(500);
-        header('Content-Type: application/json; charset=utf-8');
-
-        echo json_encode(
-            [
-                'success' => false,
-                'message' => 'Service temporarily unavailable. Unable to connect to database.',
-                'error_code' => 'DB_CONNECTION_ERROR',
-                'data' => null
-            ],
-            JSON_UNESCAPED_SLASHES
-        );
-
-        exit;
     }
 
-    /**
-     * Prevent direct object creation.
-     */
     private function __construct()
     {
     }
 
-    /**
-     * Prevent cloning.
-     */
     private function __clone()
     {
     }
