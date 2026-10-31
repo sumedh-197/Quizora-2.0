@@ -72,8 +72,9 @@ try {
         'email' => $email
     ]);
 
-    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
-        'email' => $email
+    Response::success("A password reset verification code has been dispatched to your email address.", [
+        'email'    => $email,
+        'otp_sent' => true
     ]);
 } catch (Throwable $e) {
     error_log("Forgot password error: " . $e->getMessage());

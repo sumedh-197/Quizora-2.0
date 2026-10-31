@@ -147,7 +147,7 @@ class Mailer
         if ($port === 465 || $encryption === 'ssl' || $encryption === 'smtps') {
             $socketHost = 'ssl://' . $host;
         } else {
-            $socketHost = $host;
+            $socketHost = 'tcp://' . $host;
         }
 
         $socket = null;
@@ -271,8 +271,9 @@ class Mailer
                 }
 
                 if ($cryptoResult !== true) {
+                    $sslErr = openssl_error_string() ?: 'unknown error';
                     error_log(
-                        'Mailer: Unable to establish SMTP TLS negotiation.'
+                        'Mailer: Unable to establish SMTP TLS negotiation. OpenSSL: ' . $sslErr
                     );
 
                     fclose($socket);
@@ -507,50 +508,87 @@ class Mailer
     }
 
     /**
-     * Load local SMTP configuration.
+     * Load SMTP configuration.
      *
      * Priority:
-     * 1. smtp.local.php
-     * 2. Environment variables (both SMTP_* and MAIL_* conventions)
+     * 1. Environment variables (Render production: SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, etc.)
+     * 2. smtp.local.php (local development fallback)
+     *
+     * Note: Google App Passwords copied with spaces (e.g. "abcd efgh ijkl mnop")
+     * are automatically stripped of spaces to ensure successful AUTH LOGIN.
      */
     public static function loadConfig(): array
     {
-        $config = [];
+        $localConfig = [];
         $localFile = __DIR__ . '/smtp.local.php';
 
         if (is_file($localFile)) {
-            $localConfig = require $localFile;
-            if (is_array($localConfig)) {
-                $config = $localConfig;
+            $loaded = require $localFile;
+            if (is_array($loaded)) {
+                $localConfig = $loaded;
             }
         }
 
-        $host = $config['host']
-            ?? (getenv('SMTP_HOST') ?: (getenv('MAIL_HOST') ?: self::DEFAULT_HOST));
+        // Helper to read from getenv, $_ENV, $_SERVER, then localConfig fallback
+        $readValue = static function (
+            array $envNames,
+            array $configKeys,
+            ?string $default = null
+        ) use ($localConfig): ?string {
+            foreach ($envNames as $name) {
+                $val = getenv($name);
+                if ($val !== false && trim((string)$val) !== '') {
+                    return trim((string)$val);
+                }
+                if (isset($_ENV[$name]) && trim((string)$_ENV[$name]) !== '') {
+                    return trim((string)$_ENV[$name]);
+                }
+                if (isset($_SERVER[$name]) && trim((string)$_SERVER[$name]) !== '') {
+                    return trim((string)$_SERVER[$name]);
+                }
+            }
 
-        $port = (int)(
-            $config['port']
-            ?? (getenv('SMTP_PORT') ?: (getenv('MAIL_PORT') ?: self::DEFAULT_PORT))
+            foreach ($configKeys as $key) {
+                if (isset($localConfig[$key]) && trim((string)$localConfig[$key]) !== '') {
+                    return trim((string)$localConfig[$key]);
+                }
+            }
+
+            return $default;
+        };
+
+        $host = $readValue(
+            ['SMTP_HOST', 'MAIL_HOST'],
+            ['host'],
+            self::DEFAULT_HOST
         );
 
-        $username = (string)(
-            $config['username']
-            ?? ($config['user']
-            ?? (getenv('SMTP_USER') ?: (getenv('SMTP_USERNAME') ?: (getenv('MAIL_USERNAME') ?: ''))))
+        $port = (int)$readValue(
+            ['SMTP_PORT', 'MAIL_PORT'],
+            ['port'],
+            (string)self::DEFAULT_PORT
         );
 
-        $password = (string)(
-            $config['password']
-            ?? ($config['pass']
-            ?? (getenv('SMTP_PASS') ?: (getenv('SMTP_PASSWORD') ?: (getenv('MAIL_PASSWORD') ?: ''))))
+        $username = (string)$readValue(
+            ['SMTP_USERNAME', 'SMTP_USER', 'MAIL_USERNAME', 'MAIL_USER'],
+            ['username', 'user'],
+            ''
         );
 
-        // Note: smtp.local.example.php specifies 'from_email'
-        $fromEmail = (string)(
-            $config['from_email']
-            ?? ($config['from']
-            ?? ($config['from_address']
-            ?? (getenv('SMTP_FROM_EMAIL') ?: (getenv('SMTP_FROM') ?: (getenv('MAIL_FROM_ADDRESS') ?: (getenv('MAIL_FROM') ?: ''))))))
+        $rawPassword = (string)$readValue(
+            ['SMTP_PASSWORD', 'SMTP_PASS', 'MAIL_PASSWORD', 'MAIL_PASS'],
+            ['password', 'pass'],
+            ''
+        );
+
+        // Google App Passwords may contain spaces when generated (e.g., 'sbbt pbcsk bwrh ubn').
+        // Gmail SMTP AUTH LOGIN requires the password without spaces.
+        $password = str_replace(' ', '', trim($rawPassword));
+
+        $fromEmail = (string)$readValue(
+            ['SMTP_FROM_EMAIL', 'SMTP_FROM', 'MAIL_FROM_ADDRESS', 'MAIL_FROM'],
+            ['from_email', 'from', 'from_address'],
+            ''
         );
 
         if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
@@ -561,35 +599,208 @@ class Mailer
             }
         }
 
-        $fromName = (string)(
-            $config['from_name']
-            ?? (getenv('SMTP_FROM_NAME') ?: (getenv('MAIL_FROM_NAME') ?: APP_NAME . ' Support'))
+        $fromName = (string)$readValue(
+            ['SMTP_FROM_NAME', 'MAIL_FROM_NAME'],
+            ['from_name'],
+            APP_NAME . ' Support'
         );
 
-        $encryption = strtolower((string)(
-            $config['encryption']
-            ?? (getenv('SMTP_ENCRYPTION') ?: (getenv('MAIL_ENCRYPTION') ?: 'tls'))
+        $encryption = strtolower((string)$readValue(
+            ['SMTP_ENCRYPTION', 'MAIL_ENCRYPTION'],
+            ['encryption'],
+            'tls'
         ));
 
         $timeout = max(
             5,
-            (int)(
-                $config['timeout']
-                ?? (getenv('SMTP_TIMEOUT') ?: (getenv('MAIL_TIMEOUT') ?: self::DEFAULT_TIMEOUT))
+            (int)$readValue(
+                ['SMTP_TIMEOUT', 'MAIL_TIMEOUT'],
+                ['timeout'],
+                (string)self::DEFAULT_TIMEOUT
             )
         );
 
+        $hasEnvCreds = (!empty(getenv('SMTP_USERNAME')) || !empty($_ENV['SMTP_USERNAME']) || !empty($_SERVER['SMTP_USERNAME']));
+
         return [
-            'host'       => (string)$host,
-            'port'       => $port,
-            'username'   => $username,
-            'password'   => $password,
-            'from'       => $fromEmail,
-            'from_email' => $fromEmail,
-            'from_name'  => $fromName,
-            'encryption' => $encryption,
-            'timeout'    => $timeout,
+            'host'              => (string)$host,
+            'port'              => $port,
+            'username'          => $username,
+            'password'          => $password,
+            'raw_password_len'  => strlen($rawPassword),
+            'password_had_spaces' => strpos($rawPassword, ' ') !== false,
+            'from'              => $fromEmail,
+            'from_email'        => $fromEmail,
+            'from_name'         => $fromName,
+            'encryption'        => $encryption,
+            'timeout'           => $timeout,
+            'source'            => $hasEnvCreds ? 'ENVIRONMENT' : (!empty($localConfig) ? 'LOCAL_FILE' : 'NONE'),
         ];
+    }
+
+    /**
+     * Safely test SMTP connectivity and credentials without sending an email.
+     * Returns structured diagnostics. Never exposes passwords.
+     */
+    public static function testConnection(): array
+    {
+        $config = self::loadConfig();
+
+        $result = [
+            'configured'          => (!empty($config['host']) && !empty($config['username']) && !empty($config['password'])),
+            'source'              => $config['source'] ?? 'UNKNOWN',
+            'host'                => $config['host'] ?? null,
+            'port'                => $config['port'] ?? null,
+            'encryption'          => $config['encryption'] ?? 'tls',
+            'username_masked'     => !empty($config['username']) ? substr($config['username'], 0, 3) . '***@' . (explode('@', $config['username'])[1] ?? 'masked') : null,
+            'password_length'     => $config['raw_password_len'] ?? 0,
+            'password_had_spaces' => $config['password_had_spaces'] ?? false,
+            'socket_connected'    => false,
+            'greeting_received'   => false,
+            'starttls_negotiated' => false,
+            'auth_status'         => 'NOT_ATTEMPTED',
+            'diagnostic_message'  => null,
+        ];
+
+        if (!$result['configured']) {
+            $result['diagnostic_message'] = 'SMTP configuration is incomplete. Check SMTP_HOST, SMTP_USERNAME, and SMTP_PASSWORD.';
+            return $result;
+        }
+
+        $host = (string)$config['host'];
+        $port = (int)$config['port'];
+        $timeout = 10;
+        $socketHost = ($port === 465 || $config['encryption'] === 'ssl' || $config['encryption'] === 'smtps')
+            ? 'ssl://' . $host
+            : 'tcp://' . $host;
+
+        $sslOptions = [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+            'allow_self_signed' => false,
+            'SNI_enabled' => true,
+            'peer_name' => $host,
+        ];
+
+        foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt'] as $caBundle) {
+            if (is_file($caBundle)) {
+                $sslOptions['cafile'] = $caBundle;
+                break;
+            }
+        }
+
+        $context = stream_context_create(['ssl' => $sslOptions]);
+        $errno = 0;
+        $errstr = '';
+
+        $socket = @stream_socket_client(
+            $socketHost . ':' . $port,
+            $errno,
+            $errstr,
+            $timeout,
+            STREAM_CLIENT_CONNECT,
+            $context
+        );
+
+        if ($socket === false) {
+            $result['diagnostic_message'] = "SMTP socket connect failed: [{$errno}] {$errstr}";
+            return $result;
+        }
+
+        $result['socket_connected'] = true;
+        stream_set_timeout($socket, $timeout);
+
+        // 1. Greeting
+        $greeting = self::readResponse($socket);
+        if (!self::isExpectedCode($greeting, [220])) {
+            $result['diagnostic_message'] = "SMTP greeting rejected: " . self::safeResponse($greeting);
+            fclose($socket);
+            return $result;
+        }
+        $result['greeting_received'] = true;
+
+        // 2. EHLO
+        $ehlo = self::sendCommand($socket, 'EHLO ' . self::getLocalHostname());
+        if (!self::isExpectedCode($ehlo, [250])) {
+            $result['diagnostic_message'] = "EHLO rejected: " . self::safeResponse($ehlo);
+            fclose($socket);
+            return $result;
+        }
+
+        // 3. STARTTLS
+        if ($port === 587 || $config['encryption'] === 'tls' || $config['encryption'] === 'starttls') {
+            $starttls = self::sendCommand($socket, 'STARTTLS');
+            if (!self::isExpectedCode($starttls, [220])) {
+                $result['diagnostic_message'] = "STARTTLS rejected: " . self::safeResponse($starttls);
+                fclose($socket);
+                return $result;
+            }
+
+            $cryptoMethod = STREAM_CRYPTO_METHOD_TLS_CLIENT;
+            if (defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')) {
+                $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+            }
+            if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+                $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+            }
+
+            $cryptoResult = @stream_socket_enable_crypto($socket, true, $cryptoMethod);
+            if ($cryptoResult !== true) {
+                $cryptoResult = @stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+            }
+
+            if ($cryptoResult !== true) {
+                $sslErr = openssl_error_string() ?: 'unknown error';
+                $result['diagnostic_message'] = "STARTTLS crypto failed: {$sslErr}";
+                fclose($socket);
+                return $result;
+            }
+            $result['starttls_negotiated'] = true;
+
+            $ehlo2 = self::sendCommand($socket, 'EHLO ' . self::getLocalHostname());
+            if (!self::isExpectedCode($ehlo2, [250])) {
+                $result['diagnostic_message'] = "EHLO after TLS rejected: " . self::safeResponse($ehlo2);
+                fclose($socket);
+                return $result;
+            }
+        } else {
+            $result['starttls_negotiated'] = true;
+        }
+
+        // 4. AUTH LOGIN
+        $authResp = self::sendCommand($socket, 'AUTH LOGIN');
+        if (!self::isExpectedCode($authResp, [334])) {
+            $result['auth_status'] = 'AUTH_LOGIN_REJECTED';
+            $result['diagnostic_message'] = "AUTH LOGIN rejected: " . self::safeResponse($authResp);
+            self::sendCommand($socket, 'QUIT');
+            fclose($socket);
+            return $result;
+        }
+
+        $userResp = self::sendCommand($socket, base64_encode($config['username']));
+        if (!self::isExpectedCode($userResp, [334])) {
+            $result['auth_status'] = 'USERNAME_REJECTED';
+            $result['diagnostic_message'] = "Username rejected: " . self::safeResponse($userResp);
+            self::sendCommand($socket, 'QUIT');
+            fclose($socket);
+            return $result;
+        }
+
+        $passResp = self::sendCommand($socket, base64_encode($config['password']));
+        if (!self::isExpectedCode($passResp, [235])) {
+            $result['auth_status'] = 'AUTHENTICATION_FAILED';
+            $result['diagnostic_message'] = "Google App Password authentication failed (Code: " . self::safeResponse($passResp) . "). Verify 16-character Google App Password in Render SMTP_PASSWORD.";
+            self::sendCommand($socket, 'QUIT');
+            fclose($socket);
+            return $result;
+        }
+
+        $result['auth_status'] = 'SUCCESS';
+        $result['diagnostic_message'] = 'SMTP connection and Google App Password authenticated successfully with Gmail.';
+
+        self::sendCommand($socket, 'QUIT');
+        fclose($socket);
+        return $result;
     }
 
     /**

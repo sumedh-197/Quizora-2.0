@@ -36,11 +36,19 @@ try {
     $verStmt = $pdo->query("SELECT VERSION()");
     $serverVersion = $verStmt ? (string)$verStmt->fetchColumn() : 'Unknown';
 
-    // Check key tables accessibility and record count
-    $coreTables = ['classes', 'users', 'email_otps', 'user_sessions', 'app_versions', 'tests', 'questions'];
-    foreach ($coreTables as $t) {
+    // Check key tables accessibility and record count via strict static queries
+    $allowedTableQueries = [
+        'classes'       => 'SELECT COUNT(*) FROM `classes`',
+        'users'         => 'SELECT COUNT(*) FROM `users`',
+        'email_otps'    => 'SELECT COUNT(*) FROM `email_otps`',
+        'user_sessions' => 'SELECT COUNT(*) FROM `user_sessions`',
+        'app_versions'  => 'SELECT COUNT(*) FROM `app_versions`',
+        'tests'         => 'SELECT COUNT(*) FROM `tests`',
+        'questions'     => 'SELECT COUNT(*) FROM `questions`',
+    ];
+    foreach ($allowedTableQueries as $t => $tSql) {
         try {
-            $cntStmt = $pdo->query("SELECT COUNT(*) FROM `{$t}`");
+            $cntStmt = $pdo->query($tSql);
             $tableStats[$t] = [
                 'exists' => true,
                 'row_count' => (int)$cntStmt->fetchColumn()
@@ -85,16 +93,25 @@ try {
 // Mailer configuration readiness (safe diagnostics - no passwords)
 $mailerConfig = Mailer::loadConfig();
 $smtpStatus = [
-    'configured'     => (!empty($mailerConfig['host']) && !empty($mailerConfig['username']) && !empty($mailerConfig['password'])),
-    'host'           => $mailerConfig['host'] ?? null,
-    'port'           => $mailerConfig['port'] ?? null,
-    'encryption'     => $mailerConfig['encryption'] ?? 'tls',
-    'has_username'   => !empty($mailerConfig['username']),
-    'has_password'   => !empty($mailerConfig['password']),
-    'from_email'     => $mailerConfig['from_email'] ?? null,
-    'from_name'      => $mailerConfig['from_name'] ?? null,
-    'smtp_local_file'=> is_file(__DIR__ . '/../config/smtp.local.php') ? 'PRESENT' : 'MISSING',
+    'configured'          => (!empty($mailerConfig['host']) && !empty($mailerConfig['username']) && !empty($mailerConfig['password'])),
+    'source'              => $mailerConfig['source'] ?? 'UNKNOWN',
+    'host'                => $mailerConfig['host'] ?? null,
+    'port'                => $mailerConfig['port'] ?? null,
+    'encryption'          => $mailerConfig['encryption'] ?? 'tls',
+    'username_masked'     => !empty($mailerConfig['username']) ? substr($mailerConfig['username'], 0, 3) . '***@' . (explode('@', $mailerConfig['username'])[1] ?? 'masked') : null,
+    'password_configured' => !empty($mailerConfig['password']),
+    'password_length'     => $mailerConfig['raw_password_len'] ?? 0,
+    'password_has_spaces' => $mailerConfig['password_had_spaces'] ?? false,
+    'from_email'          => $mailerConfig['from_email'] ?? null,
+    'from_name'           => $mailerConfig['from_name'] ?? null,
+    'smtp_local_file'     => is_file(__DIR__ . '/../config/smtp.local.php') ? 'PRESENT' : 'MISSING',
+    'openssl_installed'   => extension_loaded('openssl'),
 ];
+
+// Optional live SMTP handshake and Google App Password verification test: GET /api/db_check.php?test_smtp=1
+if (isset($_GET['test_smtp']) && $_GET['test_smtp'] === '1') {
+    $smtpStatus['live_handshake_test'] = Mailer::testConnection();
+}
 
 $response = [
     'success'         => ($dbStatus === 'CONNECTED'),
