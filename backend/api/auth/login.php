@@ -92,9 +92,11 @@ if ($user['role'] === ROLE_ADMIN) {
 // -------------------------------------------------------------
 // SINGLE-DEVICE SESSION ENFORCEMENT
 // -------------------------------------------------------------
-$pdo->beginTransaction();
-
 try {
+    if (!$pdo->inTransaction()) {
+        $pdo->beginTransaction();
+    }
+
     // 1. Revoke all previous active sessions for this user
     $revokeStmt = $pdo->prepare("
         UPDATE user_sessions
@@ -108,7 +110,9 @@ try {
     $tokenHash = hash('sha256', $rawToken);
 
     // 3. Store only token hash in user_sessions with explicit timestamps
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+    $ip = substr(trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1')), 0, 45);
+    $finalDeviceInfo = $deviceInfo ?: Validator::getDeviceFingerprint();
+
     $sessionInsert = $pdo->prepare("
         INSERT INTO user_sessions (user_id, session_token_hash, device_info, ip_address, is_active, last_activity_at, created_at)
         VALUES (:user_id, :token_hash, :device_info, :ip, 1, NOW(), NOW())
@@ -116,14 +120,14 @@ try {
     $sessionInsert->execute([
         ':user_id'     => $userId,
         ':token_hash'  => $tokenHash,
-        ':device_info' => $deviceInfo,
+        ':device_info' => $finalDeviceInfo,
         ':ip'          => $ip
     ]);
 
     $pdo->commit();
 
     ActivityLogger::log($userId, 'USER_LOGIN', 'USER', $userId, [
-        'device' => $deviceInfo,
+        'device' => $finalDeviceInfo,
         'role'   => $user['role']
     ]);
 
@@ -147,6 +151,9 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    error_log("Login session creation error: " . $e->getMessage());
+    $sqlState = ($e instanceof PDOException) ? ($e->getCode() ?: 'UNKNOWN') : 'NON_PDO';
+    $errClass = get_class($e);
+    $driverInfo = ($e instanceof PDOException && !empty($e->errorInfo)) ? json_encode($e->errorInfo) : '';
+    error_log("Login session creation failure [Class: {$errClass}, SQLSTATE: {$sqlState}, DriverInfo: {$driverInfo}]: " . $e->getMessage());
     Response::error("Failed to establish authentication session.", "LOGIN_FAILED", 500);
 }

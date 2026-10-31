@@ -62,21 +62,35 @@ try {
     }
 
     // Inspect user_sessions columns
+    $sessionFullColumns = [];
     try {
-        $colStmt = $pdo->query("SHOW COLUMNS FROM `user_sessions`");
+        $colStmt = $pdo->query("SHOW FULL COLUMNS FROM `user_sessions`");
         $cols = $colStmt->fetchAll();
         foreach ($cols as $c) {
             $sessionColumns[] = $c['Field'];
+            $sessionFullColumns[$c['Field']] = [
+                'type'    => $c['Type'] ?? null,
+                'null'    => $c['Null'] ?? null,
+                'default' => $c['Default'] ?? null,
+                'extra'   => $c['Extra'] ?? null,
+            ];
         }
     } catch (Throwable $ignored) {
     }
 
     // Inspect email_otps columns
+    $otpFullColumns = [];
     try {
-        $colStmt = $pdo->query("SHOW COLUMNS FROM `email_otps`");
+        $colStmt = $pdo->query("SHOW FULL COLUMNS FROM `email_otps`");
         $cols = $colStmt->fetchAll();
         foreach ($cols as $c) {
             $otpColumns[] = $c['Field'];
+            $otpFullColumns[$c['Field']] = [
+                'type'    => $c['Type'] ?? null,
+                'null'    => $c['Null'] ?? null,
+                'default' => $c['Default'] ?? null,
+                'extra'   => $c['Extra'] ?? null,
+            ];
         }
     } catch (Throwable $ignored) {
     }
@@ -119,7 +133,9 @@ $response = [
     'server_version'  => $serverVersion,
     'tables'          => $tableStats,
     'user_sessions_columns' => $sessionColumns,
+    'user_sessions_schema'  => $sessionFullColumns,
     'email_otps_columns'    => $otpColumns,
+    'email_otps_schema'     => $otpFullColumns,
     'smtp_status'     => $smtpStatus,
     'diagnostics'     => [
         'php_version'            => PHP_VERSION,

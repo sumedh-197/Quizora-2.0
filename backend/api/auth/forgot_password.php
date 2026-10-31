@@ -37,8 +37,9 @@ $user = $userStmt->fetch();
 
 // Anti-enumeration protection: If user doesn't exist, return generic success
 if (!$user) {
-    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
-        'email' => $email
+    Response::success("If an account exists with this email address, password reset instructions have been dispatched.", [
+        'email'    => $email,
+        'otp_sent' => false
     ]);
 }
 
@@ -47,8 +48,9 @@ if ($user['status'] !== USER_ACTIVE || (int)$user['is_email_verified'] !== 1) {
     ActivityLogger::log((int)$user['id'], 'PASSWORD_RESET_IGNORED', 'USER', (int)$user['id'], [
         'reason' => ($user['status'] !== USER_ACTIVE) ? 'ACCOUNT_INACTIVE' : 'EMAIL_NOT_VERIFIED'
     ]);
-    Response::success("If an account exists with this email address, a password reset verification code has been dispatched.", [
-        'email' => $email
+    Response::success("If an account exists with this email address, password reset instructions have been dispatched.", [
+        'email'    => $email,
+        'otp_sent' => false
     ]);
 }
 

@@ -184,6 +184,21 @@ class Mailer
                 $context
             );
 
+            if ($socket === false && ($port === 587 || $encryption === 'tls' || $encryption === 'starttls')) {
+                error_log("Mailer: Port 587 connection failed ({$errno} {$errstr}). Attempting SMTPS port 465 fallback...");
+                $port = 465;
+                $encryption = 'ssl';
+                $socketHost = 'ssl://' . $host;
+                $socket = @stream_socket_client(
+                    $socketHost . ':' . $port,
+                    $errno,
+                    $errstr,
+                    $timeout,
+                    STREAM_CLIENT_CONNECT,
+                    $context
+                );
+            }
+
             if ($socket === false) {
                 error_log(
                     "Mailer: SMTP connection failed. " .
@@ -702,7 +717,28 @@ class Mailer
             $context
         );
 
-        if ($socket === false) {
+        if ($socket === false && ($port === 587 || $config['encryption'] === 'tls' || $config['encryption'] === 'starttls')) {
+            $err587 = "[{$errno}] {$errstr}";
+            $port = 465;
+            $socketHost = 'ssl://' . $host;
+            $socket = @stream_socket_client(
+                $socketHost . ':' . $port,
+                $errno,
+                $errstr,
+                $timeout,
+                STREAM_CLIENT_CONNECT,
+                $context
+            );
+
+            if ($socket !== false) {
+                $result['fallback_to_port_465'] = true;
+                $result['active_port'] = 465;
+                $result['active_encryption'] = 'ssl';
+            } else {
+                $result['diagnostic_message'] = "SMTP socket connect failed on port 587 ({$err587}) and port 465 ([{$errno}] {$errstr}). Check Render network outbound rules.";
+                return $result;
+            }
+        } elseif ($socket === false) {
             $result['diagnostic_message'] = "SMTP socket connect failed: [{$errno}] {$errstr}";
             return $result;
         }

@@ -87,8 +87,8 @@ if (!empty($input['email'])) {
         $rawToken = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $rawToken);
 
-        $deviceInfo = Validator::getDeviceFingerprint();
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $deviceInfo = isset($input['device_info']) ? substr(trim((string)$input['device_info']), 0, 255) : Validator::getDeviceFingerprint();
+        $ip = substr(trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1')), 0, 45);
         $sessionInsert = $pdo->prepare("
             INSERT INTO user_sessions (user_id, session_token_hash, device_info, ip_address, is_active, last_activity_at, created_at)
             VALUES (:user_id, :token_hash, :device_info, :ip, 1, NOW(), NOW())
@@ -125,7 +125,9 @@ if (!empty($input['email'])) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        error_log("PIN session creation error: " . $e->getMessage());
+        $sqlState = ($e instanceof PDOException) ? ($e->getCode() ?: 'UNKNOWN') : 'NON_PDO';
+        $errClass = get_class($e);
+        error_log("PIN session creation failure [Class: {$errClass}, SQLSTATE: {$sqlState}]: " . $e->getMessage());
         Response::error("An error occurred during authentication.", "AUTH_ERROR", 500);
     }
 } else {

@@ -49,6 +49,14 @@ class Validator {
         }
     }
 
+    public static function getDeviceFingerprint(): ?string {
+        $ua = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        if ($ua === null || trim((string)$ua) === '') {
+            return null;
+        }
+        return substr(trim((string)$ua), 0, 255);
+    }
+
     /**
      * Validates and sanitizes complaint image attachment URLs.
      * Enforces maximum of 3 attachments, safe pathing under uploads/complaints/,
