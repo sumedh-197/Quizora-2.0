@@ -74,24 +74,29 @@ if (!empty($input['email'])) {
         Response::error("Invalid security PIN. Please check and try again.", "INVALID_PIN", 401);
     }
 
-    // Single-device session creation
-    $pdo->beginTransaction();
+    // 1. Generate cryptographically strong bearer token (64 hex characters)
+    $rawToken = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $rawToken);
+
+    // 2. Prepare bounded client metadata (TiDB column length safe)
+    $ip = substr(trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1')), 0, 45);
+    $deviceInfo = isset($input['device_info'])
+        ? substr(trim((string)$input['device_info']), 0, 255)
+        : (method_exists('Validator', 'getDeviceFingerprint') ? Validator::getDeviceFingerprint() : substr(trim((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown Device')), 0, 255));
+
+    // 3. Atomic single-device session transaction
     try {
-        $revokeStmt = $pdo->prepare("
-            UPDATE user_sessions
-            SET is_active = 0, revoked_at = NOW()
-            WHERE user_id = :user_id AND is_active = 1
-        ");
-        $revokeStmt->execute([':user_id' => $userId]);
+        if (!$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+        }
 
-        $rawToken = bin2hex(random_bytes(32));
-        $tokenHash = hash('sha256', $rawToken);
-
-        $deviceInfo = isset($input['device_info']) ? substr(trim((string)$input['device_info']), 0, 255) : Validator::getDeviceFingerprint();
-        $ip = substr(trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1')), 0, 45);
+        // Insert new active session first
         $sessionInsert = $pdo->prepare("
-            INSERT INTO user_sessions (user_id, session_token_hash, device_info, ip_address, is_active, last_activity_at, created_at)
-            VALUES (:user_id, :token_hash, :device_info, :ip, 1, NOW(), NOW())
+            INSERT INTO user_sessions (
+                user_id, session_token_hash, device_info, ip_address, is_active, last_activity_at, created_at
+            ) VALUES (
+                :user_id, :token_hash, :device_info, :ip, 1, NOW(), NOW()
+            )
         ");
         $sessionInsert->execute([
             ':user_id'     => $userId,
@@ -100,9 +105,34 @@ if (!empty($input['email'])) {
             ':ip'          => $ip
         ]);
 
-        $pdo->commit();
+        // Revoke all prior active sessions for this user (excluding the newly created session)
+        $revokeStmt = $pdo->prepare("
+            UPDATE user_sessions
+            SET is_active = 0, revoked_at = NOW()
+            WHERE user_id = :user_id AND is_active = 1 AND session_token_hash != :token_hash
+        ");
+        $revokeStmt->execute([
+            ':user_id'    => $userId,
+            ':token_hash' => $tokenHash
+        ]);
 
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        $sqlState = ($e instanceof PDOException) ? ($e->getCode() ?: 'UNKNOWN') : 'NON_PDO';
+        $errClass = get_class($e);
+        error_log("PIN session creation failure [Class: {$errClass}, SQLSTATE: {$sqlState}]: " . $e->getMessage());
+        Response::error("An error occurred during authentication.", "AUTH_ERROR", 500);
+    }
+
+    // 4. Non-critical audit logging
+    try {
         ActivityLogger::log($userId, 'PIN_LOGIN_SUCCESS', 'USER', $userId);
+    } catch (Throwable $logEx) {
+        error_log("Non-critical activity log failure: " . $logEx->getMessage());
+    }
 
         Response::success("PIN login successful.", [
             'token'    => $rawToken,
@@ -121,15 +151,6 @@ if (!empty($input['email'])) {
                 'has_pin'       => true
             ]
         ]);
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        $sqlState = ($e instanceof PDOException) ? ($e->getCode() ?: 'UNKNOWN') : 'NON_PDO';
-        $errClass = get_class($e);
-        error_log("PIN session creation failure [Class: {$errClass}, SQLSTATE: {$sqlState}]: " . $e->getMessage());
-        Response::error("An error occurred during authentication.", "AUTH_ERROR", 500);
-    }
 } else {
     // Mode 2: Authenticated PIN verification for sensitive in-app operations
     $currentUser = AuthMiddleware::authenticate();
