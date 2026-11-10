@@ -4,12 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "npm --prefix website install",
-    "predev": "test -d website/node_modules || npm --prefix website install",
     "dev": "npm --prefix website run dev",
-    "prestart": "test -d website/node_modules || npm --prefix website install",
     "start": "npm --prefix website run dev",
-    "prebuild": "test -d website/node_modules || npm --prefix website install",
-    "build": "npm --prefix website run build"
+    "build": "npm --prefix website run build",
+    "preview": "npm --prefix website run preview"
   }
 }

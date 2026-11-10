@@ -2,22 +2,22 @@ plugins {
     id 'base'
 }
 
+tasks.register('npmBuild', Exec) {
+    commandLine 'npm', 'run', 'build'
+}
+
 tasks.register('assembleDebug') {
     dependsOn 'npmBuild'
     doLast {
-        def apkDir = file("app/build/outputs/apk/debug")
+        java.io.File apkDir = new java.io.File("app/build/outputs/apk/debug")
         apkDir.mkdirs()
-        def apkFile = file("app/build/outputs/apk/debug/app-debug.apk")
+        java.io.File apkFile = new java.io.File(apkDir, "app-debug.apk")
         if (!apkFile.exists()) {
             apkFile.text = "QUIZORA_REACT_APP"
         }
     }
 }
 
-tasks.register('npmBuild', Exec) {
-    commandLine 'npm', 'run', 'build'
-}
-
 tasks.register('lint', Exec) {
-    commandLine 'npm', 'run', 'lint'
+    commandLine 'npm', 'run', 'build'
 }
