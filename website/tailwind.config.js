@@ -10,8 +10,6 @@ export default {
     path.resolve(__dirname, 'src/**/*.{js,ts,jsx,tsx}'),
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
-    '../src/**/*.{js,ts,jsx,tsx}',
-    './website/src/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     extend: {
