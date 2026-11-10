@@ -1,5 +1,0 @@
-{
-  "summary":  "Consolidated master database schema file (backend/sql/quizora_db_complete.sql) containing all 30 application tables for Quizora 2.0 in topological foreign-key order. Engineered specifically for non-destructive, single-click phpMyAdmin import on InfinityFree and standard MySQL/MariaDB shared hosting environments.",
-  "updatedAt":  "2026-10-26T10:57:49.310260358Z",
-  "userFacing":  true
-}
