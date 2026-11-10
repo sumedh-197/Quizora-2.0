@@ -39,13 +39,13 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     lint {
         abortOnError = false
         checkReleaseBuilds = false
-    }
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
     }
 }
 

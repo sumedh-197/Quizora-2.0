@@ -1,0 +1,16 @@
+# Deny direct execution of scripts in uploads directory
+<FilesMatch "\.(php|phtml|php3|php4|php5|phps|cgi|pl|sh|py|jsp|asp|htm|html|exe|bin|bat)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Deny,Allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Safe directory listing protection (avoids 'Options -Indexes' which causes HTTP 500 on InfinityFree/LiteSpeed)
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
+

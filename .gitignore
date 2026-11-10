@@ -1,52 +1,29 @@
-# Dependencies
-node_modules/
-website/node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-package-lock.json.bak
-
-# Build Outputs & Bundles
-dist/
-website/dist/
-.build-outputs/
-out/
-
-# Android & Gradle
 *.iml
-.gradle/
-.kotlin/
+.gradle
+.kotlin
 /local.properties
-local.properties
-.idea/
-*.ipr
-*.iws
-/build/
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
 build/
-app/build/
+*/build/
+dist/
+*/dist/
+node_modules/
+*/node_modules/
+.build-outputs/
+.aistudio/
 /captures
 .externalNativeBuild
 .cxx
-*.apk
-*.aab
-
-# Keys, Keystores, & Certificates
-debug.keystore
-*.keystore
-*.keystore.*
-*.base64
-*.jks
-backend/certs/*.key
-backend/certs/*.pem
-backend/certs/*.p12
-
-# Environment Variables & Secrets
+local.properties
 .env
-.env.local
-.env.*.local
-website/.env.local
-
-# Backend Configurations & Private Credentials
+debug.keystore
+debug.keystore.base64
 backend/config/db.local.php
 backend/config/smtp.local.php
 backend/config/fcm.local.php
@@ -54,25 +31,3 @@ backend/config/firebase_service_account.json
 backend/config/firebase_credentials.json
 backend/config/*.local.php
 
-# User uploads & ephemeral files
-backend/uploads/*
-!backend/uploads/.gitkeep
-!backend/uploads/index.html
-!backend/uploads/complaints/
-backend/uploads/complaints/*
-!backend/uploads/complaints/.gitkeep
-!backend/uploads/complaints/index.html
-
-# AI Studio & IDE Metadata
-.aistudio/
-.DS_Store
-Thumbs.db
-*.zip
-*.tar.gz
-*.rar
-
-# Python bytecode & caches
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
