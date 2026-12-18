@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "test -f website/package.json && npm --prefix website install --no-audit --no-fund || true",
+    "predev": "test -x website/node_modules/.bin/vite || npm --prefix website install --no-audit --no-fund",
     "dev": "npm --prefix website run dev",
     "start": "npm --prefix website run dev",
+    "prebuild": "test -x website/node_modules/.bin/vite || npm --prefix website install --no-audit --no-fund",
     "build": "npm --prefix website run build",
     "preview": "npm --prefix website run preview"
   }
