@@ -3,8 +3,8 @@ import { Smartphone, Download, CheckCircle2, ShieldCheck, Info } from 'lucide-re
 import Button from '../../components/common/Button';
 import { publicApi } from '../../services/api/public';
 
-const APK_DOWNLOAD_PATH = '/downloads/Quizora-v2.0.apk';
-const APK_FILENAME = 'Quizora-v2.0.apk';
+const APK_DOWNLOAD_PATH = '/downloads/Quizora_v2.0.apk';
+const APK_FILENAME = 'Quizora_v2.0.apk';
 
 export default function AppDownloadPage() {
   const [versionInfo, setVersionInfo] = useState(null);
