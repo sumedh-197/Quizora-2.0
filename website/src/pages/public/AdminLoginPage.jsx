@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
       const data = await login(email.trim(), password, remember);
       if (data?.user?.role !== 'ADMIN') {
         await logout();
-        setError('This account does not have Administrator privileges. Please use the Student Portal.');
+        setError('This account does not have Administrator privileges. Students must sign in using the Quizora Android app.');
         return;
       }
       navigate('/admin/dashboard', { replace: true });
@@ -107,9 +107,14 @@ export default function AdminLoginPage() {
           </p>
           <p>
             Are you a student?{' '}
-            <Link to="/login/student" className="text-brand-600 font-semibold hover:underline">
-              Switch to Student Login
+            <Link to="/register" className="text-brand-600 font-semibold hover:underline">
+              Register on the website
+            </Link>{' '}
+            and sign in using the{' '}
+            <Link to="/app" className="text-brand-600 font-semibold hover:underline">
+              Quizora Android App
             </Link>
+            .
           </p>
         </div>
       </div>

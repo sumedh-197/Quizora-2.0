@@ -60,9 +60,9 @@ export default function HomePage() {
                 Conduct timed MCQ assessments with single-device session security, automated evaluation, faculty result-release controls, and a synchronized Android companion app.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link to="/login/student">
+                <Link to="/register">
                   <Button variant="primary" size="lg" icon={GraduationCap}>
-                    Student Portal
+                    Student Registration
                   </Button>
                 </Link>
                 <Link to="/login/admin">
@@ -162,18 +162,18 @@ export default function HomePage() {
           <div className="space-y-2 text-center lg:text-left">
             <h2 className="text-2xl sm:text-3xl font-extrabold">Ready to get started with Quizora 2.0?</h2>
             <p className="text-sm text-indigo-100 max-w-xl">
-              Sign in to your student or faculty portal, or explore how Quizora streamlines institutional testing.
+              Register your student account, download the Quizora Android app to take exams, or sign in to the Admin Console.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Link to="/features">
+            <Link to="/register">
               <Button variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                Explore Features
+                Register as Student
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/app">
               <Button className="bg-white text-brand-700 hover:bg-slate-100">
-                Open Portal Selector
+                Download Android App
               </Button>
             </Link>
           </div>

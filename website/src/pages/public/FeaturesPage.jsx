@@ -90,10 +90,15 @@ export default function FeaturesPage() {
         })}
       </div>
 
-      <div className="text-center pt-4">
-        <Link to="/login">
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+        <Link to="/register">
           <Button variant="primary" size="lg" icon={ArrowRight} iconPosition="right">
-            Access Student or Admin Portal
+            Register Student Account
+          </Button>
+        </Link>
+        <Link to="/app">
+          <Button variant="outline" size="lg">
+            Download Android App
           </Button>
         </Link>
       </div>

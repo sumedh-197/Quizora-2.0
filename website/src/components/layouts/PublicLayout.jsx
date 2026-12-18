@@ -1,18 +1,14 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { 
-  GraduationCap, 
-  Menu, 
-  X, 
-  ChevronRight, 
-  ShieldCheck, 
-  Smartphone, 
-  Lock, 
-  UserCheck, 
-  HelpCircle,
-  LogIn,
-  AlertCircle
+import {
+  GraduationCap,
+  Menu,
+  X,
+  ShieldCheck,
+  Smartphone,
+  Lock,
+  AlertCircle,
 } from 'lucide-react';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
@@ -21,7 +17,7 @@ export default function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, isAdmin, isStudent, sessionExpiredMessage, dismissSessionExpired } = useAuth();
+  const { isAuthenticated, isAdmin, sessionExpiredMessage, dismissSessionExpired } = useAuth();
 
   const navLinks = [
     { label: 'Home', path: '/' },
@@ -59,7 +55,7 @@ export default function PublicLayout() {
               variant="primary"
               onClick={() => {
                 dismissSessionExpired();
-                navigate('/login');
+                navigate('/login/admin');
               }}
             >
               Sign In Again
@@ -112,29 +108,16 @@ export default function PublicLayout() {
                 >
                   Enter Admin Console
                 </Button>
-              ) : isAuthenticated && isStudent ? (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => navigate('/student/dashboard')}
-                >
-                  Student Dashboard
-                </Button>
               ) : (
                 <>
-                  <Link to="/login/student">
-                    <Button variant="ghost" size="sm" icon={GraduationCap}>
-                      Student Sign In
-                    </Button>
-                  </Link>
                   <Link to="/login/admin">
                     <Button variant="ghost" size="sm" icon={Lock}>
-                      Admin
+                      Admin Sign In
                     </Button>
                   </Link>
                   <Link to="/register">
                     <Button variant="primary" size="sm">
-                      Register
+                      Register Student
                     </Button>
                   </Link>
                 </>
@@ -183,32 +166,16 @@ export default function PublicLayout() {
                 >
                   Go to Admin Console
                 </Button>
-              ) : isAuthenticated && isStudent ? (
-                <Button
-                  variant="primary"
-                  className="w-full"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    navigate('/student/dashboard');
-                  }}
-                >
-                  Student Dashboard
-                </Button>
               ) : (
                 <>
-                  <Link to="/login/student" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="primary" className="w-full">
-                      Student Sign In
+                      Register Student
                     </Button>
                   </Link>
                   <Link to="/login/admin" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="outline" className="w-full">
                       Admin Sign In
-                    </Button>
-                  </Link>
-                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="ghost" size="sm" className="w-full text-slate-700">
-                      Register Student
                     </Button>
                   </Link>
                   <Link to="/forgot-password" onClick={() => setMobileMenuOpen(false)}>
@@ -260,7 +227,7 @@ export default function PublicLayout() {
                 <li><Link to="/features" className="hover:text-white transition-colors">Assessment Features</Link></li>
                 <li><Link to="/how-it-works" className="hover:text-white transition-colors">Evaluation Workflow</Link></li>
                 <li><Link to="/app" className="hover:text-white transition-colors">Android Mobile App</Link></li>
-                <li><Link to="/login" className="hover:text-white transition-colors">Portal Selector</Link></li>
+                <li><Link to="/login/admin" className="hover:text-white transition-colors">Admin Console</Link></li>
               </ul>
             </div>
 
@@ -271,7 +238,7 @@ export default function PublicLayout() {
                 <li><Link to="/register" className="hover:text-white transition-colors">Student Registration</Link></li>
                 <li><Link to="/forgot-password" className="hover:text-white transition-colors">Recover Password / PIN</Link></li>
                 <li><Link to="/login/admin" className="hover:text-white transition-colors">Admin Gateway</Link></li>
-                <li><Link to="/app" className="hover:text-white transition-colors">Android Mobile App</Link></li>
+                <li><Link to="/app" className="hover:text-white transition-colors">Download Android App</Link></li>
               </ul>
             </div>
 

@@ -162,12 +162,17 @@ export default function ForgotPasswordPage() {
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Recovery Complete</h2>
                 <p className="text-xs text-slate-600 mt-1">
-                  Your {target === 'PIN' ? 'Security PIN' : 'password'} has been updated. You can now sign in.
+                  Your {target === 'PIN' ? 'Security PIN' : 'password'} has been updated. Students can sign in via the Quizora Android app.
                 </p>
               </div>
-              <Link to="/login" className="inline-block">
-                <Button variant="primary">Return to Sign In</Button>
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Link to="/app" className="inline-block">
+                  <Button variant="primary">Get Android App</Button>
+                </Link>
+                <Link to="/login/admin" className="inline-block">
+                  <Button variant="outline">Admin Sign In</Button>
+                </Link>
+              </div>
             </div>
           )}
         </Card>

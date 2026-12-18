@@ -212,25 +212,30 @@ export default function StudentRegisterPage() {
           )}
 
           {step === 'DONE' && (
-            <div className="text-center py-6 space-y-4">
+            <div className="text-center py-6 space-y-5">
               <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-              <div className="space-y-1">
-                <h2 className="text-lg font-bold text-slate-900">Email Verified Successfully</h2>
-                <p className="text-xs text-slate-600 max-w-sm mx-auto">
-                  Your registration has been submitted to your institution administrator for approval. Once approved, you can sign in to take assigned exams.
+              <div className="space-y-2">
+                <h2 className="text-lg font-bold text-slate-900">Registration Complete</h2>
+                <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
+                  Your account has been verified and submitted for administrator approval. Please download and sign in on the <strong>Quizora Android app</strong> to attempt tests and access your student dashboard.
                 </p>
               </div>
-              <Link to="/login/student" className="inline-block">
-                <Button variant="primary">Go to Student Sign In</Button>
-              </Link>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                <a href="/downloads/Quizora_v2.0.apk" download="Quizora_v2.0.apk">
+                  <Button variant="primary">Download Quizora Android App</Button>
+                </a>
+                <Link to="/app">
+                  <Button variant="outline">View App Instructions</Button>
+                </Link>
+              </div>
             </div>
           )}
         </Card>
 
         <p className="text-center text-xs text-slate-500">
           Already registered?{' '}
-          <Link to="/login/student" className="text-brand-600 font-semibold hover:underline">
-            Sign In here
+          <Link to="/app" className="text-brand-600 font-semibold hover:underline">
+            Download the Quizora Android App to sign in
           </Link>
         </p>
       </div>

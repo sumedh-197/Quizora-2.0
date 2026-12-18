@@ -29,7 +29,7 @@ export default function ContactPage() {
             <Mail className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-bold text-slate-900">Support Desk</p>
-              <p className="text-xs text-slate-500 mt-0.5">Enrolled students can also raise tracked support tickets directly inside the Student Portal.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Enrolled students can also raise tracked support tickets directly inside the Quizora Android app.</p>
             </div>
           </div>
           <div className="flex items-start gap-3 pt-2 border-t border-slate-100">
@@ -47,7 +47,7 @@ export default function ContactPage() {
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
               <h2 className="text-lg font-bold text-slate-900">Message Recorded</h2>
               <p className="text-xs text-slate-600 max-w-md mx-auto">
-                Thank you for contacting Quizora 2.0. Enrolled students should sign in to submit tracked examination tickets.
+                Thank you for contacting Quizora 2.0. Enrolled students should sign in on the Quizora Android app to submit tracked examination tickets.
               </p>
               <Button variant="outline" size="sm" onClick={() => { setSubmitted(false); setForm({ name: '', email: '', subject: '', message: '' }); }}>
                 Send Another Inquiry

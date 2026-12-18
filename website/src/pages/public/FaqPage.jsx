@@ -16,7 +16,7 @@ const FALLBACK_FAQS = [
   {
     id: 'f3',
     question: 'How do I set up my 4–6 digit Security PIN?',
-    answer: 'After signing in to the Student Portal, open "My Profile & Security" from the sidebar to set or update your quick-login Security PIN.',
+    answer: 'After signing in to the Quizora Android app, open your Profile & Security settings to set or update your quick-login Security PIN.',
   },
   {
     id: 'f4',
