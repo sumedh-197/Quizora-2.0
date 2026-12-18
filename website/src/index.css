@@ -5,9 +5,16 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
   }
   body {
     @apply selection:bg-brand-500 selection:text-white;
+  }
+}
+
+@layer components {
+  .quizora-eyebrow-badge {
+    @apply inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50/90 border border-brand-200/90 text-brand-700 text-xs font-bold uppercase tracking-wider shadow-sm;
   }
 }
 
@@ -22,45 +29,38 @@
   }
 }
 
-@keyframes quizora-float {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
+.animate-hero-enter {
+  animation: quizora-enter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-enter-delay-1 {
+  animation: quizora-enter 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+
+.animate-hero-enter-delay-2 {
+  animation: quizora-enter 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+/* Crisp hardware-friendly interactive lift on desktop hover without continuous bitmap blur on text */
+@media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .device-card-lift {
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  50% {
+  .device-card-lift:hover {
     transform: translate3d(0, -4px, 0);
   }
 }
 
-.animate-hero-enter {
-  animation: quizora-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-hero-enter-delay-1 {
-  animation: quizora-enter 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
-}
-
-.animate-hero-enter-delay-2 {
-  animation: quizora-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
-}
-
-@media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .animate-device-float {
-    animation: quizora-float 7s ease-in-out infinite;
-    will-change: transform;
-  }
-  .animate-device-float-alt {
-    animation: quizora-float 8s ease-in-out 1.4s infinite;
-    will-change: transform;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-hero-enter,
   .animate-hero-enter-delay-1,
   .animate-hero-enter-delay-2,
-  .animate-device-float,
-  .animate-device-float-alt {
+  .device-card-lift {
     animation: none !important;
+    transition: none !important;
     transform: none !important;
   }
 }

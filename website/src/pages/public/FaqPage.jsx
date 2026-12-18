@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { HelpCircle, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { publicApi } from '../../services/api/public';
 import { useAuth } from '../../context/AuthContext';
+import { APP_CONFIG } from '../../services/api/config';
 
 const PUBLIC_FAQS = [
   {
@@ -77,14 +78,17 @@ export default function FaqPage() {
   }, [isAuthenticated, token]);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
-      <div className="text-center space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
-          <HelpCircle className="w-6 h-6" />
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
+      <div className="text-center space-y-3.5">
+        <div className="quizora-eyebrow-badge">
+          <HelpCircle className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+          <span>Help Center</span>
         </div>
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Frequently Asked Questions</h1>
-        <p className="text-sm text-slate-600 max-w-xl mx-auto">
-          Answers to common questions about student registration, Android app testing, timers, PIN login, and results.
+        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight text-balance">
+          Frequently Asked Questions
+        </h1>
+        <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+          Answers to common questions about student registration, {APP_CONFIG.appName} Android app testing, timers, PIN login, and results.
         </p>
       </div>
 
@@ -97,21 +101,27 @@ export default function FaqPage() {
           {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <div key={faq.id || idx} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+              <div
+                key={faq.id || idx}
+                className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-colors ${
+                  isOpen ? 'border-brand-200 ring-1 ring-brand-100' : 'border-slate-200/90 hover:border-slate-300'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                  className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors"
+                  aria-expanded={isOpen}
+                  className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   <span className="text-sm font-bold text-slate-900">{faq.question}</span>
                   {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ChevronUp className="w-4 h-4 text-brand-600 shrink-0" />
                   ) : (
                     <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                   )}
                 </button>
                 {isOpen && (
-                  <div className="px-6 pb-5 pt-2 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                  <div className="px-6 pb-5 pt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 bg-slate-50/40">
                     {faq.answer}
                   </div>
                 )}

@@ -11,10 +11,12 @@ import {
   Layers,
   BarChart3,
   ArrowRight,
+  Sparkles,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
+import { APP_CONFIG } from '../../services/api/config';
 
-const FEATURE_LIST = [
+export const FEATURE_LIST = [
   {
     icon: ShieldCheck,
     title: 'Single-Device Session Enforcement',
@@ -64,14 +66,17 @@ const FEATURE_LIST = [
 
 export default function FeaturesPage() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs font-bold uppercase tracking-widest text-brand-600">Capabilities</span>
-        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10 sm:space-y-12">
+      <div className="text-center max-w-2xl mx-auto space-y-3.5">
+        <div className="quizora-eyebrow-badge">
+          <Sparkles className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+          <span>Capabilities</span>
+        </div>
+        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight text-balance">
           Built for Secure Academic Assessments
         </h1>
-        <p className="text-sm text-slate-600">
-          Explore the security, authoring, and reporting systems powering Quizora 2.0 across web and Android.
+        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+          Explore the security, authoring, and reporting systems powering {APP_CONFIG.appName} across web and Android.
         </p>
       </div>
 
@@ -79,18 +84,21 @@ export default function FeaturesPage() {
         {FEATURE_LIST.map((feat) => {
           const Icon = feat.icon;
           return (
-            <div key={feat.title} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
-              <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+            <div
+              key={feat.title}
+              className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm hover:shadow-md hover:border-brand-200 hover:-translate-y-0.5 transition-all duration-200 space-y-3.5"
+            >
+              <div className="w-11 h-11 rounded-xl bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center">
                 <Icon className="w-5 h-5" />
               </div>
-              <h2 className="text-base font-bold text-slate-900">{feat.title}</h2>
-              <p className="text-xs text-slate-600 leading-relaxed">{feat.description}</p>
+              <h2 className="text-base font-bold text-slate-900 leading-snug">{feat.title}</h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{feat.description}</p>
             </div>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <Link to="/register">
           <Button variant="primary" size="lg" icon={ArrowRight} iconPosition="right">
             Register Student Account

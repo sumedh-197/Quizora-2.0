@@ -1,7 +1,8 @@
 /**
- * Quizora 2.0 — Centralized API & Backend Configuration
+ * Quizora — Centralized API & Release Configuration
  *
- * Configures the live connection to the production PHP REST API and MySQL database.
+ * Configures the live connection to the production PHP REST API and MySQL database,
+ * along with centralized software version and Android distribution metadata.
  */
 
 // Fallback production base URL if VITE_API_BASE_URL is not set
@@ -19,6 +20,11 @@ export const API_BASE_URL = rawBaseUrl.endsWith('/') ? rawBaseUrl : `${rawBaseUr
 export const APP_CONFIG = {
   appName: 'Quizora',
   version: '2.0.0',
+  releaseLabel: '2.0',
+  androidCompatibility: 'Android 8.0+',
+  androidPackageName: 'com.quizora.app',
+  apkDownloadPath: '/downloads/Quizora_v2.0.apk',
+  apkFilename: 'Quizora_v2.0.apk',
   apiBaseUrl: API_BASE_URL,
   isProduction: import.meta.env.PROD,
   mode: import.meta.env.MODE,

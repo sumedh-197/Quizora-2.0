@@ -11,9 +11,6 @@ import {
   BarChart3,
   MessageSquareWarning,
   MessageSquareHeart,
-  Megaphone,
-  HelpCircle,
-  Settings,
   ShieldCheck,
   CheckCircle2,
   ClipboardList,
@@ -25,11 +22,13 @@ import {
   Monitor,
   Wifi,
   BatteryFull,
+  Settings,
+  Sparkles,
 } from 'lucide-react';
 import Card from '../common/Card';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
-import FeaturesPage from '../../pages/public/FeaturesPage';
+import { FEATURE_LIST } from '../../pages/public/FeaturesPage';
 
 function useIsTabletOrDesktop() {
   const [matches, setMatches] = useState(() =>
@@ -64,7 +63,8 @@ const ScaledViewport = memo(function ScaledViewport({ virtualWidth, children, cl
     const updateScale = () => {
       const w = container.clientWidth;
       if (w > 0) {
-        inner.style.transform = `scale(${w / virtualWidth})`;
+        const ratio = w / virtualWidth;
+        inner.style.transform = `scale(${ratio})`;
       }
     };
 
@@ -84,10 +84,7 @@ const ScaledViewport = memo(function ScaledViewport({ virtualWidth, children, cl
       className={`relative w-full aspect-[16/10] overflow-hidden bg-slate-50 select-none pointer-events-none [contain:layout_style_paint] ${className}`}
       aria-hidden="true"
     >
-      <div
-        ref={innerRef}
-        className="absolute top-0 left-0 will-change-transform"
-      >
+      <div ref={innerRef} className="absolute top-0 left-0">
         {children}
       </div>
     </div>
@@ -100,14 +97,13 @@ const ADMIN_NAV_GROUPS = [
     items: [{ label: 'Dashboard', icon: LayoutDashboard, active: true }],
   },
   {
-    label: 'Academics & Users',
+    label: 'Academics',
     items: [
       { label: 'Students Directory', icon: Users },
-      { label: 'Student Approvals', icon: UserCheck },
-      { label: 'Profile Requests', icon: FileEdit },
+      { label: 'Approvals Queue', icon: UserCheck },
       { label: 'Classes & Batches', icon: BookOpen },
       { label: 'Student Groups', icon: Layers },
-      { label: 'Academic Promotions', icon: TrendingUp },
+      { label: 'Promotions', icon: TrendingUp },
     ],
   },
   {
@@ -118,12 +114,10 @@ const ADMIN_NAV_GROUPS = [
     ],
   },
   {
-    label: 'Support & Comms',
+    label: 'Support',
     items: [
       { label: 'Helpdesk Inbox', icon: MessageSquareWarning },
-      { label: 'Student Feedback', icon: MessageSquareHeart },
-      { label: 'Announcements', icon: Megaphone },
-      { label: 'Help Center CMS', icon: HelpCircle },
+      { label: 'Profile Requests', icon: FileEdit },
     ],
   },
 ];
@@ -134,7 +128,7 @@ const ADMIN_CARDS = [
   { label: 'Total Tests', value: '42', icon: FileText, color: 'text-indigo-600 bg-indigo-50' },
   { label: 'Published Tests', value: '16', icon: CheckCircle2, color: 'text-emerald-600 bg-emerald-50' },
   { label: 'Total Attempts', value: '3,840', icon: ClipboardList, color: 'text-sky-600 bg-sky-50' },
-  { label: 'Unresolved Feedback', value: '4', icon: MessageSquareHeart, color: 'text-rose-600 bg-rose-50' },
+  { label: 'Open Feedback', value: '4', icon: MessageSquareHeart, color: 'text-rose-600 bg-rose-50' },
 ];
 
 const SAMPLE_REGISTRATIONS = [
@@ -151,22 +145,22 @@ const SAMPLE_ATTEMPTS = [
 
 const ReadOnlyAdminDashboardPreview = memo(function ReadOnlyAdminDashboardPreview() {
   return (
-    <div className="flex bg-slate-50 h-[625px] text-left">
-      <aside className="w-56 shrink-0 bg-navy-950 text-slate-300 flex flex-col">
-        <div className="px-4 py-4 border-b border-slate-800/80 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white">
+    <div className="flex bg-slate-50 h-[450px] text-left">
+      <aside className="w-44 shrink-0 bg-navy-950 text-slate-300 flex flex-col">
+        <div className="px-3.5 py-3 border-b border-slate-800/80 flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white">
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-sm font-extrabold text-white tracking-tight block leading-none">QUIZORA</span>
-            <span className="text-[9px] font-bold uppercase tracking-widest text-indigo-400">Admin Console</span>
+            <span className="text-xs font-extrabold text-white tracking-tight block leading-none">QUIZORA</span>
+            <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-400">Admin Console</span>
           </div>
         </div>
 
-        <nav className="flex-1 px-2.5 py-3 space-y-3.5 overflow-hidden">
+        <nav className="flex-1 px-2 py-2.5 space-y-2.5 overflow-hidden">
           {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="px-2.5 mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-500">
+              <p className="px-2 mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 {group.label}
               </p>
               <div className="space-y-0.5">
@@ -175,7 +169,7 @@ const ReadOnlyAdminDashboardPreview = memo(function ReadOnlyAdminDashboardPrevie
                   return (
                     <div
                       key={item.label}
-                      className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+                      className={`flex items-center gap-2 px-2 py-1 rounded-md text-[11px] font-medium ${
                         item.active ? 'bg-brand-600 text-white' : 'text-slate-400'
                       }`}
                     >
@@ -191,47 +185,47 @@ const ReadOnlyAdminDashboardPreview = memo(function ReadOnlyAdminDashboardPrevie
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-slate-200 px-6 h-12 flex items-center justify-between">
+        <header className="bg-white border-b border-slate-200 px-4 h-10 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span className="font-semibold text-slate-700">Institutional Administration</span>
           </div>
-          <div className="flex items-center gap-2.5">
-            <span className="px-3 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[11px] font-semibold">
               Manage Tests
             </span>
-            <span className="p-1.5 rounded-lg text-slate-500 bg-slate-100">
+            <span className="p-1 rounded-md text-slate-500 bg-slate-100">
               <Settings className="w-3.5 h-3.5" />
             </span>
           </div>
         </header>
 
-        <div className="p-5 space-y-4">
-          <div className="flex items-center justify-between gap-4">
+        <div className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-xl font-black text-slate-900">Administrator Dashboard</h3>
-              <p className="text-xs text-slate-500">Live institutional assessment overview</p>
+              <h3 className="text-base font-black text-slate-900 leading-tight">Administrator Dashboard</h3>
+              <p className="text-[11px] text-slate-500">Live institutional assessment overview</p>
             </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="xs">Review Approvals</Button>
+            <div className="flex items-center gap-1.5">
+              <Button variant="outline" size="xs">Approvals</Button>
               <Button variant="primary" size="xs" icon={ArrowRight} iconPosition="right">
-                Create / Manage Tests
+                Manage Tests
               </Button>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             {ADMIN_CARDS.map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.label} bodyClassName="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[11px] font-semibold text-slate-500">{item.label}</p>
-                      <p className="text-2xl font-black text-slate-900 mt-0.5 tabular-nums">{item.value}</p>
+                <Card key={item.label} bodyClassName="p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10.5px] font-semibold text-slate-500 truncate">{item.label}</p>
+                      <p className="text-lg font-black text-slate-900 mt-0.5 tabular-nums leading-none">{item.value}</p>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.color}`}>
-                      <Icon className="w-5 h-5" />
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
+                      <Icon className="w-4 h-4" />
                     </div>
                   </div>
                 </Card>
@@ -239,18 +233,18 @@ const ReadOnlyAdminDashboardPreview = memo(function ReadOnlyAdminDashboardPrevie
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <Card
-              title="Recent Student Registrations"
-              bodyClassName="px-5 py-2"
-              action={<span className="text-xs font-semibold text-brand-600">View All</span>}
+              title="Recent Registrations"
+              bodyClassName="px-4 py-1.5"
+              action={<span className="text-[11px] font-semibold text-brand-600">View All</span>}
             >
               <div className="divide-y divide-slate-100">
                 {SAMPLE_REGISTRATIONS.map((s) => (
-                  <div key={s.name} className="py-2.5 flex items-center justify-between gap-2">
+                  <div key={s.name} className="py-1.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{s.name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{s.detail}</p>
+                      <p className="text-[11px] font-bold text-slate-900 truncate">{s.name}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{s.detail}</p>
                     </div>
                     <Badge variant={s.variant} size="xs">{s.status}</Badge>
                   </div>
@@ -260,15 +254,15 @@ const ReadOnlyAdminDashboardPreview = memo(function ReadOnlyAdminDashboardPrevie
 
             <Card
               title="Recent Test Attempts"
-              bodyClassName="px-5 py-2"
-              action={<span className="text-xs font-semibold text-brand-600">Evaluate</span>}
+              bodyClassName="px-4 py-1.5"
+              action={<span className="text-[11px] font-semibold text-brand-600">Evaluate</span>}
             >
               <div className="divide-y divide-slate-100">
                 {SAMPLE_ATTEMPTS.map((a) => (
-                  <div key={a.cohort} className="py-2.5 flex items-center justify-between gap-2">
+                  <div key={a.cohort} className="py-1.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{a.cohort}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{a.test}</p>
+                      <p className="text-[11px] font-bold text-slate-900 truncate">{a.cohort}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{a.test}</p>
                     </div>
                     <Badge variant="primary" size="xs">{a.score}</Badge>
                   </div>
@@ -282,37 +276,71 @@ const ReadOnlyAdminDashboardPreview = memo(function ReadOnlyAdminDashboardPrevie
   );
 });
 
+const LAPTOP_PREVIEW_FEATURES = FEATURE_LIST.slice(0, 6);
+
 const ReadOnlyFeaturesWebsitePreview = memo(function ReadOnlyFeaturesWebsitePreview() {
   return (
-    <div className="bg-slate-50 min-h-[650px] text-left">
-      <div className="bg-white border-b border-slate-200 px-6 h-14 flex items-center justify-between">
+    <div className="bg-slate-50 h-[412px] text-left flex flex-col">
+      {/* Authentic Quizora Navbar */}
+      <div className="bg-white border-b border-slate-200 px-4 h-11 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-700 to-indigo-500 flex items-center justify-center text-white">
-            <GraduationCap className="w-4 h-4" />
+          <div className="w-6 h-6 rounded-md bg-gradient-to-tr from-brand-700 to-indigo-500 flex items-center justify-center text-white">
+            <GraduationCap className="w-3.5 h-3.5" />
           </div>
-          <span className="text-base font-black text-slate-900 flex items-center gap-1">
-            QUIZORA <span className="text-[10px] px-1 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 font-bold">2.0</span>
-          </span>
+          <span className="text-xs font-black text-slate-900 tracking-tight">QUIZORA</span>
         </div>
-        <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
+        <div className="flex items-center gap-2.5 text-[10.5px] font-medium text-slate-600">
           <span>Home</span>
-          <span className="px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 font-semibold">Features</span>
+          <span className="px-2 py-0.5 rounded bg-brand-50 text-brand-700 font-semibold">Features</span>
           <span>How It Works</span>
           <span>FAQ</span>
           <span>Mobile App</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-600 inline-flex items-center gap-1">
-            <Lock className="w-3 h-3" /> Admin Sign In
+          <span className="text-[10px] text-slate-600 inline-flex items-center gap-1">
+            <Lock className="w-3 h-3" /> Admin
           </span>
-          <span className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold">
+          <span className="px-2 py-1 rounded-md bg-brand-600 text-white text-[10px] font-semibold">
             Register Student
           </span>
         </div>
       </div>
 
-      <div className="-mt-4">
-        <FeaturesPage />
+      {/* Real Features Page Content Layout */}
+      <div className="p-4 space-y-3 flex-1 overflow-hidden">
+        <div className="text-center space-y-1">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-[9.5px] font-bold uppercase tracking-wider">
+            <Sparkles className="w-2.5 h-2.5" /> Capabilities
+          </span>
+          <h4 className="text-base font-black text-slate-900 tracking-tight">
+            Built for Secure Academic Assessments
+          </h4>
+          <p className="text-[10.5px] text-slate-600">
+            Explore security, authoring, and reporting systems powering Quizora across web and Android.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5">
+          {LAPTOP_PREVIEW_FEATURES.map((feat) => {
+            const Icon = feat.icon;
+            return (
+              <div
+                key={feat.title}
+                className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-sm space-y-1.5"
+              >
+                <div className="w-7 h-7 rounded-lg bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center">
+                  <Icon className="w-3.5 h-3.5" />
+                </div>
+                <p className="text-[11px] font-bold text-slate-900 leading-snug line-clamp-2">
+                  {feat.title}
+                </p>
+                <p className="text-[9.5px] text-slate-600 leading-snug line-clamp-2">
+                  {feat.description}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -325,7 +353,7 @@ const DesktopMonitorMockup = memo(function DesktopMonitorMockup() {
         <div className="rounded-[12px] bg-[#0a0e17] p-[5px] sm:p-[6px] relative">
           <div className="absolute top-[2px] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-slate-700/80 z-20" />
           <div className="rounded-[7px] overflow-hidden relative bg-slate-50">
-            <ScaledViewport virtualWidth={1000}>
+            <ScaledViewport virtualWidth={720}>
               <ReadOnlyAdminDashboardPreview />
             </ScaledViewport>
           </div>
@@ -360,18 +388,18 @@ const DesktopMonitorMockup = memo(function DesktopMonitorMockup() {
 const LaptopMockup = memo(function LaptopMockup() {
   return (
     <div className="w-full flex flex-col items-center">
-      <div className="w-[89%] rounded-t-[11px] p-[2px] pb-0 bg-gradient-to-b from-slate-200 via-slate-300 to-slate-400 shadow-[0_14px_28px_-10px_rgba(15,23,42,0.2)]">
+      <div className="w-[90%] rounded-t-[11px] p-[2px] pb-0 bg-gradient-to-b from-slate-200 via-slate-300 to-slate-400 shadow-[0_14px_28px_-10px_rgba(15,23,42,0.2)]">
         <div className="rounded-t-[9px] bg-[#0a0e17] p-[4px] pb-[5px] relative">
           <div className="absolute top-[1.5px] left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-slate-700 z-20" />
           <div className="rounded-t-[5px] rounded-b-[2px] overflow-hidden relative bg-white">
-            <ScaledViewport virtualWidth={1040}>
+            <ScaledViewport virtualWidth={660}>
               <ReadOnlyFeaturesWebsitePreview />
             </ScaledViewport>
           </div>
         </div>
       </div>
 
-      {/* Unified Metallic Chassis: Hinge + Trapezoidal Keyboard Deck + Trackpad + Thin Lip */}
+      {/* Unified Metallic Chassis */}
       <svg viewBox="0 0 600 94" className="w-full h-auto block -mt-[1px]" aria-hidden="true">
         <defs>
           <linearGradient id="laptopDeckGrad" x1="0" y1="0" x2="0" y2="1">
@@ -445,7 +473,7 @@ const AndroidPhoneMockup = memo(function AndroidPhoneMockup() {
                   width={554}
                   height={1064}
                   decoding="async"
-                  fetchPriority="high"
+                  loading="eager"
                   referrerPolicy="no-referrer"
                   className="w-full h-auto block"
                 />
@@ -511,19 +539,19 @@ export default function HeroDeviceShowcase() {
               </div>
             )}
             {activeDevice === 'laptop' && (
-              <div className="w-full max-w-[420px]">
+              <div className="w-full max-w-[430px]">
                 <LaptopMockup />
               </div>
             )}
             {activeDevice === 'mobile' && (
-              <div className="w-[178px]">
+              <div className="w-[186px]">
                 <AndroidPhoneMockup />
               </div>
             )}
           </div>
         </div>
       ) : (
-        <div className="relative w-full max-w-[630px] mx-auto pb-4">
+        <div className="relative w-full max-w-[660px] mx-auto pb-3">
           <svg
             aria-hidden="true"
             viewBox="0 0 640 460"
@@ -552,23 +580,23 @@ export default function HeroDeviceShowcase() {
             />
           </svg>
 
-          {/* Desktop Monitor (Centered-Right Back) */}
-          <div className="relative z-10 w-[80%] ml-auto mr-3 animate-hero-enter">
-            <div className="animate-device-float">
+          {/* Desktop Monitor */}
+          <div className="relative z-10 w-[84%] ml-auto mr-3 animate-hero-enter">
+            <div className="device-card-lift">
               <DesktopMonitorMockup />
             </div>
           </div>
 
-          {/* Unified Metallic Laptop (Front Left) */}
-          <div className="relative z-20 w-[56%] -mt-[96px] lg:-mt-[104px] ml-0 animate-hero-enter-delay-1">
-            <div className="animate-device-float-alt">
+          {/* Unified Metallic Laptop */}
+          <div className="relative z-20 w-[60%] -mt-[100px] lg:-mt-[108px] ml-0 animate-hero-enter-delay-1">
+            <div className="device-card-lift">
               <LaptopMockup />
             </div>
           </div>
 
-          {/* Edge-to-Edge Android Smartphone (Front Right) */}
-          <div className="absolute right-0 bottom-2 z-30 w-[24.5%] min-w-[136px] max-w-[158px] animate-hero-enter-delay-2">
-            <div className="animate-device-float">
+          {/* Edge-to-Edge Android Smartphone */}
+          <div className="absolute right-0 bottom-1 z-30 w-[27%] min-w-[148px] max-w-[172px] animate-hero-enter-delay-2">
+            <div className="device-card-lift">
               <AndroidPhoneMockup />
             </div>
           </div>

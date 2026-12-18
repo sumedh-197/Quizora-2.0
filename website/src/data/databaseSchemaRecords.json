@@ -1,0 +1,5885 @@
+{
+  "tables": [
+    {
+      "srNo": 1,
+      "id": "t-classes",
+      "name": "classes",
+      "module": "Academic Management",
+      "purpose": "Academic classes and years",
+      "columnsCount": 7,
+      "foreignKeysCount": 0,
+      "searchIndex": "classes academic classes and years id class_name academic_year department is_active created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "class_name",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "academic_year",
+          "dataType": "varchar(30)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "e.g. 2025-2026"
+        },
+        {
+          "srNo": 4,
+          "name": "department",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "e.g. Computer Science, Information Technology"
+        },
+        {
+          "srNo": 5,
+          "name": "is_active",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_class_name_year",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "class_name,academic_year"
+        },
+        {
+          "name": "idx_classes_active",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "is_active"
+        },
+        {
+          "name": "idx_classes_academic_year",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "academic_year"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "class_upgrade_history",
+            "users"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 2,
+      "id": "t-users",
+      "name": "users",
+      "module": "Identity & Access",
+      "purpose": "User accounts and approvals",
+      "columnsCount": 19,
+      "foreignKeysCount": 2,
+      "searchIndex": "users user accounts and approvals id role first_name middle_name last_name email mobile_number location class_id password_hash pin_hash is_email_verified approval_status rejection_reason status approved_by_admin_id approved_at created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "role",
+          "dataType": "enum('STUDENT','ADMIN')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'STUDENT'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "first_name",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "middle_name",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "last_name",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "email",
+          "dataType": "varchar(150)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "mobile_number",
+          "dataType": "varchar(20)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "location",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "City / District / Area"
+        },
+        {
+          "srNo": 9,
+          "name": "class_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "NULL for ADMIN; references classes(id) for STUDENT"
+        },
+        {
+          "srNo": 10,
+          "name": "password_hash",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "BCrypt hash (cost 12)"
+        },
+        {
+          "srNo": 11,
+          "name": "pin_hash",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "Secure BCrypt hash of 4-6 digit security PIN"
+        },
+        {
+          "srNo": 12,
+          "name": "is_email_verified",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 13,
+          "name": "approval_status",
+          "dataType": "enum('PENDING','APPROVED','REJECTED')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'PENDING'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 14,
+          "name": "rejection_reason",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 15,
+          "name": "status",
+          "dataType": "enum('ACTIVE','INACTIVE')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ACTIVE'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 16,
+          "name": "approved_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 17,
+          "name": "approved_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 18,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 19,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_users_email",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "email"
+        },
+        {
+          "name": "idx_users_role_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "role,approval_status,status"
+        },
+        {
+          "name": "idx_users_class_id",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "class_id"
+        },
+        {
+          "name": "idx_users_mobile",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "mobile_number"
+        },
+        {
+          "name": "idx_users_approval_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "approval_status"
+        },
+        {
+          "name": "idx_users_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "status"
+        },
+        {
+          "name": "fk_users_approved_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "approved_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "approved_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_users_approved_by"
+        },
+        {
+          "kind": "fk",
+          "column": "class_id",
+          "targetTable": "classes",
+          "targetColumn": "id",
+          "constraint": "fk_users_class_id"
+        },
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "class_upgrade_history",
+            "feedbacks",
+            "help_conversations",
+            "notifications",
+            "questions",
+            "student_group_members",
+            "student_groups",
+            "support_complaint_messages",
+            "support_complaints",
+            "test_assignments",
+            "test_attempts",
+            "tests",
+            "user_notifications",
+            "user_sessions",
+            "users"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 3,
+      "id": "t-email_otps",
+      "name": "email_otps",
+      "module": "Identity & Access",
+      "purpose": "Email verification challenges",
+      "columnsCount": 8,
+      "foreignKeysCount": 0,
+      "searchIndex": "email_otps email verification challenges id email otp_hash purpose is_used attempt_count expires_at created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "email",
+          "dataType": "varchar(150)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "otp_hash",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "BCrypt hash of OTP code"
+        },
+        {
+          "srNo": 4,
+          "name": "purpose",
+          "dataType": "enum('REGISTRATION','PASSWORD_RESET','PIN_RESET','PIN_CHANGE')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'REGISTRATION'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "is_used",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "attempt_count",
+          "dataType": "tinyint(3)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "Max 5 attempts allowed"
+        },
+        {
+          "srNo": 7,
+          "name": "expires_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_otps_email_purpose",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "email,purpose,is_used,expires_at"
+        },
+        {
+          "name": "idx_otps_created_at",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "created_at"
+        }
+      ],
+      "indexesNote": null,
+      "relations": []
+    },
+    {
+      "srNo": 4,
+      "id": "t-user_sessions",
+      "name": "user_sessions",
+      "module": "Identity & Access",
+      "purpose": "Authentication sessions",
+      "columnsCount": 9,
+      "foreignKeysCount": 1,
+      "searchIndex": "user_sessions authentication sessions id user_id session_token_hash device_info ip_address is_active revoked_at last_activity_at created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "user_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "session_token_hash",
+          "dataType": "char(64)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "SHA-256 hash of random bearer token"
+        },
+        {
+          "srNo": 4,
+          "name": "device_info",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "e.g. Model, OS, Client Build"
+        },
+        {
+          "srNo": 5,
+          "name": "ip_address",
+          "dataType": "varchar(45)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "is_active",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "revoked_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "last_activity_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_session_token_hash",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "session_token_hash"
+        },
+        {
+          "name": "idx_user_sessions_lookup",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "user_id,is_active"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "user_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_user_sessions_user_id"
+        }
+      ]
+    },
+    {
+      "srNo": 5,
+      "id": "t-tests",
+      "name": "tests",
+      "module": "Assessment Design",
+      "purpose": "Assessment configuration",
+      "columnsCount": 16,
+      "foreignKeysCount": 1,
+      "searchIndex": "tests assessment configuration id title description subject schedule_mode start_time end_time duration_minutes total_marks negative_mark_per_question result_mode is_result_published status created_by_admin_id created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "title",
+          "dataType": "varchar(150)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "description",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "subject",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "schedule_mode",
+          "dataType": "enum('FIXED','FLEXIBLE')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "start_time",
+          "dataType": "datetime",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "Fixed test start timestamp OR Flexible window start"
+        },
+        {
+          "srNo": 7,
+          "name": "end_time",
+          "dataType": "datetime",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "Calculated end timestamp for FIXED or window deadline for FLEXIBLE"
+        },
+        {
+          "srNo": 8,
+          "name": "duration_minutes",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "Allowed test execution time"
+        },
+        {
+          "srNo": 9,
+          "name": "total_marks",
+          "dataType": "decimal(6,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0.00",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 10,
+          "name": "negative_mark_per_question",
+          "dataType": "decimal(4,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0.00",
+          "keys": [],
+          "extra": "—",
+          "comments": "0.00 if disabled; e.g. 0.25"
+        },
+        {
+          "srNo": 11,
+          "name": "result_mode",
+          "dataType": "enum('INSTANT','MANUAL')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'MANUAL'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "INSTANT auto-publishes on submit; MANUAL requires admin trigger"
+        },
+        {
+          "srNo": 12,
+          "name": "is_result_published",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "0 = Hidden from students, 1 = Score/details viewable"
+        },
+        {
+          "srNo": 13,
+          "name": "status",
+          "dataType": "enum('DRAFT','PUBLISHED','COMPLETED','ARCHIVED')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'DRAFT'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 14,
+          "name": "created_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 15,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 16,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_tests_status_dates",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "status,start_time,end_time"
+        },
+        {
+          "name": "idx_tests_result_published",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "is_result_published"
+        },
+        {
+          "name": "idx_tests_result_mode",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "result_mode"
+        },
+        {
+          "name": "idx_tests_created_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "created_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "created_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_tests_created_by"
+        },
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "support_complaints",
+            "test_assignments",
+            "test_attempts",
+            "test_questions"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 6,
+      "id": "t-questions",
+      "name": "questions",
+      "module": "Assessment Design",
+      "purpose": "Question bank",
+      "columnsCount": 11,
+      "foreignKeysCount": 1,
+      "searchIndex": "questions question bank id question_type question_text subject topic difficulty default_marks explanation created_by_admin_id created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "question_type",
+          "dataType": "enum('SINGLE_MCQ','MULTI_MCQ','TRUE_FALSE')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "question_text",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "subject",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "topic",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "difficulty",
+          "dataType": "enum('EASY','MEDIUM','HARD')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'MEDIUM'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "default_marks",
+          "dataType": "decimal(4,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1.00",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "explanation",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "created_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 10,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 11,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_questions_type_subject",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "question_type,subject"
+        },
+        {
+          "name": "idx_questions_difficulty",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "difficulty"
+        },
+        {
+          "name": "idx_questions_created_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "created_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "created_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_questions_created_by"
+        },
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "question_options",
+            "test_questions"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 7,
+      "id": "t-question_options",
+      "name": "question_options",
+      "module": "Assessment Design",
+      "purpose": "Answer choices",
+      "columnsCount": 5,
+      "foreignKeysCount": 1,
+      "searchIndex": "question_options answer choices id question_id option_text option_order is_correct",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "question_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "option_text",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "option_order",
+          "dataType": "tinyint(3)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "1 to 4 for MCQ, 1 to 2 for TF"
+        },
+        {
+          "srNo": 5,
+          "name": "is_correct",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_question_option_order",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "question_id,option_order"
+        },
+        {
+          "name": "idx_question_options_lookup",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "question_id,is_correct"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "question_id",
+          "targetTable": "questions",
+          "targetColumn": "id",
+          "constraint": "fk_question_options_question_id"
+        }
+      ]
+    },
+    {
+      "srNo": 8,
+      "id": "t-test_questions",
+      "name": "test_questions",
+      "module": "Assessment Design",
+      "purpose": "Question membership and marks",
+      "columnsCount": 5,
+      "foreignKeysCount": 2,
+      "searchIndex": "test_questions question membership and marks id test_id question_id question_order marks",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "test_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "question_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "question_order",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "marks",
+          "dataType": "decimal(4,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1.00",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_test_question",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "test_id,question_id"
+        },
+        {
+          "name": "uk_test_question_order",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "test_id,question_order"
+        },
+        {
+          "name": "idx_test_questions_question",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "question_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "question_id",
+          "targetTable": "questions",
+          "targetColumn": "id",
+          "constraint": "fk_tq_question_id"
+        },
+        {
+          "kind": "fk",
+          "column": "test_id",
+          "targetTable": "tests",
+          "targetColumn": "id",
+          "constraint": "fk_tq_test_id"
+        }
+      ]
+    },
+    {
+      "srNo": 9,
+      "id": "t-student_groups",
+      "name": "student_groups",
+      "module": "Academic Management",
+      "purpose": "Student groups",
+      "columnsCount": 7,
+      "foreignKeysCount": 1,
+      "searchIndex": "student_groups student groups id group_name description status created_by_admin_id created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "group_name",
+          "dataType": "varchar(120)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "description",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "status",
+          "dataType": "enum('ACTIVE','INACTIVE')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ACTIVE'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "created_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_group_name",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "group_name"
+        },
+        {
+          "name": "idx_student_groups_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "status"
+        },
+        {
+          "name": "idx_student_groups_created_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "created_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "created_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_student_groups_created_by"
+        },
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "student_group_members",
+            "test_assignments"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 10,
+      "id": "t-student_group_members",
+      "name": "student_group_members",
+      "module": "Academic Management",
+      "purpose": "Group membership",
+      "columnsCount": 5,
+      "foreignKeysCount": 3,
+      "searchIndex": "student_group_members group membership id group_id student_id added_by_admin_id created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "group_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "added_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_group_student_member",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "group_id,student_id"
+        },
+        {
+          "name": "idx_group_members_student",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id"
+        },
+        {
+          "name": "idx_group_members_group",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "group_id"
+        },
+        {
+          "name": "fk_sgm_admin_id",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "added_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "added_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_sgm_admin_id"
+        },
+        {
+          "kind": "fk",
+          "column": "group_id",
+          "targetTable": "student_groups",
+          "targetColumn": "id",
+          "constraint": "fk_sgm_group_id"
+        },
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_sgm_student_id"
+        }
+      ]
+    },
+    {
+      "srNo": 11,
+      "id": "t-test_assignments",
+      "name": "test_assignments",
+      "module": "Assessment Design",
+      "purpose": "Student test eligibility",
+      "columnsCount": 7,
+      "foreignKeysCount": 4,
+      "searchIndex": "test_assignments student test eligibility id test_id student_id assignment_source source_group_id assigned_by_admin_id assigned_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "test_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "assignment_source",
+          "dataType": "enum('INDIVIDUAL','CLASS','GROUP')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'INDIVIDUAL'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "source_group_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "Populated if assigned via a student group"
+        },
+        {
+          "srNo": 6,
+          "name": "assigned_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "assigned_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_test_student_assignment",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "test_id,student_id"
+        },
+        {
+          "name": "idx_assignments_student",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id"
+        },
+        {
+          "name": "idx_assignments_test",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "test_id"
+        },
+        {
+          "name": "idx_assignments_source_group",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "source_group_id"
+        },
+        {
+          "name": "fk_ta_assigned_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "assigned_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "assigned_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_ta_assigned_by"
+        },
+        {
+          "kind": "fk",
+          "column": "source_group_id",
+          "targetTable": "student_groups",
+          "targetColumn": "id",
+          "constraint": "fk_ta_source_group"
+        },
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_ta_student_id"
+        },
+        {
+          "kind": "fk",
+          "column": "test_id",
+          "targetTable": "tests",
+          "targetColumn": "id",
+          "constraint": "fk_ta_test_id"
+        }
+      ]
+    },
+    {
+      "srNo": 12,
+      "id": "t-test_attempts",
+      "name": "test_attempts",
+      "module": "Attempts & Evaluation",
+      "purpose": "Attempt timing and aggregate results",
+      "columnsCount": 18,
+      "foreignKeysCount": 2,
+      "searchIndex": "test_attempts attempt timing and aggregate results id test_id student_id status server_start_time server_deadline submission_time time_taken_seconds total_questions answered_count correct_count wrong_count unanswered_count total_marks score percentage created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "test_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "status",
+          "dataType": "enum('IN_PROGRESS','SUBMITTED','TIMED_OUT')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'IN_PROGRESS'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "server_start_time",
+          "dataType": "datetime",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "server_deadline",
+          "dataType": "datetime",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "Strict server deadline after which submission is rejected/auto-timed-out"
+        },
+        {
+          "srNo": 7,
+          "name": "submission_time",
+          "dataType": "datetime",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "time_taken_seconds",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "total_questions",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 10,
+          "name": "answered_count",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 11,
+          "name": "correct_count",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 12,
+          "name": "wrong_count",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 13,
+          "name": "unanswered_count",
+          "dataType": "smallint(5)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 14,
+          "name": "total_marks",
+          "dataType": "decimal(6,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0.00",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 15,
+          "name": "score",
+          "dataType": "decimal(6,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "Calculated strictly by server"
+        },
+        {
+          "srNo": 16,
+          "name": "percentage",
+          "dataType": "decimal(5,2)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "Calculated strictly by server"
+        },
+        {
+          "srNo": 17,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 18,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_student_test_attempt",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "test_id,student_id"
+        },
+        {
+          "name": "idx_attempts_student_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id,status"
+        },
+        {
+          "name": "idx_attempts_test_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "test_id,status"
+        },
+        {
+          "name": "idx_attempts_deadline",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "status,server_deadline"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_attempts_student_id"
+        },
+        {
+          "kind": "fk",
+          "column": "test_id",
+          "targetTable": "tests",
+          "targetColumn": "id",
+          "constraint": "fk_attempts_test_id"
+        }
+      ]
+    },
+    {
+      "srNo": 13,
+      "id": "t-attempt_answers",
+      "name": "attempt_answers",
+      "module": "Attempts & Evaluation",
+      "purpose": "Selected answers for an attempt",
+      "columnsCount": 4,
+      "foreignKeysCount": 0,
+      "searchIndex": "attempt_answers selected answers for an attempt id attempt_id question_id selected_option_ids",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "attempt_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "question_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "selected_option_ids",
+          "dataType": "longtext",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "JSON array of selected question_options.id"
+        }
+      ],
+      "indexes": [],
+      "indexesNote": "No primary key or index is declared for this table in the source export.",
+      "relations": [
+        {
+          "kind": "logical_fk",
+          "column": "attempt_id",
+          "targetTable": "test_attempts",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        },
+        {
+          "kind": "logical_fk",
+          "column": "question_id",
+          "targetTable": "questions",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        }
+      ]
+    },
+    {
+      "srNo": 14,
+      "id": "t-notifications",
+      "name": "notifications",
+      "module": "Notifications",
+      "purpose": "Notification announcements",
+      "columnsCount": 7,
+      "foreignKeysCount": 1,
+      "searchIndex": "notifications notification announcements id title message category target_role created_by_admin_id created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "title",
+          "dataType": "varchar(150)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "message",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "category",
+          "dataType": "enum('TEST','RESULT','ACCOUNT','ANNOUNCEMENT','SYSTEM')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'SYSTEM'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "target_role",
+          "dataType": "enum('ALL','STUDENT','ADMIN')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ALL'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "created_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_notifications_role_created",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "target_role,created_at"
+        },
+        {
+          "name": "fk_notif_created_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "created_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "created_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_notif_created_by"
+        },
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "user_notifications"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 15,
+      "id": "t-user_notifications",
+      "name": "user_notifications",
+      "module": "Notifications",
+      "purpose": "Notification delivery and read state",
+      "columnsCount": 6,
+      "foreignKeysCount": 2,
+      "searchIndex": "user_notifications notification delivery and read state id user_id notification_id is_read read_at created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "user_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "notification_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "is_read",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "read_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_user_notification",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "user_id,notification_id"
+        },
+        {
+          "name": "idx_user_notif_read",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "user_id,is_read"
+        },
+        {
+          "name": "idx_user_notif_created",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "user_id,created_at"
+        },
+        {
+          "name": "fk_un_notification_id",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "notification_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "notification_id",
+          "targetTable": "notifications",
+          "targetColumn": "id",
+          "constraint": "fk_un_notification_id"
+        },
+        {
+          "kind": "fk",
+          "column": "user_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_un_user_id"
+        }
+      ]
+    },
+    {
+      "srNo": 16,
+      "id": "t-feedbacks",
+      "name": "feedbacks",
+      "module": "Support & Feedback",
+      "purpose": "Student ratings and feedback",
+      "columnsCount": 10,
+      "foreignKeysCount": 2,
+      "searchIndex": "feedbacks student ratings and feedback id student_id category rating message status admin_reply resolved_by_admin_id resolved_at created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "category",
+          "dataType": "enum('TEST_EXPERIENCE','APP_PERFORMANCE','QUESTION_ERROR','GENERAL')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'GENERAL'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "rating",
+          "dataType": "tinyint(3)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "1 to 5 stars"
+        },
+        {
+          "srNo": 5,
+          "name": "message",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "status",
+          "dataType": "enum('NEW','REVIEWED','RESOLVED')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'NEW'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "admin_reply",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "resolved_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "resolved_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 10,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_feedbacks_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "status,created_at"
+        },
+        {
+          "name": "idx_feedbacks_student",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id"
+        },
+        {
+          "name": "fk_feedbacks_admin_id",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "resolved_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "resolved_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_feedbacks_admin_id"
+        },
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_feedbacks_student_id"
+        }
+      ]
+    },
+    {
+      "srNo": 17,
+      "id": "t-profile_change_requests",
+      "name": "profile_change_requests",
+      "module": "Identity & Access",
+      "purpose": "Profile modification requests",
+      "columnsCount": 3,
+      "foreignKeysCount": 0,
+      "searchIndex": "profile_change_requests profile modification requests id user_id requested_changes",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "user_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "requested_changes",
+          "dataType": "longtext",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [],
+      "indexesNote": "No primary key or index is declared for this table in the source export.",
+      "relations": [
+        {
+          "kind": "logical_fk",
+          "column": "user_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        }
+      ]
+    },
+    {
+      "srNo": 18,
+      "id": "t-class_upgrade_history",
+      "name": "class_upgrade_history",
+      "module": "Academic Management",
+      "purpose": "Student promotion history",
+      "columnsCount": 9,
+      "foreignKeysCount": 4,
+      "searchIndex": "class_upgrade_history student promotion history id student_id old_class_id old_academic_year new_class_id new_academic_year promoted_by_admin_id remarks promoted_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "old_class_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "old_academic_year",
+          "dataType": "varchar(30)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "new_class_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "new_academic_year",
+          "dataType": "varchar(30)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "promoted_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "remarks",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "promoted_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_cuh_student",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id"
+        },
+        {
+          "name": "idx_cuh_old_class",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "old_class_id"
+        },
+        {
+          "name": "idx_cuh_new_class",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "new_class_id"
+        },
+        {
+          "name": "idx_cuh_promoted_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "promoted_by_admin_id"
+        },
+        {
+          "name": "idx_cuh_promoted_at",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "promoted_at"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "promoted_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_cuh_admin_id"
+        },
+        {
+          "kind": "fk",
+          "column": "new_class_id",
+          "targetTable": "classes",
+          "targetColumn": "id",
+          "constraint": "fk_cuh_new_class"
+        },
+        {
+          "kind": "fk",
+          "column": "old_class_id",
+          "targetTable": "classes",
+          "targetColumn": "id",
+          "constraint": "fk_cuh_old_class"
+        },
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_cuh_student_id"
+        }
+      ]
+    },
+    {
+      "srNo": 19,
+      "id": "t-app_versions",
+      "name": "app_versions",
+      "module": "System Management",
+      "purpose": "Application version and update policy",
+      "columnsCount": 9,
+      "foreignKeysCount": 0,
+      "searchIndex": "app_versions application version and update policy id platform current_version minimum_supported_version is_force_update_required update_url release_notes created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "platform",
+          "dataType": "varchar(20)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ANDROID'",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "current_version",
+          "dataType": "varchar(20)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "e.g. 2.0.0"
+        },
+        {
+          "srNo": 4,
+          "name": "minimum_supported_version",
+          "dataType": "varchar(20)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "e.g. 2.0.0"
+        },
+        {
+          "srNo": 5,
+          "name": "is_force_update_required",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "update_url",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "release_notes",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_platform",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "platform"
+        }
+      ],
+      "indexesNote": null,
+      "relations": []
+    },
+    {
+      "srNo": 20,
+      "id": "t-activity_logs",
+      "name": "activity_logs",
+      "module": "System Management",
+      "purpose": "Audit system activity",
+      "columnsCount": 6,
+      "foreignKeysCount": 0,
+      "searchIndex": "activity_logs audit system activity id user_id action entity_type entity_id details",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "user_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "action",
+          "dataType": "varchar(60)",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "e.g. USER_LOGIN, STUDENT_APPROVED, TEST_PUBLISHED, RESULT_PUBLISHED, STUDENT_PROMOTED"
+        },
+        {
+          "srNo": 4,
+          "name": "entity_type",
+          "dataType": "varchar(40)",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "e.g. USER, TEST, QUESTION, ATTEMPT, GROUP, CLASS"
+        },
+        {
+          "srNo": 5,
+          "name": "entity_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "details",
+          "dataType": "longtext",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "Non-sensitive contextual metadata"
+        }
+      ],
+      "indexes": [],
+      "indexesNote": "No primary key or index is declared for this table in the source export.",
+      "relations": [
+        {
+          "kind": "logical_fk",
+          "column": "user_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        }
+      ]
+    },
+    {
+      "srNo": 21,
+      "id": "t-support_complaints",
+      "name": "support_complaints",
+      "module": "Support & Feedback",
+      "purpose": "Support tickets",
+      "columnsCount": 14,
+      "foreignKeysCount": 3,
+      "searchIndex": "support_complaints support tickets id complaint_code student_id category title description related_test_id related_article_key status resolution_notes resolved_by_admin_id resolved_at created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "complaint_code",
+          "dataType": "varchar(30)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "e.g. CMP-2026-0001"
+        },
+        {
+          "srNo": 3,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "category",
+          "dataType": "enum('LOGIN_OTP','ASSESSMENT','RESULTS','ACCOUNT_PROFILE','TECHNICAL','OTHER')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'OTHER'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "title",
+          "dataType": "varchar(200)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "description",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "related_test_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "related_article_key",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "status",
+          "dataType": "enum('PENDING','IN_REVIEW','RESOLVED','CLOSED')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'PENDING'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 10,
+          "name": "resolution_notes",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 11,
+          "name": "resolved_by_admin_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 12,
+          "name": "resolved_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 13,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 14,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_complaint_code",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "complaint_code"
+        },
+        {
+          "name": "idx_complaints_student",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id,created_at"
+        },
+        {
+          "name": "idx_complaints_status",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "status,created_at"
+        },
+        {
+          "name": "idx_complaints_category",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "category"
+        },
+        {
+          "name": "fk_sc_test_id",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "related_test_id"
+        },
+        {
+          "name": "fk_sc_resolved_by",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "resolved_by_admin_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "resolved_by_admin_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_sc_resolved_by"
+        },
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_sc_student_id"
+        },
+        {
+          "kind": "fk",
+          "column": "related_test_id",
+          "targetTable": "tests",
+          "targetColumn": "id",
+          "constraint": "fk_sc_test_id"
+        },
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "support_complaint_messages"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 22,
+      "id": "t-support_complaint_messages",
+      "name": "support_complaint_messages",
+      "module": "Support & Feedback",
+      "purpose": "Ticket messages",
+      "columnsCount": 7,
+      "foreignKeysCount": 2,
+      "searchIndex": "support_complaint_messages ticket messages id complaint_id sender_id sender_role message attachment_url created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "complaint_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "sender_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "sender_role",
+          "dataType": "enum('STUDENT','ADMIN')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'STUDENT'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "message",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "attachment_url",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_scm_complaint",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "complaint_id,created_at"
+        },
+        {
+          "name": "idx_scm_sender",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "sender_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "complaint_id",
+          "targetTable": "support_complaints",
+          "targetColumn": "id",
+          "constraint": "fk_scm_complaint_id"
+        },
+        {
+          "kind": "fk",
+          "column": "sender_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_scm_sender_id"
+        }
+      ]
+    },
+    {
+      "srNo": 23,
+      "id": "t-help_categories",
+      "name": "help_categories",
+      "module": "Knowledge Base",
+      "purpose": "Help category directory",
+      "columnsCount": 6,
+      "foreignKeysCount": 0,
+      "searchIndex": "help_categories help category directory id category_key icon_name display_order is_active created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "category_key",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "icon_name",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ic_help'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "display_order",
+          "dataType": "int(11)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "is_active",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_category_key",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "category_key"
+        }
+      ],
+      "indexesNote": null,
+      "relations": []
+    },
+    {
+      "srNo": 24,
+      "id": "t-help_articles",
+      "name": "help_articles",
+      "module": "Knowledge Base",
+      "purpose": "Troubleshooting articles",
+      "columnsCount": 7,
+      "foreignKeysCount": 0,
+      "searchIndex": "help_articles troubleshooting articles id category_key problem_key display_order is_published screenshot_path updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "category_key",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "problem_key",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "display_order",
+          "dataType": "int(11)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "is_published",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "screenshot_path",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_problem_key",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "problem_key"
+        },
+        {
+          "name": "idx_articles_cat",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "category_key,is_published"
+        }
+      ],
+      "indexesNote": null,
+      "relations": []
+    },
+    {
+      "srNo": 25,
+      "id": "t-help_article_translations",
+      "name": "help_article_translations",
+      "module": "Knowledge Base",
+      "purpose": "Localized article content",
+      "columnsCount": 6,
+      "foreignKeysCount": 0,
+      "searchIndex": "help_article_translations localized article content id article_id language_code title summary steps_json",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "article_id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "language_code",
+          "dataType": "varchar(5)",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'en'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "title",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "summary",
+          "dataType": "text",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "steps_json",
+          "dataType": "longtext",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [],
+      "indexesNote": "No primary key or index is declared for this table in the source export.",
+      "relations": [
+        {
+          "kind": "logical_fk",
+          "column": "article_id",
+          "targetTable": "help_articles",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        }
+      ]
+    },
+    {
+      "srNo": 26,
+      "id": "t-help_faqs",
+      "name": "help_faqs",
+      "module": "Knowledge Base",
+      "purpose": "Frequently asked questions",
+      "columnsCount": 5,
+      "foreignKeysCount": 0,
+      "searchIndex": "help_faqs frequently asked questions id category_key display_order is_published created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "category_key",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'general'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "display_order",
+          "dataType": "int(11)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "is_published",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_faqs_published",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "is_published,display_order"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "referenced_by",
+          "tables": [
+            "help_faq_translations"
+          ],
+          "note": null
+        }
+      ]
+    },
+    {
+      "srNo": 27,
+      "id": "t-help_faq_translations",
+      "name": "help_faq_translations",
+      "module": "Knowledge Base",
+      "purpose": "Localized FAQ content",
+      "columnsCount": 5,
+      "foreignKeysCount": 1,
+      "searchIndex": "help_faq_translations localized faq content id faq_id language_code question answer",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "faq_id",
+          "dataType": "int(10)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "language_code",
+          "dataType": "varchar(5)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'en'",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "question",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "answer",
+          "dataType": "text",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_faq_lang",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "faq_id,language_code"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "faq_id",
+          "targetTable": "help_faqs",
+          "targetColumn": "id",
+          "constraint": "fk_hft_faq_id"
+        }
+      ]
+    },
+    {
+      "srNo": 28,
+      "id": "t-help_conversations",
+      "name": "help_conversations",
+      "module": "Knowledge Base",
+      "purpose": "Student help sessions",
+      "columnsCount": 11,
+      "foreignKeysCount": 1,
+      "searchIndex": "help_conversations student help sessions id student_id session_id language_code current_category_key current_problem_key current_step_index status resolution_outcome created_at updated_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "student_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX",
+            "FK"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "session_id",
+          "dataType": "varchar(64)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "language_code",
+          "dataType": "varchar(5)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'en'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "current_category_key",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "current_problem_key",
+          "dataType": "varchar(100)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "current_step_index",
+          "dataType": "int(11)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "0",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "status",
+          "dataType": "enum('ACTIVE','RESOLVED','ESCALATED')",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ACTIVE'",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 9,
+          "name": "resolution_outcome",
+          "dataType": "varchar(50)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 10,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 11,
+          "name": "updated_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "idx_hc_student",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "student_id,status"
+        },
+        {
+          "name": "idx_hc_session",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "session_id"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "fk",
+          "column": "student_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "fk_hc_student_id"
+        }
+      ]
+    },
+    {
+      "srNo": 29,
+      "id": "t-help_conversation_messages",
+      "name": "help_conversation_messages",
+      "module": "Knowledge Base",
+      "purpose": "Help conversation messages",
+      "columnsCount": 6,
+      "foreignKeysCount": 0,
+      "searchIndex": "help_conversation_messages help conversation messages id conversation_id sender message_type content payload_json",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "conversation_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "sender",
+          "dataType": "enum('BOT','USER')",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "message_type",
+          "dataType": "enum('TEXT','OPTIONS','STEPS','DECISION','COMPLAINT_ACTION')",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'TEXT'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "content",
+          "dataType": "text",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "payload_json",
+          "dataType": "longtext",
+          "collation": "utf8mb4_bin",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [],
+      "indexesNote": "No primary key or index is declared for this table in the source export.",
+      "relations": [
+        {
+          "kind": "logical_fk",
+          "column": "conversation_id",
+          "targetTable": "help_conversations",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        }
+      ]
+    },
+    {
+      "srNo": 30,
+      "id": "t-user_device_tokens",
+      "name": "user_device_tokens",
+      "module": "Identity & Access",
+      "purpose": "Push notification device registration",
+      "columnsCount": 8,
+      "foreignKeysCount": 0,
+      "searchIndex": "user_device_tokens push notification device registration id user_id fcm_token platform device_info is_active last_seen_at created_at",
+      "columns": [
+        {
+          "srNo": 1,
+          "name": "id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "PK"
+          ],
+          "extra": "AUTO_INCREMENT",
+          "comments": "—"
+        },
+        {
+          "srNo": 2,
+          "name": "user_id",
+          "dataType": "bigint(20)",
+          "collation": "—",
+          "attributes": "UNSIGNED",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 3,
+          "name": "fcm_token",
+          "dataType": "varchar(500)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "None",
+          "keys": [
+            "UQ"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 4,
+          "name": "platform",
+          "dataType": "varchar(20)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "'ANDROID'",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 5,
+          "name": "device_info",
+          "dataType": "varchar(255)",
+          "collation": "utf8mb4_unicode_ci",
+          "attributes": "—",
+          "nullable": "Yes",
+          "defaultValue": "NULL",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 6,
+          "name": "is_active",
+          "dataType": "tinyint(1)",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "1",
+          "keys": [
+            "IDX"
+          ],
+          "extra": "—",
+          "comments": "—"
+        },
+        {
+          "srNo": 7,
+          "name": "last_seen_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "ON UPDATE CURRENT_TIMESTAMP()",
+          "comments": "—"
+        },
+        {
+          "srNo": 8,
+          "name": "created_at",
+          "dataType": "timestamp",
+          "collation": "—",
+          "attributes": "—",
+          "nullable": "No",
+          "defaultValue": "current_timestamp()",
+          "keys": [],
+          "extra": "—",
+          "comments": "—"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "type": "PRIMARY KEY",
+          "unique": "Yes",
+          "columns": "id"
+        },
+        {
+          "name": "uk_fcm_token",
+          "type": "UNIQUE KEY",
+          "unique": "Yes",
+          "columns": "fcm_token(191)"
+        },
+        {
+          "name": "idx_tokens_user_active",
+          "type": "KEY",
+          "unique": "No",
+          "columns": "user_id,is_active"
+        }
+      ],
+      "indexesNote": null,
+      "relations": [
+        {
+          "kind": "logical_fk",
+          "column": "user_id",
+          "targetTable": "users",
+          "targetColumn": "id",
+          "constraint": "inferred, not declared"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "srNo": 1,
+      "cardinality": "One-to-Many",
+      "relationship": "classes → users",
+      "through": "users.class_id",
+      "meaning": "Each user belongs to at most one class; a class holds many users.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 2,
+      "cardinality": "One-to-Many",
+      "relationship": "users → user_sessions",
+      "through": "user_sessions.user_id",
+      "meaning": "One user can hold many session records.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 3,
+      "cardinality": "One-to-Many",
+      "relationship": "questions → question_options",
+      "through": "question_options.question_id",
+      "meaning": "A question owns its answer choices; (question_id, option_order) is unique.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 4,
+      "cardinality": "One-to-Many",
+      "relationship": "support_complaints → support_complaint_messages",
+      "through": "support_complaint_messages.complaint_id",
+      "meaning": "A ticket collects many messages; senders reference users.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 5,
+      "cardinality": "One-to-Many",
+      "relationship": "help_faqs → help_faq_translations",
+      "through": "help_faq_translations.faq_id",
+      "meaning": "One FAQ has one translation per language (faq_id, language_code unique).",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 6,
+      "cardinality": "One-to-Many",
+      "relationship": "users → feedbacks, support_complaints, test_attempts",
+      "through": "student_id columns",
+      "meaning": "Students own feedback, tickets and attempts; admin columns record who resolved or created records.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 7,
+      "cardinality": "One-to-Many",
+      "relationship": "classes → class_upgrade_history",
+      "through": "old_class_id, new_class_id",
+      "meaning": "Each promotion row points to the old class, the new class, the student and the admin.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 8,
+      "cardinality": "Many-to-Many",
+      "relationship": "tests ↔ questions",
+      "through": "test_questions (junction)",
+      "meaning": "Composition of a test; unique per test question and per question order.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 9,
+      "cardinality": "Many-to-Many",
+      "relationship": "student_groups ↔ users",
+      "through": "student_group_members (junction)",
+      "meaning": "Group membership; (group_id, student_id) is unique.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 10,
+      "cardinality": "Many-to-Many",
+      "relationship": "notifications ↔ users",
+      "through": "user_notifications (junction)",
+      "meaning": "Per-user delivery and read state; (user_id, notification_id) is unique.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 11,
+      "cardinality": "Many-to-Many",
+      "relationship": "tests ↔ users",
+      "through": "test_assignments (junction)",
+      "meaning": "Eligibility; optional source_group_id links to student_groups.",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 12,
+      "cardinality": "Self-referencing",
+      "relationship": "users → users",
+      "through": "users.approved_by_admin_id",
+      "meaning": "An admin account approves other accounts (fk_users_approved_by).",
+      "basis": "Declared"
+    },
+    {
+      "srNo": 13,
+      "cardinality": "One-to-Many",
+      "relationship": "test_attempts → attempt_answers",
+      "through": "attempt_id, question_id",
+      "meaning": "Answers belong to an attempt and refer to a question.",
+      "basis": "Inferred"
+    },
+    {
+      "srNo": 14,
+      "cardinality": "One-to-Many",
+      "relationship": "help_articles → help_article_translations",
+      "through": "article_id",
+      "meaning": "Localised article content.",
+      "basis": "Inferred"
+    },
+    {
+      "srNo": 15,
+      "cardinality": "One-to-Many",
+      "relationship": "help_conversations → help_conversation_messages",
+      "through": "conversation_id",
+      "meaning": "Messages within a help session.",
+      "basis": "Inferred"
+    },
+    {
+      "srNo": 16,
+      "cardinality": "One-to-Many",
+      "relationship": "users → profile_change_requests, user_device_tokens, activity_logs",
+      "through": "user_id",
+      "meaning": "Records belonging to a user without a declared constraint.",
+      "basis": "Inferred"
+    }
+  ],
+  "foreignKeys": [
+    {
+      "srNo": 1,
+      "childTable": "class_upgrade_history",
+      "column": "promoted_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_cuh_admin_id"
+    },
+    {
+      "srNo": 2,
+      "childTable": "class_upgrade_history",
+      "column": "new_class_id",
+      "parentTable": "classes",
+      "referencedColumn": "id",
+      "constraintName": "fk_cuh_new_class"
+    },
+    {
+      "srNo": 3,
+      "childTable": "class_upgrade_history",
+      "column": "old_class_id",
+      "parentTable": "classes",
+      "referencedColumn": "id",
+      "constraintName": "fk_cuh_old_class"
+    },
+    {
+      "srNo": 4,
+      "childTable": "class_upgrade_history",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_cuh_student_id"
+    },
+    {
+      "srNo": 5,
+      "childTable": "feedbacks",
+      "column": "resolved_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_feedbacks_admin_id"
+    },
+    {
+      "srNo": 6,
+      "childTable": "feedbacks",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_feedbacks_student_id"
+    },
+    {
+      "srNo": 7,
+      "childTable": "help_conversations",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_hc_student_id"
+    },
+    {
+      "srNo": 8,
+      "childTable": "help_faq_translations",
+      "column": "faq_id",
+      "parentTable": "help_faqs",
+      "referencedColumn": "id",
+      "constraintName": "fk_hft_faq_id"
+    },
+    {
+      "srNo": 9,
+      "childTable": "notifications",
+      "column": "created_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_notif_created_by"
+    },
+    {
+      "srNo": 10,
+      "childTable": "questions",
+      "column": "created_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_questions_created_by"
+    },
+    {
+      "srNo": 11,
+      "childTable": "question_options",
+      "column": "question_id",
+      "parentTable": "questions",
+      "referencedColumn": "id",
+      "constraintName": "fk_question_options_question_id"
+    },
+    {
+      "srNo": 12,
+      "childTable": "student_groups",
+      "column": "created_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_student_groups_created_by"
+    },
+    {
+      "srNo": 13,
+      "childTable": "student_group_members",
+      "column": "added_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_sgm_admin_id"
+    },
+    {
+      "srNo": 14,
+      "childTable": "student_group_members",
+      "column": "group_id",
+      "parentTable": "student_groups",
+      "referencedColumn": "id",
+      "constraintName": "fk_sgm_group_id"
+    },
+    {
+      "srNo": 15,
+      "childTable": "student_group_members",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_sgm_student_id"
+    },
+    {
+      "srNo": 16,
+      "childTable": "support_complaints",
+      "column": "resolved_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_sc_resolved_by"
+    },
+    {
+      "srNo": 17,
+      "childTable": "support_complaints",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_sc_student_id"
+    },
+    {
+      "srNo": 18,
+      "childTable": "support_complaints",
+      "column": "related_test_id",
+      "parentTable": "tests",
+      "referencedColumn": "id",
+      "constraintName": "fk_sc_test_id"
+    },
+    {
+      "srNo": 19,
+      "childTable": "support_complaint_messages",
+      "column": "complaint_id",
+      "parentTable": "support_complaints",
+      "referencedColumn": "id",
+      "constraintName": "fk_scm_complaint_id"
+    },
+    {
+      "srNo": 20,
+      "childTable": "support_complaint_messages",
+      "column": "sender_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_scm_sender_id"
+    },
+    {
+      "srNo": 21,
+      "childTable": "tests",
+      "column": "created_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_tests_created_by"
+    },
+    {
+      "srNo": 22,
+      "childTable": "test_assignments",
+      "column": "assigned_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_ta_assigned_by"
+    },
+    {
+      "srNo": 23,
+      "childTable": "test_assignments",
+      "column": "source_group_id",
+      "parentTable": "student_groups",
+      "referencedColumn": "id",
+      "constraintName": "fk_ta_source_group"
+    },
+    {
+      "srNo": 24,
+      "childTable": "test_assignments",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_ta_student_id"
+    },
+    {
+      "srNo": 25,
+      "childTable": "test_assignments",
+      "column": "test_id",
+      "parentTable": "tests",
+      "referencedColumn": "id",
+      "constraintName": "fk_ta_test_id"
+    },
+    {
+      "srNo": 26,
+      "childTable": "test_attempts",
+      "column": "student_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_attempts_student_id"
+    },
+    {
+      "srNo": 27,
+      "childTable": "test_attempts",
+      "column": "test_id",
+      "parentTable": "tests",
+      "referencedColumn": "id",
+      "constraintName": "fk_attempts_test_id"
+    },
+    {
+      "srNo": 28,
+      "childTable": "test_questions",
+      "column": "question_id",
+      "parentTable": "questions",
+      "referencedColumn": "id",
+      "constraintName": "fk_tq_question_id"
+    },
+    {
+      "srNo": 29,
+      "childTable": "test_questions",
+      "column": "test_id",
+      "parentTable": "tests",
+      "referencedColumn": "id",
+      "constraintName": "fk_tq_test_id"
+    },
+    {
+      "srNo": 30,
+      "childTable": "users",
+      "column": "approved_by_admin_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_users_approved_by"
+    },
+    {
+      "srNo": 31,
+      "childTable": "users",
+      "column": "class_id",
+      "parentTable": "classes",
+      "referencedColumn": "id",
+      "constraintName": "fk_users_class_id"
+    },
+    {
+      "srNo": 32,
+      "childTable": "user_notifications",
+      "column": "notification_id",
+      "parentTable": "notifications",
+      "referencedColumn": "id",
+      "constraintName": "fk_un_notification_id"
+    },
+    {
+      "srNo": 33,
+      "childTable": "user_notifications",
+      "column": "user_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_un_user_id"
+    },
+    {
+      "srNo": 34,
+      "childTable": "user_sessions",
+      "column": "user_id",
+      "parentTable": "users",
+      "referencedColumn": "id",
+      "constraintName": "fk_user_sessions_user_id"
+    }
+  ],
+  "allIndexes": [
+    {
+      "srNo": 1,
+      "tableName": "classes",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 2,
+      "tableName": "classes",
+      "indexName": "uk_class_name_year",
+      "columns": "class_name, academic_year",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 3,
+      "tableName": "classes",
+      "indexName": "idx_classes_active",
+      "columns": "is_active",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 4,
+      "tableName": "classes",
+      "indexName": "idx_classes_academic_year",
+      "columns": "academic_year",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 5,
+      "tableName": "users",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 6,
+      "tableName": "users",
+      "indexName": "uk_users_email",
+      "columns": "email",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 7,
+      "tableName": "users",
+      "indexName": "idx_users_role_status",
+      "columns": "role, approval_status, status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 8,
+      "tableName": "users",
+      "indexName": "idx_users_class_id",
+      "columns": "class_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 9,
+      "tableName": "users",
+      "indexName": "idx_users_mobile",
+      "columns": "mobile_number",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 10,
+      "tableName": "users",
+      "indexName": "idx_users_approval_status",
+      "columns": "approval_status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 11,
+      "tableName": "users",
+      "indexName": "idx_users_status",
+      "columns": "status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 12,
+      "tableName": "users",
+      "indexName": "fk_users_approved_by",
+      "columns": "approved_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 13,
+      "tableName": "email_otps",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 14,
+      "tableName": "email_otps",
+      "indexName": "idx_otps_email_purpose",
+      "columns": "email, purpose, is_used, expires_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 15,
+      "tableName": "email_otps",
+      "indexName": "idx_otps_created_at",
+      "columns": "created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 16,
+      "tableName": "user_sessions",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 17,
+      "tableName": "user_sessions",
+      "indexName": "uk_session_token_hash",
+      "columns": "session_token_hash",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 18,
+      "tableName": "user_sessions",
+      "indexName": "idx_user_sessions_lookup",
+      "columns": "user_id, is_active",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 19,
+      "tableName": "tests",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 20,
+      "tableName": "tests",
+      "indexName": "idx_tests_status_dates",
+      "columns": "status, start_time, end_time",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 21,
+      "tableName": "tests",
+      "indexName": "idx_tests_result_published",
+      "columns": "is_result_published",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 22,
+      "tableName": "tests",
+      "indexName": "idx_tests_result_mode",
+      "columns": "result_mode",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 23,
+      "tableName": "tests",
+      "indexName": "idx_tests_created_by",
+      "columns": "created_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 24,
+      "tableName": "questions",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 25,
+      "tableName": "questions",
+      "indexName": "idx_questions_type_subject",
+      "columns": "question_type, subject",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 26,
+      "tableName": "questions",
+      "indexName": "idx_questions_difficulty",
+      "columns": "difficulty",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 27,
+      "tableName": "questions",
+      "indexName": "idx_questions_created_by",
+      "columns": "created_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 28,
+      "tableName": "question_options",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 29,
+      "tableName": "question_options",
+      "indexName": "uk_question_option_order",
+      "columns": "question_id, option_order",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 30,
+      "tableName": "question_options",
+      "indexName": "idx_question_options_lookup",
+      "columns": "question_id, is_correct",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 31,
+      "tableName": "test_questions",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 32,
+      "tableName": "test_questions",
+      "indexName": "uk_test_question",
+      "columns": "test_id, question_id",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 33,
+      "tableName": "test_questions",
+      "indexName": "uk_test_question_order",
+      "columns": "test_id, question_order",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 34,
+      "tableName": "test_questions",
+      "indexName": "idx_test_questions_question",
+      "columns": "question_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 35,
+      "tableName": "student_groups",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 36,
+      "tableName": "student_groups",
+      "indexName": "uk_group_name",
+      "columns": "group_name",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 37,
+      "tableName": "student_groups",
+      "indexName": "idx_student_groups_status",
+      "columns": "status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 38,
+      "tableName": "student_groups",
+      "indexName": "idx_student_groups_created_by",
+      "columns": "created_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 39,
+      "tableName": "student_group_members",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 40,
+      "tableName": "student_group_members",
+      "indexName": "uk_group_student_member",
+      "columns": "group_id, student_id",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 41,
+      "tableName": "student_group_members",
+      "indexName": "idx_group_members_student",
+      "columns": "student_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 42,
+      "tableName": "student_group_members",
+      "indexName": "idx_group_members_group",
+      "columns": "group_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 43,
+      "tableName": "student_group_members",
+      "indexName": "fk_sgm_admin_id",
+      "columns": "added_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 44,
+      "tableName": "test_assignments",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 45,
+      "tableName": "test_assignments",
+      "indexName": "uk_test_student_assignment",
+      "columns": "test_id, student_id",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 46,
+      "tableName": "test_assignments",
+      "indexName": "idx_assignments_student",
+      "columns": "student_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 47,
+      "tableName": "test_assignments",
+      "indexName": "idx_assignments_test",
+      "columns": "test_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 48,
+      "tableName": "test_assignments",
+      "indexName": "idx_assignments_source_group",
+      "columns": "source_group_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 49,
+      "tableName": "test_assignments",
+      "indexName": "fk_ta_assigned_by",
+      "columns": "assigned_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 50,
+      "tableName": "test_attempts",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 51,
+      "tableName": "test_attempts",
+      "indexName": "uk_student_test_attempt",
+      "columns": "test_id, student_id",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 52,
+      "tableName": "test_attempts",
+      "indexName": "idx_attempts_student_status",
+      "columns": "student_id, status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 53,
+      "tableName": "test_attempts",
+      "indexName": "idx_attempts_test_status",
+      "columns": "test_id, status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 54,
+      "tableName": "test_attempts",
+      "indexName": "idx_attempts_deadline",
+      "columns": "status, server_deadline",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 55,
+      "tableName": "notifications",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 56,
+      "tableName": "notifications",
+      "indexName": "idx_notifications_role_created",
+      "columns": "target_role, created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 57,
+      "tableName": "notifications",
+      "indexName": "fk_notif_created_by",
+      "columns": "created_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 58,
+      "tableName": "user_notifications",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 59,
+      "tableName": "user_notifications",
+      "indexName": "uk_user_notification",
+      "columns": "user_id, notification_id",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 60,
+      "tableName": "user_notifications",
+      "indexName": "idx_user_notif_read",
+      "columns": "user_id, is_read",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 61,
+      "tableName": "user_notifications",
+      "indexName": "idx_user_notif_created",
+      "columns": "user_id, created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 62,
+      "tableName": "user_notifications",
+      "indexName": "fk_un_notification_id",
+      "columns": "notification_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 63,
+      "tableName": "feedbacks",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 64,
+      "tableName": "feedbacks",
+      "indexName": "idx_feedbacks_status",
+      "columns": "status, created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 65,
+      "tableName": "feedbacks",
+      "indexName": "idx_feedbacks_student",
+      "columns": "student_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 66,
+      "tableName": "feedbacks",
+      "indexName": "fk_feedbacks_admin_id",
+      "columns": "resolved_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 67,
+      "tableName": "class_upgrade_history",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 68,
+      "tableName": "class_upgrade_history",
+      "indexName": "idx_cuh_student",
+      "columns": "student_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 69,
+      "tableName": "class_upgrade_history",
+      "indexName": "idx_cuh_old_class",
+      "columns": "old_class_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 70,
+      "tableName": "class_upgrade_history",
+      "indexName": "idx_cuh_new_class",
+      "columns": "new_class_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 71,
+      "tableName": "class_upgrade_history",
+      "indexName": "idx_cuh_promoted_by",
+      "columns": "promoted_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 72,
+      "tableName": "class_upgrade_history",
+      "indexName": "idx_cuh_promoted_at",
+      "columns": "promoted_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 73,
+      "tableName": "app_versions",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 74,
+      "tableName": "app_versions",
+      "indexName": "uk_platform",
+      "columns": "platform",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 75,
+      "tableName": "support_complaints",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 76,
+      "tableName": "support_complaints",
+      "indexName": "uk_complaint_code",
+      "columns": "complaint_code",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 77,
+      "tableName": "support_complaints",
+      "indexName": "idx_complaints_student",
+      "columns": "student_id, created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 78,
+      "tableName": "support_complaints",
+      "indexName": "idx_complaints_status",
+      "columns": "status, created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 79,
+      "tableName": "support_complaints",
+      "indexName": "idx_complaints_category",
+      "columns": "category",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 80,
+      "tableName": "support_complaints",
+      "indexName": "fk_sc_test_id",
+      "columns": "related_test_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 81,
+      "tableName": "support_complaints",
+      "indexName": "fk_sc_resolved_by",
+      "columns": "resolved_by_admin_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 82,
+      "tableName": "support_complaint_messages",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 83,
+      "tableName": "support_complaint_messages",
+      "indexName": "idx_scm_complaint",
+      "columns": "complaint_id, created_at",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 84,
+      "tableName": "support_complaint_messages",
+      "indexName": "idx_scm_sender",
+      "columns": "sender_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 85,
+      "tableName": "help_categories",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 86,
+      "tableName": "help_categories",
+      "indexName": "uk_category_key",
+      "columns": "category_key",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 87,
+      "tableName": "help_articles",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 88,
+      "tableName": "help_articles",
+      "indexName": "uk_problem_key",
+      "columns": "problem_key",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 89,
+      "tableName": "help_articles",
+      "indexName": "idx_articles_cat",
+      "columns": "category_key, is_published",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 90,
+      "tableName": "help_faqs",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 91,
+      "tableName": "help_faqs",
+      "indexName": "idx_faqs_published",
+      "columns": "is_published, display_order",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 92,
+      "tableName": "help_faq_translations",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 93,
+      "tableName": "help_faq_translations",
+      "indexName": "uk_faq_lang",
+      "columns": "faq_id, language_code",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 94,
+      "tableName": "help_conversations",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 95,
+      "tableName": "help_conversations",
+      "indexName": "idx_hc_student",
+      "columns": "student_id, status",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 96,
+      "tableName": "help_conversations",
+      "indexName": "idx_hc_session",
+      "columns": "session_id",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    },
+    {
+      "srNo": 97,
+      "tableName": "user_device_tokens",
+      "indexName": "PRIMARY",
+      "columns": "id",
+      "indexType": "PRIMARY KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 98,
+      "tableName": "user_device_tokens",
+      "indexName": "uk_fcm_token",
+      "columns": "fcm_token(191)",
+      "indexType": "UNIQUE KEY",
+      "uniqueness": "Unique"
+    },
+    {
+      "srNo": 99,
+      "tableName": "user_device_tokens",
+      "indexName": "idx_tokens_user_active",
+      "columns": "user_id, is_active",
+      "indexType": "KEY",
+      "uniqueness": "Non-unique"
+    }
+  ]
+}

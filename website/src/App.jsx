@@ -9,6 +9,7 @@ import FeaturesPage from './pages/public/FeaturesPage';
 const HowItWorksPage = lazy(() => import('./pages/public/HowItWorksPage'));
 const FaqPage = lazy(() => import('./pages/public/FaqPage'));
 const AboutPage = lazy(() => import('./pages/public/AboutPage'));
+const AboutDatabasePage = lazy(() => import('./pages/public/AboutDatabasePage'));
 const ContactPage = lazy(() => import('./pages/public/ContactPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/public/PrivacyPolicyPage'));
 const TermsPage = lazy(() => import('./pages/public/TermsPage'));
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/about-database" element={<AboutDatabasePage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />

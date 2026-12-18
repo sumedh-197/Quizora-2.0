@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -12,12 +12,20 @@ import {
 } from 'lucide-react';
 import Button from '../common/Button';
 import Modal from '../common/Modal';
+import { APP_CONFIG } from '../../services/api/config';
 
 export default function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, isAdmin, sessionExpiredMessage, dismissSessionExpired } = useAuth();
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [location.pathname, location.hash]);
 
   const navLinks = [
     { label: 'Home', path: '/' },
@@ -31,12 +39,12 @@ export default function PublicLayout() {
 
   const isActive = (path) => {
     if (path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(path);
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
-      {/* Session Expired Alert Modal */}
+      {/* Session Expired Alert Modal (Admin sessions only) */}
       <Modal
         isOpen={!!sessionExpiredMessage}
         onClose={dismissSessionExpired}
@@ -68,7 +76,7 @@ export default function PublicLayout() {
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200/90 shadow-sm shadow-slate-200/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
-            {/* Logo */}
+            {/* Brand Logo */}
             <Link
               to="/"
               className="flex items-center gap-2.5 group shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
@@ -77,15 +85,17 @@ export default function PublicLayout() {
                 <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div className="whitespace-nowrap">
-                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 flex items-center gap-1">
-                  QUIZORA <span className="text-xs px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 font-bold">2.0</span>
+                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 block leading-none">
+                  QUIZORA
                 </span>
-                <span className="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-slate-400">Institutional Testing</span>
+                <span className="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-slate-400 mt-0.5">
+                  Institutional Testing
+                </span>
               </div>
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label="Primary navigation">
               {navLinks.map((item) => (
                 <Link
                   key={item.path}
@@ -114,12 +124,18 @@ export default function PublicLayout() {
                 </Button>
               ) : (
                 <>
-                  <Link to="/login/admin" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                  <Link
+                    to="/login/admin"
+                    className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+                  >
                     <Button variant="ghost" size="sm" icon={Lock} className="whitespace-nowrap shrink-0">
                       Admin Sign In
                     </Button>
                   </Link>
-                  <Link to="/register" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                  <Link
+                    to="/register"
+                    className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+                  >
                     <Button variant="primary" size="sm" className="whitespace-nowrap shrink-0">
                       Register Student
                     </Button>
@@ -134,6 +150,7 @@ export default function PublicLayout() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -210,17 +227,17 @@ export default function PublicLayout() {
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
                   <GraduationCap className="w-5 h-5" />
                 </div>
-                <span className="text-xl font-bold tracking-tight text-white">QUIZORA 2.0</span>
+                <span className="text-xl font-bold tracking-tight text-white">QUIZORA</span>
               </div>
               <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
                 Next-generation institutional assessment, automated scoring, real-time analytics, and secure examination infrastructure.
               </p>
               <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2.5 py-1 rounded-md">
+                <span className="inline-flex items-center gap-1.5 text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2.5 py-1 rounded-md">
                   <ShieldCheck className="w-3.5 h-3.5" /> Single-Device Integrity
                 </span>
-                <span className="inline-flex items-center gap-1 text-indigo-300 bg-indigo-950/60 border border-indigo-800 px-2.5 py-1 rounded-md">
-                  <Smartphone className="w-3.5 h-3.5" /> Native Android 2.0
+                <span className="inline-flex items-center gap-1.5 text-indigo-300 bg-indigo-950/60 border border-indigo-800 px-2.5 py-1 rounded-md">
+                  <Smartphone className="w-3.5 h-3.5" /> Native Android App
                 </span>
               </div>
             </div>
@@ -233,7 +250,8 @@ export default function PublicLayout() {
                 <li><Link to="/features" className="hover:text-white transition-colors">Assessment Features</Link></li>
                 <li><Link to="/how-it-works" className="hover:text-white transition-colors">Evaluation Workflow</Link></li>
                 <li><Link to="/faq" className="hover:text-white transition-colors">Help & FAQ</Link></li>
-                <li><Link to="/about" className="hover:text-white transition-colors">About Quizora</Link></li>
+                <li><Link to="/about" className="hover:text-white transition-colors">About {APP_CONFIG.appName}</Link></li>
+                <li><Link to="/about-database" className="hover:text-white transition-colors">About Database</Link></li>
               </ul>
             </div>
 
@@ -260,7 +278,7 @@ export default function PublicLayout() {
           </div>
 
           <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>© {new Date().getFullYear()} Quizora 2.0. Built for institutional excellence.</p>
+            <p>© {new Date().getFullYear()} {APP_CONFIG.appName}. Built for institutional excellence.</p>
             <p className="flex items-center gap-2">
               <span>Single-Device Session Enforcement</span>
               <span>•</span>

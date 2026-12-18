@@ -7,6 +7,7 @@ import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 import { authApi } from '../../services/api/auth';
 import { publicApi } from '../../services/api/public';
+import { APP_CONFIG } from '../../services/api/config';
 
 export default function StudentRegisterPage() {
   const [classes, setClasses] = useState([]);
@@ -221,7 +222,7 @@ export default function StudentRegisterPage() {
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-                <a href="/downloads/Quizora_v2.0.apk" download="Quizora_v2.0.apk">
+                <a href={APP_CONFIG.apkDownloadPath} download={APP_CONFIG.apkFilename}>
                   <Button variant="primary">Download Quizora Android App</Button>
                 </a>
                 <Link to="/app">
