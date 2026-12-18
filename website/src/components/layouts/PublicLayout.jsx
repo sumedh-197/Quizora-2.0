@@ -65,16 +65,19 @@ export default function PublicLayout() {
       </Modal>
 
       {/* Main Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-slate-200/30">
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-200/90 shadow-sm shadow-slate-200/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between gap-4 h-16">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
-                <GraduationCap className="w-6 h-6" />
+            <Link
+              to="/"
+              className="flex items-center gap-2.5 group shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-brand-700 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform shrink-0">
+                <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <span className="text-xl font-black tracking-tight text-slate-900 flex items-center gap-1">
+              <div className="whitespace-nowrap">
+                <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 flex items-center gap-1">
                   QUIZORA <span className="text-xs px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200 font-bold">2.0</span>
                 </span>
                 <span className="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-slate-400">Institutional Testing</span>
@@ -82,14 +85,14 @@ export default function PublicLayout() {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
               {navLinks.map((item) => (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`px-2.5 xl:px-3 py-2 rounded-lg text-[13px] xl:text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${
                     isActive(item.path)
-                      ? 'text-brand-600 bg-brand-50/70 font-semibold'
+                      ? 'text-brand-700 bg-brand-50/90 font-semibold shadow-[inset_0_-2px_0_0_#4F46E5]'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                   }`}
                 >
@@ -99,24 +102,25 @@ export default function PublicLayout() {
             </nav>
 
             {/* Auth Action Buttons */}
-            <div className="hidden sm:flex items-center gap-2.5">
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
               {isAuthenticated && isAdmin ? (
                 <Button
                   variant="primary"
                   size="sm"
+                  className="whitespace-nowrap shrink-0"
                   onClick={() => navigate('/admin')}
                 >
                   Enter Admin Console
                 </Button>
               ) : (
                 <>
-                  <Link to="/login/admin">
-                    <Button variant="ghost" size="sm" icon={Lock}>
+                  <Link to="/login/admin" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                    <Button variant="ghost" size="sm" icon={Lock} className="whitespace-nowrap shrink-0">
                       Admin Sign In
                     </Button>
                   </Link>
-                  <Link to="/register">
-                    <Button variant="primary" size="sm">
+                  <Link to="/register" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                    <Button variant="primary" size="sm" className="whitespace-nowrap shrink-0">
                       Register Student
                     </Button>
                   </Link>
@@ -128,7 +132,8 @@ export default function PublicLayout() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -144,9 +149,9 @@ export default function PublicLayout() {
                   key={item.path}
                   to={item.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-3 py-2 rounded-lg text-base font-medium ${
+                  className={`block px-3 py-2 rounded-lg text-base font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                     isActive(item.path)
-                      ? 'text-brand-600 bg-brand-50 font-semibold'
+                      ? 'text-brand-700 bg-brand-50 font-semibold'
                       : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -191,16 +196,16 @@ export default function PublicLayout() {
       </header>
 
       {/* Main Outlet */}
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-clip">
         <Outlet />
       </main>
 
       {/* Footer */}
-      <footer className="bg-navy-900 text-slate-400 text-sm border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
+      <footer className="bg-navy-900 text-slate-400 text-sm border-t border-slate-800 section-defer">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
             {/* Brand column */}
-            <div className="lg:col-span-2 space-y-4">
+            <div className="lg:col-span-2 space-y-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
                   <GraduationCap className="w-5 h-5" />
@@ -210,11 +215,11 @@ export default function PublicLayout() {
               <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
                 Next-generation institutional assessment, automated scoring, real-time analytics, and secure examination infrastructure.
               </p>
-              <div className="flex items-center gap-3 pt-2 text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2 py-1 rounded">
-                  <ShieldCheck className="w-3.5 h-3.5" /> High-Consequence Anti-Cheat
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs text-slate-400">
+                <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2.5 py-1 rounded-md">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Single-Device Integrity
                 </span>
-                <span className="inline-flex items-center gap-1 text-indigo-400 bg-indigo-950/60 border border-indigo-800 px-2 py-1 rounded">
+                <span className="inline-flex items-center gap-1 text-indigo-300 bg-indigo-950/60 border border-indigo-800 px-2.5 py-1 rounded-md">
                   <Smartphone className="w-3.5 h-3.5" /> Native Android 2.0
                 </span>
               </div>
@@ -224,36 +229,37 @@ export default function PublicLayout() {
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Platform</h4>
               <ul className="space-y-2">
+                <li><Link to="/" className="hover:text-white transition-colors">Home</Link></li>
                 <li><Link to="/features" className="hover:text-white transition-colors">Assessment Features</Link></li>
                 <li><Link to="/how-it-works" className="hover:text-white transition-colors">Evaluation Workflow</Link></li>
-                <li><Link to="/app" className="hover:text-white transition-colors">Android Mobile App</Link></li>
-                <li><Link to="/login/admin" className="hover:text-white transition-colors">Admin Console</Link></li>
+                <li><Link to="/faq" className="hover:text-white transition-colors">Help & FAQ</Link></li>
+                <li><Link to="/about" className="hover:text-white transition-colors">About Quizora</Link></li>
               </ul>
             </div>
 
-            {/* Portals & Access */}
+            {/* Portals & App */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Access & Support</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Portals & App</h4>
               <ul className="space-y-2">
                 <li><Link to="/register" className="hover:text-white transition-colors">Student Registration</Link></li>
-                <li><Link to="/forgot-password" className="hover:text-white transition-colors">Recover Password / PIN</Link></li>
-                <li><Link to="/login/admin" className="hover:text-white transition-colors">Admin Gateway</Link></li>
                 <li><Link to="/app" className="hover:text-white transition-colors">Download Android App</Link></li>
+                <li><Link to="/login/admin" className="hover:text-white transition-colors">Admin Sign In</Link></li>
+                <li><Link to="/forgot-password" className="hover:text-white transition-colors">Recover Password / PIN</Link></li>
               </ul>
             </div>
 
-            {/* Legal & Compliance */}
+            {/* Legal & Contact */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Compliance</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-3">Support & Legal</h4>
               <ul className="space-y-2">
+                <li><Link to="/contact" className="hover:text-white transition-colors">Institutional Contact</Link></li>
                 <li><Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
                 <li><Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
-                <li><Link to="/contact" className="hover:text-white transition-colors">Institutional Contact</Link></li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <p>© {new Date().getFullYear()} Quizora 2.0. Built for institutional excellence.</p>
             <p className="flex items-center gap-2">
               <span>Single-Device Session Enforcement</span>

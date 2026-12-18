@@ -10,126 +10,147 @@ import {
   Lock,
   Layers,
   GraduationCap,
-  Sparkles,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
+import HeroDeviceShowcase from '../../components/public/HeroDeviceShowcase';
+
+const HERO_FEATURES = [
+  {
+    icon: ShieldCheck,
+    label: 'Single-Device Security',
+    detail: 'Verified device session lock',
+  },
+  {
+    icon: Clock,
+    label: 'Timed Assessments',
+    detail: 'Server timer & autosave',
+  },
+  {
+    icon: CheckCircle2,
+    label: 'Automated Grading',
+    detail: 'Controlled score release',
+  },
+];
+
+const HIGHLIGHTS = [
+  {
+    icon: ShieldCheck,
+    title: 'Single-Device Enforcement',
+    description: 'Active sessions lock to a verified device signature, automatically revoking duplicate logins in real time.',
+  },
+  {
+    icon: Clock,
+    title: 'Server-Authoritative Timer',
+    description: 'Exam deadlines are computed and enforced server-side with automatic draft answer synchronization.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Instant Scorecards & Control',
+    description: 'Faculty control when evaluated results are released, with question-by-question accuracy breakdowns.',
+  },
+  {
+    icon: Layers,
+    title: 'Classes, Groups & Promotions',
+    description: 'Organize candidates by academic cohorts, custom batches, and audited year-over-year promotions.',
+  },
+];
 
 export default function HomePage() {
-  const highlights = [
-    {
-      icon: ShieldCheck,
-      title: 'Single-Device Enforcement',
-      description: 'Active sessions lock to a verified device signature, automatically revoking duplicate logins in real time.',
-    },
-    {
-      icon: Clock,
-      title: 'Server-Authoritative Timer',
-      description: 'Exam deadlines are computed and enforced server-side with automatic draft answer synchronization.',
-    },
-    {
-      icon: BarChart3,
-      title: 'Instant Scorecards & Control',
-      description: 'Faculty control when evaluated results are released, with question-by-question accuracy breakdowns.',
-    },
-    {
-      icon: Layers,
-      title: 'Classes, Groups & Promotions',
-      description: 'Organize candidates by academic cohorts, custom batches, and audited year-over-year promotions.',
-    },
-  ];
-
   return (
-    <div className="space-y-20 pb-20">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-navy-950 text-white pt-16 pb-24">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(79,70,229,0.28),transparent_50%)]" />
+    <div className="space-y-12 sm:space-y-14 pb-14 overflow-x-clip">
+      {/* Compact Light White & Soft Blue Gradient Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-white via-[#F3F8FF] to-[#E5EEFD] border-b border-slate-200/80 py-8 sm:py-10 lg:py-11">
+        {/* Zero-Blur CSS Radial Studio Accents */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_84%_22%,rgba(186,230,253,0.45),transparent_48%),radial-gradient(circle_at_30%_88%,rgba(199,210,254,0.32),transparent_45%)]"
+        />
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-950/80 border border-brand-700/60 text-brand-300 text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-                Quizora 2.0 Institutional Assessment Platform
-              </div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-10 items-center">
+            {/* Left Column */}
+            <div className="lg:col-span-6 space-y-4 sm:space-y-5 animate-hero-enter">
+              <p className="text-xs font-bold tracking-wider uppercase text-brand-700">
+                Quizora 2.0 · Institutional Assessment Platform
+              </p>
+
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.45rem] xl:text-[2.75rem] font-extrabold tracking-tight text-slate-900 leading-[1.12] text-balance">
                 High-Integrity Online Testing for{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-indigo-300">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-sky-600">
                   Modern Institutions
                 </span>
               </h1>
-              <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                Conduct timed MCQ assessments with single-device session security, automated evaluation, faculty result-release controls, and a synchronized Android companion app.
+
+              <p className="text-sm sm:text-base text-slate-600 max-w-lg leading-relaxed">
+                Conduct timed MCQ assessments with single-device session security, automated server-side evaluation, faculty result controls, and a dedicated Android app for students.
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link to="/register">
-                  <Button variant="primary" size="lg" icon={GraduationCap}>
+
+              {/* Key Feature Highlights */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                {HERO_FEATURES.map((feat) => {
+                  const Icon = feat.icon;
+                  return (
+                    <div key={feat.label} className="flex items-start gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/90 shadow-sm text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 leading-tight">{feat.label}</p>
+                        <p className="text-[11px] text-slate-500 leading-snug mt-0.5">{feat.detail}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Single-Row Horizontal Actions on Desktop */}
+              <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2.5 pt-1">
+                <Link to="/register" className="shrink-0">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    icon={GraduationCap}
+                    className="w-full sm:w-auto h-11 px-3.5 xl:px-4 text-[13px] xl:text-sm whitespace-nowrap shadow-md shadow-brand-600/20"
+                  >
                     Student Registration
                   </Button>
                 </Link>
-                <Link to="/login/admin">
-                  <Button variant="outline" size="lg" icon={Lock} className="bg-slate-900/70 text-white border-slate-700 hover:bg-slate-800">
-                    Admin Console
+                <Link to="/app" className="shrink-0">
+                  <Button
+                    variant="outline"
+                    size="md"
+                    icon={Smartphone}
+                    className="w-full sm:w-auto h-11 px-3.5 xl:px-4 text-[13px] xl:text-sm whitespace-nowrap bg-white text-slate-800 border-slate-300 hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50/40 shadow-sm"
+                  >
+                    Download Android App
                   </Button>
                 </Link>
-                <Link to="/app">
-                  <Button variant="ghost" size="lg" icon={Smartphone} className="text-slate-300 hover:text-white hover:bg-slate-800">
-                    Get Android App
+                <Link to="/login/admin" className="shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    icon={Lock}
+                    className="w-full sm:w-auto h-11 px-3 xl:px-3.5 text-[13px] xl:text-sm whitespace-nowrap text-slate-700 border border-slate-200/90 bg-white/80 hover:bg-white hover:border-brand-300 hover:text-brand-700"
+                  >
+                    Admin Sign In
                   </Button>
                 </Link>
-              </div>
-              <div className="flex flex-wrap items-center gap-6 pt-4 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Server-Side Grading
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" /> 4-6 Digit Security PIN
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Built-In Helpdesk
-                </span>
               </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-brand-400">Live Architecture</p>
-                    <h3 className="text-lg font-bold text-white mt-0.5">Unified Web & Android Engine</h3>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    v2.0 Active
-                  </span>
-                </div>
-                <div className="space-y-3 text-sm">
-                  <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
-                    <span className="text-slate-300">Candidate Authentication</span>
-                    <span className="text-xs font-semibold text-brand-300">Password + OTP + PIN</span>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
-                    <span className="text-slate-300">Question Formats</span>
-                    <span className="text-xs font-semibold text-indigo-300">Single / Multi / True-False</span>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
-                    <span className="text-slate-300">Admin Workflows</span>
-                    <span className="text-xs font-semibold text-emerald-300">Approvals, Cohorts, Triage</span>
-                  </div>
-                </div>
-                <Link to="/register" className="block">
-                  <Button variant="primary" className="w-full" icon={ArrowRight} iconPosition="right">
-                    Register as a Student
-                  </Button>
-                </Link>
-              </div>
+            {/* Right Column: Optimized Multi-Device Showcase */}
+            <div className="lg:col-span-6">
+              <HeroDeviceShowcase />
             </div>
           </div>
         </div>
       </section>
 
       {/* Core Capabilities */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 section-defer">
+        <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-8">
           <p className="text-xs font-bold uppercase tracking-widest text-brand-600">Platform Capabilities</p>
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight text-balance">
             Engineered for Academic Rigor
           </h2>
           <p className="text-sm text-slate-600">
@@ -137,42 +158,97 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {highlights.map((item) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {HIGHLIGHTS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.title}
-                className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow space-y-3"
+                className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-brand-200 transition-shadow transition-colors space-y-3"
               >
-                <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                <h3 className="text-base font-bold text-slate-900 leading-snug">{item.title}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.description}</p>
               </div>
             );
           })}
         </div>
       </section>
 
+      {/* Student & Administrator Workflows */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 section-defer">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-sm flex flex-col justify-between gap-5">
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-600">For Students</p>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                Register Online, Test on Android
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Complete student registration and OTP verification on the website, then download the official Quizora 2.0 Android app to sign in, attempt exams, and view published results.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/register">
+                <Button variant="primary" size="md" icon={ArrowRight} iconPosition="right" className="whitespace-nowrap">
+                  Register as Student
+                </Button>
+              </Link>
+              <Link to="/app">
+                <Button variant="outline" size="md" icon={Smartphone} className="whitespace-nowrap">
+                  Download Android APK
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-slate-50 to-indigo-50/60 rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-sm flex flex-col justify-between gap-5">
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-slate-600">For Administrators</p>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                Centralized Web Administration
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Approve newly registered candidates, organize classes and student groups, schedule timed exams, publish scorecards, and resolve helpdesk tickets from one console.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/login/admin">
+                <Button variant="secondary" size="md" icon={Lock} className="whitespace-nowrap">
+                  Admin Sign In
+                </Button>
+              </Link>
+              <Link to="/how-it-works">
+                <Button variant="ghost" size="md" className="whitespace-nowrap">
+                  How It Works
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-brand-700 to-indigo-700 rounded-3xl p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8 shadow-xl">
-          <div className="space-y-2 text-center lg:text-left">
-            <h2 className="text-2xl sm:text-3xl font-extrabold">Ready to get started with Quizora 2.0?</h2>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 section-defer">
+        <div className="bg-gradient-to-r from-brand-700 to-indigo-700 rounded-2xl p-7 sm:p-10 text-white flex flex-col lg:flex-row items-center justify-between gap-6 shadow-lg">
+          <div className="space-y-1.5 text-center lg:text-left">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              Ready to get started with Quizora 2.0?
+            </h2>
             <p className="text-sm text-indigo-100 max-w-xl">
               Register your student account, download the Quizora Android app to take exams, or sign in to the Admin Console.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <Link to="/register">
-              <Button variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                Register as Student
+              <Button variant="outline" className="bg-white/10 border-white/25 text-white hover:bg-white/20 whitespace-nowrap">
+                Student Registration
               </Button>
             </Link>
             <Link to="/app">
-              <Button className="bg-white text-brand-700 hover:bg-slate-100">
+              <Button className="bg-white text-brand-700 hover:bg-slate-100 whitespace-nowrap">
                 Download Android App
               </Button>
             </Link>

@@ -79,6 +79,7 @@ export async function apiRequest(endpoint, {
   headers = {},
   isFormData = false,
   requiresAuth = true,
+  suppressSessionExpired = false,
 } = {}) {
   let url = resolveEndpoint(endpoint);
 
@@ -100,11 +101,9 @@ export async function apiRequest(endpoint, {
     ...headers,
   };
 
-  if (requiresAuth) {
-    const token = getStoredToken();
-    if (token) {
-      finalHeaders['Authorization'] = `Bearer ${token}`;
-    }
+  const sentToken = requiresAuth ? getStoredToken() : null;
+  if (sentToken) {
+    finalHeaders['Authorization'] = `Bearer ${sentToken}`;
   }
 
   const fetchOptions = {
@@ -159,7 +158,12 @@ export async function apiRequest(endpoint, {
     }
 
     if (!response.ok || json.success === false) {
-      if (response.status === 401 || json.error_code === 'SESSION_EXPIRED' || json.error_code === 'SESSION_REVOKED') {
+      const isAuthFailure =
+        response.status === 401 ||
+        json.error_code === 'SESSION_EXPIRED' ||
+        json.error_code === 'SESSION_REVOKED';
+
+      if (requiresAuth && !suppressSessionExpired && Boolean(sentToken) && isAuthFailure) {
         window.dispatchEvent(new CustomEvent('quizora:session-expired', { detail: json }));
       }
       throw new ApiError(

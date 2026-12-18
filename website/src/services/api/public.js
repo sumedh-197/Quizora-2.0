@@ -12,10 +12,10 @@ export const publicApi = {
       requiresAuth: false,
     });
   },
-  getFaqs(category = '') {
+  getFaqs(category = '', options = {}) {
     return apiRequest('api/help/faqs.php', {
       params: category ? { category } : {},
-      requiresAuth: false,
+      requiresAuth: Boolean(options?.requiresAuth),
     });
   },
 };

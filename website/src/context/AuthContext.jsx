@@ -20,7 +20,7 @@ export function AuthProvider({ children }) {
         return;
       }
       try {
-        const result = await authApi.verifySession();
+        const result = await authApi.verifySession({ suppressSessionExpired: true });
         if (isMounted && result?.user) {
           setUser(result.user);
           setToken(storedToken);
@@ -39,10 +39,15 @@ export function AuthProvider({ children }) {
 
     // Listen for custom session expired event from API client
     const handleSessionExpired = (e) => {
+      const hadActiveAdminSession = Boolean(getStoredToken()) && getStoredUser()?.role === 'ADMIN';
       setUser(null);
       setToken(null);
       clearSession();
-      setSessionExpiredMessage(e?.detail?.message || 'Your session has expired or was opened on another device.');
+      if (hadActiveAdminSession) {
+        setSessionExpiredMessage(
+          e?.detail?.message || 'Your administrator session has expired or was opened on another device.'
+        );
+      }
     };
 
     window.addEventListener('quizora:session-expired', handleSessionExpired);

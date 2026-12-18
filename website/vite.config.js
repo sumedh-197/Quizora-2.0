@@ -39,5 +39,15 @@ export default defineConfig({
     host: '0.0.0.0',
     strictPort: true,
     allowedHosts: true
-  }
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'icons': ['lucide-react'],
+        },
+      },
+    },
+  },
 });

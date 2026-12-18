@@ -35,11 +35,12 @@ export const authApi = {
     });
   },
 
-  async verifySession() {
+  async verifySession(options = {}) {
     try {
       const data = await apiRequest('api/auth/verify_session.php', {
         method: 'GET',
         requiresAuth: true,
+        suppressSessionExpired: Boolean(options?.suppressSessionExpired),
       });
       if (data?.user) {
         setStoredUser(data.user);
